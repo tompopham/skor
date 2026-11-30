@@ -30,6 +30,9 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .top h1 { font-size: 18px; margin: 0; }
 .top .tagline { color: var(--muted); font-size: 13px; margin: 0; }
 .hint { color: var(--muted); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+/* The "Made by" line (1.19.2, as on Home since 1.19.1): the link keeps the grey of the words around it, underlined. */
+.credit { margin: 16px 0 8px; }
+.credit a { color: inherit; }
 .msg { color: var(--bad); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
 .msg:empty { display: none; }
 .about { max-width: 640px; margin: 0 0 12px; }
@@ -150,6 +153,7 @@ body.dropping .shell { outline: 2px dashed var(--fg); outline-offset: -4px; }
 
 <section class="report" id="standings" aria-labelledby="standings-title" hidden></section>
 
+<p class="hint credit" id="credit">Made by Tom Popham. Problems and code: <a href="https://github.com/tompopham/skor" target="_blank" rel="noopener">github.com/tompopham/skor</a></p>
 <p class="hint" id="version"></p>
 <noscript><p>This page needs JavaScript. Turn it on for this site and reload.</p></noscript>
 </main>
