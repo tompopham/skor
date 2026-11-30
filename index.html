@@ -115,6 +115,8 @@ td.n, th.n { text-align: right; }
 .tdlink { color: var(--fg); justify-self: start; display: inline-flex; align-items: center; min-height: 48px; }
 .card .msg:empty { display: none; }
 .notes { display: grid; gap: 8px; margin-top: 12px; max-width: 480px; }
+/* Home's "Made by" line (30/11/2026): the link keeps the grey of the words around it, underlined, no colour. */
+.credit a { color: inherit; }
 /* The words on Home that search engines read without running app.js (18/10/2026). The heading, the tagline and
    the about line are written into #app below, and app.js draws Home with the same words in the same places, so
    nothing moves when it takes over. A page opened at #board (the room board) keeps them hidden until the board

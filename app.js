@@ -963,6 +963,9 @@ function renderHome(root, state) {
       isIosSafariTab()
         ? h('p', { class: 'hint', id: 'ios-hint' }, 'On an iPhone, Safari can clear a website\'s saved data after seven days unused. Tap Share, then Add to Home Screen, and open the scorer from there to keep your matches.')
         : null,
+      // Who made it and where to report a problem (30/11/2026, Tom's yes): the repository, not an email address.
+      h('p', { class: 'hint credit', id: 'credit' }, 'Made by Tom Popham. Problems and code: ',
+        h('a', { href: 'https://github.com/tompopham/skor', target: '_blank', rel: 'noopener' }, 'github.com/tompopham/skor')),
       h('p', { class: 'hint', id: 'version' }, `Version ${VERSION}`)));   // so a phone can show which version it runs
 }
 
