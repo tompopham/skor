@@ -17,6 +17,18 @@ import { readPacket, readQuestion } from './packet.js';
 export const PACKET_FORMATS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace'];
 export const packetAllowed = rules => PACKET_FORMATS.includes(rules?.presetId) && !rules?.trivia;
 
+// A question's label for the pane's header (1.20.0). qbreader's MODAQ-shaped packets build it as
+// `${category} - ${subcategory}` + alternate ? ` - ${alternate}` : '', where `+` comes before `?:`, so the label is always
+// " - " and the alternate subcategory: " - undefined" when there is none (qbreader database/qbreader/get-packet.js, lines
+// 15 and 32, read 30 Nov 2026). Only the real pieces are shown: " - Jazz" reads "Jazz", " - undefined" reads nothing. Done
+// when drawn, so packets and matches saved before 1.20.0 read the same; the packet's own text is left as it came.
+export const metaLabel = text => (typeof text === 'string' ? text : '')
+  .split(' - ').map(piece => piece.trim()).filter(piece => piece !== '' && piece !== 'undefined' && piece !== 'null').join(' - ');
+
+// Whether a bonus's Got and Missed go under each part in the reading pane (1.20.0, Tom's option A, 30 Nov 2026), in a window
+// at least 900 px tall (index.html). Not with bounce-backs, whose four buttons a part stay in the right-hand column.
+export const partsInPane = rules => rules?.bonus?.bounce == null;
+
 // The match's packet when it has a sound one, else null. A packet is sound when its tossups and bonuses read as a
 // packet (storage.js drops a damaged one as a backup loads, so this is the screens' guard).
 export function matchPacket(match) {

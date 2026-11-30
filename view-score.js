@@ -12,6 +12,7 @@
 import { derive, applyAction, FORMATS } from './engine.js';
 import { keyToCommand, tapGuard, sittingNow } from './keys.js';
 import { paneActive, renderPane } from './view-pane.js';
+import { partsInPane } from './packet-match.js';
 import { playerName } from './lineup.js';
 import { loadSettings, saveSettings } from './storage.js';
 import { clockRunning, timeoutsUsed } from './clock.js';
@@ -157,7 +158,7 @@ function renderMain(root, state, api) {
   // Packet mode (1.14.0, SPEC-partB 5.4): the reading pane on the left of the scoring layout, in a wide window only.
   const pane = paneActive(c.match);
   root.toggleAttribute?.('data-packet', pane);
-  root.append(topBar(c), pane ? h('div', { class: 'packet-layout' }, renderPane(c, askNumber), layout) : layout);
+  root.append(topBar(c), pane ? h('div', { class: 'packet-layout' }, renderPane(c, askNumber, partRow), layout) : layout);
 }
 
 // ---- Top bar ---------------------------------------------------------------------------------
@@ -393,6 +394,32 @@ function starterBar(c) {
 
 // ---- Bonus panel -----------------------------------------------------------------------------
 
+// One part's row: its label and its Got and Missed (and, with bounce-backs, the other team's). Drawn in the bonus panel and,
+// in packet mode with no bounce-backs, under the part in the reading pane too (1.20.0, Tom's option A); index.html shows one
+// of the two by the window's height (the pane's from 900 px tall). `inPane`: the label is the key hint and any status only.
+const PART_KEY_HINTS = ['J', 'K', 'L'];
+export function partRow(c, index, { inPane = false, paned = false } = {}) {
+  const { match, d } = c;
+  const bonus = d.open.bonus;
+  const part = bonus.parts[index];
+  const bounce = match.rules.bonus.bounce != null;
+  const ctrl = teamName(match, bonus.team);
+  const other = teamName(match, 1 - bonus.team);
+  const mark = (side, result, on) => c.tap(() => c.act({ type: 'part', index, side, result: on ? null : result }, {}));
+  const button = (side, result, on, label, text, disabled = false) => h('button', {
+    type: 'button', class: `btn ${result === 'got' ? 'got' : 'miss'}${on ? ' on' : ''}`, 'data-part': index, 'data-side': side, 'data-mark': result,
+    'aria-pressed': String(on), 'aria-label': label, disabled, onclick: mark(side, result, on),
+  }, text);
+  const status = part.ctrl === 'passed' ? 'passed' : part.ctrl === 'unheard' ? 'cut off' : '';
+  const hint = PART_KEY_HINTS[index] ? h('span', { class: 'kh' }, PART_KEY_HINTS[index]) : null;
+  return h('div', { class: [bounce ? 'part bounce' : 'part', inPane ? 'inpane' : '', paned ? 'paned' : ''].filter(Boolean).join(' '), 'data-row': index },
+    h('span', { class: 'lab' }, inPane ? null : `Part ${index + 1}`, hint, status ? h('small', {}, status) : null),
+    button('ctrl', 'got', part.ctrl === 'got', `Part ${index + 1}: ${ctrl} got it`, bounce ? '✓' : '✓ Got'),
+    button('ctrl', 'missed', part.ctrl === 'missed', `Part ${index + 1}: ${ctrl} missed it`, bounce ? '✗' : '✗ Missed'),
+    bounce ? button('other', 'got', part.other === 'got', `Part ${index + 1}: ${other} got it`, '✓', !part.offered) : null,
+    bounce ? button('other', 'missed', part.other === 'missed', `Part ${index + 1}: ${other} missed it`, '✗', !part.offered) : null);
+}
+
 function bonusPanel(c) {
   const { match, d } = c;
   const bonus = d.open.bonus;
@@ -401,12 +428,7 @@ function bonusPanel(c) {
   const ctrl = teamName(match, bonus.team);
   const other = teamName(match, 1 - bonus.team);
   const held = bonus.heldKind ? `Held ${bonus.heldKind} bonus. ` : '';
-  const mark = (index, side, result, on) => c.tap(() => c.act({ type: 'part', index, side, result: on ? null : result }, {}));
-  const button = (index, side, result, on, label, text, disabled = false) => h('button', {
-    type: 'button', class: `btn ${result === 'got' ? 'got' : 'miss'}${on ? ' on' : ''}`, 'data-part': index, 'data-side': side, 'data-mark': result,
-    'aria-pressed': String(on), 'aria-label': label, disabled, onclick: mark(index, side, result, on),
-  }, text);
-  const keyHints = ['J', 'K', 'L'];
+  const paned = paneActive(match) && partsInPane(rules);   // the pane draws these rows too; index.html picks one by height
 
   // A replacement bonus shows its floor and ceiling (v2 5.2) without a line of its own where there is no room for one: under
   // next unused in the repeat warning's fixed line, under paired numbering at the front of the head line.
@@ -423,15 +445,7 @@ function bonusPanel(c) {
   if (bounce) {
     rows.push(h('div', { class: 'part head bounce' }, h('span', {}), h('span', { style: 'grid-column: 2 / 4' }, ctrl), h('span', { style: 'grid-column: 4 / 6' }, `→ ${other}`)));
   }
-  bonus.parts.forEach((part, index) => {
-    const status = part.ctrl === 'passed' ? 'passed' : part.ctrl === 'unheard' ? 'cut off' : '';
-    rows.push(h('div', { class: bounce ? 'part bounce' : 'part', 'data-row': index },
-      h('span', { class: 'lab' }, `Part ${index + 1}`, keyHints[index] ? h('span', { class: 'kh' }, keyHints[index]) : null, status ? h('small', {}, status) : null),
-      button(index, 'ctrl', 'got', part.ctrl === 'got', `Part ${index + 1}: ${ctrl} got it`, bounce ? '✓' : '✓ Got'),
-      button(index, 'ctrl', 'missed', part.ctrl === 'missed', `Part ${index + 1}: ${ctrl} missed it`, bounce ? '✗' : '✗ Missed'),
-      bounce ? button(index, 'other', 'got', part.other === 'got', `Part ${index + 1}: ${other} got it`, '✓', !part.offered) : null,
-      bounce ? button(index, 'other', 'missed', part.other === 'missed', `Part ${index + 1}: ${other} missed it`, '✗', !part.offered) : null));
-  });
+  bonus.parts.forEach((part, index) => rows.push(partRow(c, index, { paned })));
 
   rows.push(h('div', { class: 'row' },
     h('button', { type: 'button', class: 'btn', id: 'all-got', onclick: c.tap(() => c.act({ type: 'allGot' }, {})) }, 'All got', kk('A')),

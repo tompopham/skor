@@ -12,7 +12,7 @@
 
 import { h } from './dom.js';
 import { formatPieces, sentenceAt } from './packet.js';
-import { currentTossup, matchPacket, tossupNumbers, tossupText, wordState } from './packet-match.js';
+import { currentTossup, matchPacket, metaLabel, partsInPane, tossupNumbers, tossupText, wordState } from './packet-match.js';
 import { packetWindow } from './view-packet.js';
 
 // Whether the pane shows: a match with a sound packet, in a wide window.
@@ -109,8 +109,9 @@ let keysOn = false;
 
 const partMark = mark => ({ got: 'got', missed: 'missed', passed: 'passed', unheard: 'not read' }[mark] ?? '');
 
-// The pane for the scoring screen. `c` is view-score.js's context; `askNumber` its number dialog.
-export function renderPane(c, askNumber) {
+// The pane for the scoring screen. `c` is view-score.js's context; `askNumber` its number dialog; `partRow` its bonus part
+// row (1.20.0), drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 900 px tall).
+export function renderPane(c, askNumber, partRow = null) {
   if (!keysOn) { document.addEventListener('keydown', onPaneKey); keysOn = true; }
   const { state, api, match, d } = c;
   const packet = matchPacket(match);
@@ -146,12 +147,14 @@ export function renderPane(c, askNumber) {
           : `Tossup ${read.read}: no word marked.`),
         h('button', { type: 'button', class: 'btn small', id: 'pane-markword', onclick: () => api.setUi({ paneTossup: true }) }, wordState(lastBuzz, read) === 'ok' ? 'Change word' : 'Mark word'))
       : null;
-    const parts = bonus ? bonus.parts.map((part, k) => h('li', { class: 'ppart' },
+    const buttons = partRow && partsInPane(match.rules);
+    const parts = bonus ? bonus.parts.map((part, k) => h('li', { class: buttons ? 'ppart withbtns' : 'ppart' },
       h('div', { class: 'ppartq' }, h('span', { class: 'pval' }, `[${bonus.values[k]}] `), formatted(part, 'pq')),
       h('div', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(bonus.answers[k], 'pa')),
+      buttons && k < d.open.bonus.parts.length ? partRow(c, k, { inPane: true }) : null,
       h('div', { class: 'pmarkline' }, partMark(openCycle?.bonus?.parts?.[k]?.ctrl)))) : [];
     return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet' },
-      h('div', { class: 'phead' }, h('h2', {}, `Bonus ${bonusNumber}`), h('span', { class: 'pmeta' }, bonus?.metadata ?? '')),
+      h('div', { class: 'phead' }, h('h2', {}, `Bonus ${bonusNumber}`), h('span', { class: 'pmeta' }, metaLabel(bonus?.metadata))),
       buzzLine,
       bonus ? h('div', { class: 'pbody' }, h('p', { class: 'ptext' }, formatted(bonus.leadin, 'pq')), h('ol', { class: 'pparts' }, parts))
         : h('p', { class: 'msg' }, `This packet has no bonus ${bonusNumber}.`));
@@ -185,7 +188,7 @@ export function renderPane(c, askNumber) {
   const body = questionView(question, { marker: marker.word, buzzWords, onWord });
   live = { state, api, end: question.end, words: question.words, body };
   return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet' },
-    h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), h('span', { class: 'pmeta' }, tossup?.metadata ?? ''), change),
+    h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), h('span', { class: 'pmeta' }, metaLabel(tossup?.metadata)), change),
     showTossupAgain ? h('p', { class: 'pbuzzline' }, 'Click the word the buzz came on.', h('button', { type: 'button', class: 'btn small', onclick: () => api.setUi({ paneTossup: false }) }, 'Back to the bonus')) : null,
     h('div', { class: 'pbody' }, body, h('p', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(tossup.answer, 'pa'))),
     h('p', { class: 'hint pword', id: 'pane-word' }, markerLine(question.words, marker.word, question.end)));
