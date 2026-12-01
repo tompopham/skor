@@ -12,7 +12,7 @@
 
 import { h } from './dom.js';
 import { formatPieces, sentenceAt } from './packet.js';
-import { currentTossup, matchPacket, metaLabel, partsInPane, tossupNumbers, tossupText, wordState } from './packet-match.js';
+import { currentTossup, followScroll, matchPacket, metaLabel, partsInPane, tossupNumbers, tossupText, wordState } from './packet-match.js';
 import { packetWindow } from './view-packet.js';
 
 // Whether the pane shows: a match with a sound packet, in a wide window.
@@ -109,8 +109,37 @@ let keysOn = false;
 
 const partMark = mark => ({ got: 'got', missed: 'missed', passed: 'passed', unheard: 'not read' }[mark] ?? '');
 
+// Where the pane is scrolled to (1.21.0). Every change to the match redraws the screen, and the redraw made a new pane at the
+// top: a reader who had scrolled down to part 3 and then marked part 2 lost their place. The pane keeps its place while it
+// shows the same question; a new question starts at the top, as MODAQ's bonus does (BonusQuestion.tsx, v1.43.0).
+const kept = { key: null, top: 0 };
+const keepScroll = event => { if (event.currentTarget.dataset.key === kept.key) kept.top = event.currentTarget.scrollTop; };
+// view-score.js, once the screen is on the page: the pane goes back to where it was, or to the top for a new question.
+export function settlePane() {
+  const pane = document.getElementById('pane');
+  if (!pane) return;
+  if (pane.dataset.key === kept.key) pane.scrollTop = kept.top;
+  else { kept.key = pane.dataset.key; kept.top = 0; }
+}
+// Tom's option 2 (1.21.0, "the pane follows you"): after a part is first marked, the pane slides just far enough to show
+// part `index` whole, buttons and all, when the part rows are in the pane (index.html, from 1200 x 640). True when it moved.
+export function showPart(index) {
+  const pane = document.getElementById('pane');
+  const part = pane?.querySelectorAll('.pparts > .ppart')[index];
+  const row = part?.querySelector('.part.inpane');
+  if (!part || !row || row.getClientRects().length === 0) return false;   // the rows are in the column: the pane stays
+  const origin = pane.getBoundingClientRect().top + pane.clientTop - pane.scrollTop;   // where the pane's content starts
+  const box = part.getBoundingClientRect();
+  const top = followScroll({ scrollTop: pane.scrollTop, viewHeight: pane.clientHeight, maxScroll: pane.scrollHeight - pane.clientHeight,
+    partTop: box.top - origin, partBottom: box.bottom - origin });
+  if (top === null) return false;
+  pane.scrollTop = top;
+  kept.top = top;
+  return true;
+}
+
 // The pane for the scoring screen. `c` is view-score.js's context; `askNumber` its number dialog; `partRow` its bonus part
-// row (1.20.0), drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 900 px tall).
+// row (1.20.0), drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 1200 x 640).
 export function renderPane(c, askNumber, partRow = null) {
   if (!keysOn) { document.addEventListener('keydown', onPaneKey); keysOn = true; }
   const { state, api, match, d } = c;
@@ -153,7 +182,7 @@ export function renderPane(c, askNumber, partRow = null) {
       h('div', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(bonus.answers[k], 'pa')),
       buttons && k < d.open.bonus.parts.length ? partRow(c, k, { inPane: true }) : null,
       h('div', { class: 'pmarkline' }, partMark(openCycle?.bonus?.parts?.[k]?.ctrl)))) : [];
-    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet' },
+    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `bonus|${match.id}|${d.open.cycleId}|${bonusNumber}`, onscroll: keepScroll },
       h('div', { class: 'phead' }, h('h2', {}, `Bonus ${bonusNumber}`), h('span', { class: 'pmeta' }, metaLabel(bonus?.metadata))),
       buzzLine,
       bonus ? h('div', { class: 'pbody' }, h('p', { class: 'ptext' }, formatted(bonus.leadin, 'pq')), h('ol', { class: 'pparts' }, parts))
@@ -161,7 +190,7 @@ export function renderPane(c, askNumber, partRow = null) {
   }
 
   if (!question) {
-    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet' },
+    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `none|${match.id}|${number}`, onscroll: keepScroll },
       h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), change),
       h('p', { class: 'msg' }, `This packet has no tossup ${number}. Score as usual; the pane comes back with the next tossup in the packet.`));
   }
@@ -187,7 +216,7 @@ export function renderPane(c, askNumber, partRow = null) {
   };
   const body = questionView(question, { marker: marker.word, buzzWords, onWord });
   live = { state, api, end: question.end, words: question.words, body };
-  return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet' },
+  return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `${showTossupAgain ? 'again' : 'tossup'}|${match.id}|${number}`, onscroll: keepScroll },
     h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), h('span', { class: 'pmeta' }, metaLabel(tossup?.metadata)), change),
     showTossupAgain ? h('p', { class: 'pbuzzline' }, 'Click the word the buzz came on.', h('button', { type: 'button', class: 'btn small', onclick: () => api.setUi({ paneTossup: false }) }, 'Back to the bonus')) : null,
     h('div', { class: 'pbody' }, body, h('p', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(tossup.answer, 'pa'))),

@@ -26,8 +26,32 @@ export const metaLabel = text => (typeof text === 'string' ? text : '')
   .split(' - ').map(piece => piece.trim()).filter(piece => piece !== '' && piece !== 'undefined' && piece !== 'null').join(' - ');
 
 // Whether a bonus's Got and Missed go under each part in the reading pane (1.20.0, Tom's option A, 30 Nov 2026), in a window
-// at least 900 px tall (index.html). Not with bounce-backs, whose four buttons a part stay in the right-hand column.
+// that matches PARTS_IN_PANE_MEDIA (index.html). Not with bounce-backs, whose four buttons a part stay in the right-hand column.
 export const partsInPane = rules => rules?.bonus?.bounce == null;
+
+// The windows whose pane shows the part rows (1.21.0): from 1200 x 640, where each part with its buttons fits the pane on its
+// own for 258 of the 260 MRNA V bonuses (1.20.0 asked for all three at once, hence 900 px tall, which left out Tom's Mac at
+// 100%: 1680 x 898). Narrower, the pane is too slim for the buttons; shorter, a part may not fit. index.html has the same rule.
+export const PARTS_IN_PANE_MEDIA = '(min-width: 1200px) and (min-height: 640px)';
+
+// After part `index` of a bonus is marked, the part the reader goes on to: the first later part with no mark yet, or null.
+// `parts` is derive()'s open bonus parts ({ ctrl: 'got' | 'missed' | 'passed' | 'unheard' | null }).
+export function nextPartToShow(parts, index) {
+  if (!Array.isArray(parts)) return null;
+  for (let k = index + 1; k < parts.length; k += 1) if (parts[k]?.ctrl == null) return k;
+  return null;
+}
+
+// Where the pane scrolls to so that a part shows whole (1.21.0, Tom's option 2: "the pane follows you"): the new scroll
+// position, or null to stay put. Positions are in the pane's content, top = 0. Just far enough that the part's foot (its
+// buttons) sits `gap` px above the pane's foot; a part taller than the pane shows from its top. Never back up, never past
+// the end, so a part already in sight, or one above, leaves the pane where the reader put it.
+export function followScroll({ scrollTop, viewHeight, maxScroll, partTop, partBottom, gap = 8 }) {
+  if (partTop >= scrollTop && partBottom + gap <= scrollTop + viewHeight) return null;
+  const want = partBottom - partTop + 2 * gap > viewHeight ? partTop - gap : partBottom + gap - viewHeight;
+  const target = Math.max(0, Math.min(maxScroll, want));
+  return target > scrollTop ? target : null;
+}
 
 // The match's packet when it has a sound one, else null. A packet is sound when its tossups and bonuses read as a
 // packet (storage.js drops a damaged one as a backup loads, so this is the screens' guard).

@@ -11,8 +11,8 @@
 
 import { derive, applyAction, FORMATS } from './engine.js';
 import { keyToCommand, tapGuard, sittingNow } from './keys.js';
-import { paneActive, renderPane } from './view-pane.js';
-import { partsInPane } from './packet-match.js';
+import { paneActive, renderPane, settlePane, showPart } from './view-pane.js';
+import { partsInPane, nextPartToShow } from './packet-match.js';
 import { playerName } from './lineup.js';
 import { loadSettings, saveSettings } from './storage.js';
 import { clockRunning, timeoutsUsed } from './clock.js';
@@ -96,6 +96,22 @@ function onKey(event) {
   else c.act(command.action);
 }
 
+// Tom's option 2 (1.21.0, "the pane follows you"): a part marked Got or Missed for the first time, by a click or J, K or L,
+// slides the reading pane just far enough to show the next unmarked part, when the part rows are in the pane and that part is
+// out of sight (view-pane.js showPart). A change of mark, an unmark, Undo and All got never slide. After a slide, scoring taps
+// wait 350 ms as after a stage change, so a quick second click cannot land on a button that has just moved; keys never wait.
+function firstMark(d, list) {
+  const action = list.length === 1 ? list[0] : null;
+  if (action?.type !== 'part' || action.side !== 'ctrl' || action.result == null || d.open.stage !== 'bonus') return null;
+  return d.open.bonus?.parts?.[action.index]?.ctrl == null ? action.index : null;
+}
+function followMark(state, index) {
+  const d = derive(state.match);
+  if (d.open.stage !== 'bonus') return;
+  const next = nextPartToShow(d.open.bonus.parts, index);
+  if (next !== null && showPart(next)) stage.at = performance.now();
+}
+
 // What every builder below needs: the match and its derive(), and the three ways to act on it.
 function makeContext(state, api) {
   const match = state.match;
@@ -107,6 +123,7 @@ function makeContext(state, api) {
   c.act = (actions, patch = { selected: null, streakN: 0 }) => {
     const list = [actions].flat();
     stage.quiet = list.every(action => SETUP_ACTIONS.includes(action.type));
+    const marking = firstMark(c.d, list);
     let result;
     try {
       result = api.dispatchAll(list, patch);
@@ -114,6 +131,7 @@ function makeContext(state, api) {
       stage.quiet = false;
     }
     if (!result.ok) c.say(refusalText(result.error));
+    else if (marking !== null) followMark(state, marking);
     return result.ok;
   };
   // A scoring tap: ignored just after a stage change; otherwise it asks for the wake lock again.
@@ -159,6 +177,7 @@ function renderMain(root, state, api) {
   const pane = paneActive(c.match);
   root.toggleAttribute?.('data-packet', pane);
   root.append(topBar(c), pane ? h('div', { class: 'packet-layout' }, renderPane(c, askNumber, partRow), layout) : layout);
+  if (pane) settlePane();   // 1.21.0: the pane keeps its place through a redraw while it shows the same question
 }
 
 // ---- Top bar ---------------------------------------------------------------------------------
@@ -396,7 +415,7 @@ function starterBar(c) {
 
 // One part's row: its label and its Got and Missed (and, with bounce-backs, the other team's). Drawn in the bonus panel and,
 // in packet mode with no bounce-backs, under the part in the reading pane too (1.20.0, Tom's option A); index.html shows one
-// of the two by the window's height (the pane's from 900 px tall). `inPane`: the label is the key hint and any status only.
+// of the two by the window's size (the pane's from 1200 x 640 since 1.21.0, packet-match.js PARTS_IN_PANE_MEDIA). `inPane`: the label is the key hint and any status only.
 const PART_KEY_HINTS = ['J', 'K', 'L'];
 export function partRow(c, index, { inPane = false, paned = false } = {}) {
   const { match, d } = c;
@@ -428,7 +447,7 @@ function bonusPanel(c) {
   const ctrl = teamName(match, bonus.team);
   const other = teamName(match, 1 - bonus.team);
   const held = bonus.heldKind ? `Held ${bonus.heldKind} bonus. ` : '';
-  const paned = paneActive(match) && partsInPane(rules);   // the pane draws these rows too; index.html picks one by height
+  const paned = paneActive(match) && partsInPane(rules);   // the pane draws these rows too; index.html picks one by size
 
   // A replacement bonus shows its floor and ceiling (v2 5.2) without a line of its own where there is no room for one: under
   // next unused in the repeat warning's fixed line, under paired numbering at the front of the head line.
