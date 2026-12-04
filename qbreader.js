@@ -1,11 +1,12 @@
 // Loading packets from outside (Skor 1.14.0, SPEC-partB 5.2), no screen code: qbreader's set list, packet count and packets
-// (`/api/packet?setName=&packetNumber=&modaq=true`, the shape MODAQ reads), and a .docx packet read by YAPP, MODAQ's packet
+// (`/api/packet?setName=&packetNumber=&modaq=true`, the shape MODAQ reads, with the categories from the plain `/api/packet`
+// since 1.22.0), and a .docx packet read by YAPP, MODAQ's packet
 // parser web service (the file itself POSTed, as MODAQ's PacketLoader does; its answer is a packet in MODAQ's shape). These
 // are the only network calls Skor makes, all from New match, Packet, and scoring never needs them. Both services answer a
 // page on another site (Access-Control-Allow-Origin: *, checked 20 Nov 2026). The fetch is passed in, so the tests run
 // in Node. Every failure comes back as { ok: false, message } saying what to do; nothing here throws.
 
-import { readPacket } from './packet.js';
+import { readPacket, categoryLabel, repairQbreaderLabel } from './packet.js';
 import { loadSetNames, saveSetNames } from './storage.js';
 
 export const QBREADER = 'https://www.qbreader.org/api';
@@ -83,18 +84,49 @@ export async function packetCount(setName, { fetchFn = defaultFetch, timeoutMs }
   return { ok: false, message: `qbreader answered with an error (${response.status}). Try again later, or load a packet file.` };
 }
 
+// Categories (1.22.0): qbreader's MODAQ-shaped answer loses them (packet.js brokenQbreaderLabel), and its plain answer
+// (no modaq) has each question's category, subcategory and alternate subcategory, in the same order. Only the labels are
+// taken from the plain answer: its text differs from the MODAQ text (that one has its first <i> made <em>), and the MODAQ
+// text is what the words are counted on. A question is matched only when its text and answers agree once tags are out;
+// any other keeps the best label its MODAQ line still holds ("Literature - Long Fiction", or none).
+const bare = html => String(html ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+const sameTossup = (m, p) => bare(m?.question) === bare(p?.question) && bare(m?.answer) === bare(p?.answer);
+const sameBonus = (m, p) => bare(m?.leadin) === bare(p?.leadin)
+  && Array.isArray(m?.answers) && Array.isArray(p?.answers) && m.answers.length === p.answers.length && m.answers.every((a, k) => bare(a) === bare(p.answers[k]));
+export function withCategories(modaq, plain) {
+  let found = 0;
+  const label = (question, match) => {
+    const named = match ? categoryLabel(match) : '';
+    if (named) found += 1;
+    return { ...question, metadata: named || repairQbreaderLabel(question.metadata) };
+  };
+  const tossups = modaq.tossups.map((t, k) => (t && typeof t === 'object' ? label(t, sameTossup(t, plain?.tossups?.[k]) ? plain.tossups[k] : null) : t));
+  const bonuses = Array.isArray(modaq.bonuses)
+    ? modaq.bonuses.map((b, k) => (b && typeof b === 'object' ? label(b, sameBonus(b, plain?.bonuses?.[k]) ? plain.bonuses[k] : null) : b)) : modaq.bonuses;
+  return { body: { ...modaq, tossups, bonuses }, found };
+}
+export const NO_CATEGORIES = 'qbreader\'s categories did not load, so buzzpoints.org will list most of its questions as Other: load it again for them.';
+
 // One packet of a set from qbreader, read and checked as packet.js reads a file: { ok, packet, summary } or { ok: false, message }.
+// Both answers are asked for at once; the plain one only adds the labels, so a packet loads without it (`summary` then says so).
 export async function fetchPacket(setName, number, { fetchFn = defaultFetch, timeoutMs } = {}) {
   const name = String(setName ?? '').trim();
   if (!name) return { ok: false, message: 'Type a set name first.' };
   if (!Number.isInteger(number) || number < 1) return { ok: false, message: 'Pick a packet number.' };
-  const response = await get(fetchFn, `${QBREADER}/packet?${query({ setName: name, packetNumber: number, modaq: true })}`, {}, timeoutMs);
+  const [response, plainResponse] = await Promise.all([
+    get(fetchFn, `${QBREADER}/packet?${query({ setName: name, packetNumber: number, modaq: true })}`, {}, timeoutMs),
+    get(fetchFn, `${QBREADER}/packet?${query({ setName: name, packetNumber: number })}`, {}, timeoutMs),
+  ]);
   if (!response) return { ok: false, message: NO_SIGNAL };
   const body = await jsonOf(response);
   if (response.status === 404 || (response.ok && Array.isArray(body?.tossups) && body.tossups.length === 0)) return { ok: false, message: `qbreader has no packet ${number} in ${name}.` };
   if (!response.ok) return { ok: false, message: `qbreader answered with an error (${response.status}). Try again later, or load a packet file.` };
   if (body === undefined) return { ok: false, message: 'qbreader sent something that is not a packet. Try again later, or load a packet file.' };
-  return readPacket(body);
+  if (!body || typeof body !== 'object' || !Array.isArray(body.tossups)) return readPacket(body);
+  const plain = plainResponse?.ok ? await jsonOf(plainResponse) : undefined;
+  const { body: labelled, found } = withCategories(body, plain);
+  const read = readPacket(labelled);
+  return read.ok && found === 0 ? { ...read, summary: `${read.summary}. ${NO_CATEGORIES.replace(/\.$/, '')}` } : read;
 }
 
 // A .docx packet read by YAPP. `bytes` is the file's ArrayBuffer; the packet is named for the file.

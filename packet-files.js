@@ -3,7 +3,7 @@
 // are in qbj.js. Pure functions of the match record, so the tests run them in Node; the scoresheet hands the text to
 // offerFile.
 
-import { formatPieces, sentenceAt } from './packet.js';
+import { formatPieces, sentenceAt, brokenQbreaderLabel, repairQbreaderLabel } from './packet.js';
 import { matchPacket, tossupNumbers, tossupText, countedWord } from './packet-match.js';
 import { qbjRound } from './qbj.js';
 import { csvCell, fileName } from './files.js';
@@ -14,16 +14,37 @@ import { teamName } from './view-common.js';
 // the end), and must find the game's round there. With no round typed the game is round 0 on the site, so the packet is too.
 export const packetFileName = match => `Round_${qbjRound(match) ?? 0}.json`;
 
-// The packet as MODAQ's and packet-parser's JSON: its name, tossups and bonuses, two spaces deep.
+// A question's metadata line in the file (1.22.0). buzzpoints.org reads the line as "<writer, category>": everything after
+// the first comma is the category, and with no comma the whole line is (buzzpoints-multi api/_lib/aggregate.ts metaFields
+// and legacyCategory, read 4 Dec 2026), so qbreader's broken " - undefined" came out as the category "- undefined". A
+// qbreader packet's label goes in as "<qbreader, Social Science - Linguistics>", and one saved before 1.22.0 is repaired
+// first (" - Long Fiction" gives "Literature - Long Fiction"); with no label the line is left out, which the site lists
+// as Other. A broken line in a packet from a file is repaired the same way, as its shape says it came from qbreader.
+// Any other packet's line goes out as it came.
+export function fileMetadata(metadata, fromQbreader) {
+  const text = typeof metadata === 'string' ? metadata : '';
+  if (!fromQbreader && !brokenQbreaderLabel(text)) return text || null;
+  if (/^\s*</.test(text)) return text;
+  const label = repairQbreaderLabel(text);
+  return label ? `<qbreader, ${label}>` : null;
+}
+
+// The packet as MODAQ's and packet-parser's JSON: its name, tossups and bonuses, two spaces deep. The text goes out exactly
+// as it was scored, since buzzpoints.org counts each buzz's word on it; only the metadata lines change (fileMetadata).
 export function packetFileText(match) {
   const packet = matchPacket(match);
   if (!packet) throw new Error('This match has no packet.');
+  const fromQbreader = packet.ref?.source === 'qbreader';
+  const meta = value => {
+    const line = fileMetadata(value, fromQbreader);
+    return line ? { metadata: line } : {};
+  };
   const bonuses = packet.bonuses.map(b => ({
     leadin: b.leadin, parts: b.parts, answers: b.answers, values: b.values,
     ...(Array.isArray(b.difficultyModifiers) ? { difficultyModifiers: b.difficultyModifiers } : {}),
-    ...(b.metadata ? { metadata: b.metadata } : {}),
+    ...meta(b.metadata),
   }));
-  const tossups = packet.tossups.map(t => ({ question: t.question, answer: t.answer, ...(t.metadata ? { metadata: t.metadata } : {}) }));
+  const tossups = packet.tossups.map(t => ({ question: t.question, answer: t.answer, ...meta(t.metadata) }));
   return `${JSON.stringify({ name: packet.ref?.name ?? 'Packet', tossups, bonuses }, null, 2)}\n`;
 }
 

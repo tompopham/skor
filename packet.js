@@ -267,3 +267,47 @@ export function readPacket(value, { fileName } = {}) {
     return { ok: false, message: error.message };
   }
 }
+
+// ---- Categories (1.22.0) ------------------------------------------------------------------------------------------------
+
+// qbreader's subject lists (qbreader/website shared/categories.js, read 4 Dec 2026): each subcategory and alternate
+// subcategory with its category. Only used to repair a label saved before 1.22.0, which kept just the alternate.
+const QB_SUBCATEGORIES = {
+  Literature: ['American Literature', 'British Literature', 'Classical Literature', 'European Literature', 'World Literature', 'Other Literature',
+    'Drama', 'Long Fiction', 'Poetry', 'Short Fiction', 'Misc Literature'],
+  History: ['American History', 'Ancient History', 'European History', 'World History', 'Other History'],
+  Science: ['Biology', 'Chemistry', 'Physics', 'Other Science', 'Math', 'Astronomy', 'Computer Science', 'Earth Science', 'Engineering', 'Misc Science'],
+  'Fine Arts': ['Visual Fine Arts', 'Auditory Fine Arts', 'Other Fine Arts', 'Architecture', 'Dance', 'Film', 'Jazz', 'Musicals', 'Opera', 'Photography', 'Misc Arts'],
+  'Social Science': ['Anthropology', 'Economics', 'Linguistics', 'Psychology', 'Sociology', 'Other Social Science'],
+  'Pop Culture': ['Movies', 'Music', 'Sports', 'Television', 'Video Games', 'Other Pop Culture'],
+};
+const QB_CATEGORY_OF = new Map(Object.entries(QB_SUBCATEGORIES).flatMap(([category, subs]) => subs.map(sub => [sub.toLowerCase(), category])));
+
+// One piece of a label: no comma, angle bracket or ~ (buzzpoints.org splits its metadata line on those), spaces tidied;
+// '' for nothing, and for the "undefined" and "null" a JavaScript slip writes.
+const labelPiece = value => {
+  const text = typeof value === 'string' ? value.replace(/[,<>~]/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  return text === 'undefined' || text === 'null' ? '' : text;
+};
+const joinPieces = pieces => {
+  const kept = [];
+  for (const piece of pieces.map(labelPiece)) if (piece && !kept.some(k => k.toLowerCase() === piece.toLowerCase())) kept.push(piece);
+  return kept.join(' - ');
+};
+
+// A qbreader question's label from its own fields: category, subcategory and alternate subcategory, the blank ones and
+// repeats left out ("Social Science - Linguistics", "Religion", "Literature - British Literature - Long Fiction").
+export const categoryLabel = q => joinPieces([q?.category, q?.subcategory, q?.alternate_subcategory]);
+
+// qbreader's MODAQ-shaped answer builds each label as `${category} - ${subcategory}` + alternate ? ` - ${alternate}` : '',
+// where `+` comes before `?:`, so every label is " - " and the alternate subcategory: " - undefined" with none (qbreader
+// database/qbreader/get-packet.js, read 30 Nov and 4 Dec 2026). That shape, a leading dash, is what this spots.
+export const brokenQbreaderLabel = text => typeof text === 'string' && /^\s*-(\s|$)/.test(text);
+
+// The best label a broken one still holds: its alternate subcategory with the category in front ("Literature - Long
+// Fiction"), or '' for " - undefined". Any other label comes back tidied, unchanged in substance.
+export function repairQbreaderLabel(text) {
+  if (!brokenQbreaderLabel(text)) return joinPieces(String(text ?? '').split(' - '));
+  const rest = labelPiece(text.replace(/^\s*-\s*/, ''));
+  return rest ? joinPieces([QB_CATEGORY_OF.get(rest.toLowerCase()) ?? '', rest]) : '';
+}

@@ -20,7 +20,7 @@ import { clockRunning, defaultClockRules } from './clock.js';
 import { defaultSubsRules, inWindow, lineupAt, lineupsOf, playerName, playersOf, subsRules } from './lineup.js';
 import { addProtest, keepsRecord, readBonuses, replacementBounds, replacementMissing, setProtestStatus, throwOut } from './protests.js';
 import { addPlayer, checkSessionSub, isSession, jailPlaces, movePlayer, OTHER_PLACE, paddedSeats, seatCount, sessionBreakOf, sessionRows, strandedMoveText, strandedArrivalText, strandedBuzzText } from './session.js';
-import { checkWord, isTossupNumber, isWord, markWord, setTossupNumber, tossupNumbers } from './packet-match.js';
+import { checkPowerWord, checkWord, isTossupNumber, isWord, markWord, setTossupNumber, tossupNumbers } from './packet-match.js';
 
 const RESULTS = ['power', 'ten', 'neg', 'wrong'];
 const CORRECT = ['power', 'ten'];
@@ -268,6 +268,7 @@ function buzz(match, { team, seat, result, word = null }, open, entry, phase, no
     entered.word = word;
     const read = tossupNumbers(match).cycles[match.cycles.indexOf(cycle)]?.read;   // the tossup this cycle reads (null after the end)
     if (read != null) entered.wordTossup = read;
+    checkPowerWord(match, result, word, read);          // 1.22.0: no 10 in power, no power after the mark
   }
   checkBuzz(match, cycle, entered);
   checkCarried(match, entry, team, seat);

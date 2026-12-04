@@ -156,6 +156,25 @@ export function currentTossup(match, d = derive(match)) {
   return open >= 0 && numbers.cycles[open] ? numbers.cycles[open].read : numbers.next;
 }
 
+// Power or 10 from where the buzz came (1.22.0, Tom, 4 Dec 2026: "you should be unable to put this as a ten if it is in
+// power"). A word up to the last one before the power mark (*) is in power, any later word or the end slot is not; this is
+// the line MODAQ draws (packet.js readQuestion's powerAfter, checked against its 1,725 Deep Bench buzzes). 'power' or
+// 'ten' for a word in a question with a power mark, else null: no mark, no word, or a word past the end.
+export function powerSide(question, word) {
+  if (!question || question.powerAfter === null || !isWord(word) || word > question.end) return null;
+  return word <= question.powerAfter ? 'power' : 'ten';
+}
+
+// A correct buzz whose word says the other value is refused: a 10 in power, a power after the mark. Only under rules with
+// powers, and only for tossup `read`'s own text. The Edit screen does not check this, so a ruling that differs can still
+// be entered there.
+export function checkPowerWord(match, result, word, read) {
+  if ((result !== 'ten' && result !== 'power') || match.rules?.tossup?.power == null || read == null) return;
+  const side = powerSide(tossupText(match, read), word);
+  if (side === 'power' && result === 'ten') throw new RefusedError('ten-in-power', `word ${word + 1} is before the power mark (*), so a correct answer there is a power`);
+  if (side === 'ten' && result === 'power') throw new RefusedError('power-after-mark', `word ${word + 1} is after the power mark (*), so a correct answer there is a 10`);
+}
+
 // ---- Actions ----------------------------------------------------------------------------------------------------------
 
 // 'word': { cycleId, buzz, word } puts `word` on buzz `buzz` (its place in the cycle, or 'last') of that cycle, or takes
@@ -171,6 +190,7 @@ export function markWord(match, { cycleId, buzz, word }, _open, _entry, _phase, 
   const numbers = tossupNumbers(match, derived ?? derive(match)).cycles[index];
   if (!numbers || numbers.end === null) throw new RefusedError('no-tossup-text', 'this packet has no text for that tossup');
   if (word > numbers.end) throw new RefusedError('bad-action', `tossup ${numbers.read} has ${numbers.end} words, so a word runs from 0 to ${numbers.end}`);
+  checkPowerWord(match, entry.result, word, numbers.read);
   entry.word = word;
   entry.wordTossup = numbers.read;
 }

@@ -12,7 +12,7 @@
 
 import { h } from './dom.js';
 import { formatPieces, sentenceAt } from './packet.js';
-import { currentTossup, followScroll, matchPacket, metaLabel, partsInPane, tossupNumbers, tossupText, wordState } from './packet-match.js';
+import { currentTossup, followScroll, matchPacket, metaLabel, partsInPane, powerSide, tossupNumbers, tossupText, wordState } from './packet-match.js';
 import { packetWindow } from './view-packet.js';
 
 // Whether the pane shows: a match with a sound packet, in a wide window.
@@ -31,6 +31,12 @@ export function wordForBuzz(state, d) {
   if (!state.match || !paneActive(state.match)) return undefined;
   const m = markerFor(state, d);
   return m.moved ? m.word : undefined;
+}
+// view-score.js (1.22.0): where the marker sits for the buzz being entered, 'power' or 'ten' (packet-match.js powerSide),
+// or null when the buzz would take no word or the question has no power mark; the screen greys the result it rules out.
+export function markerPowerSide(state, d) {
+  const word = wordForBuzz(state, d);
+  return word === undefined ? null : powerSide(tossupText(state.match, state.ui.marker.tossup), word);
 }
 // app.js, once a buzz is in: `moved` lasts the whole tossup, so it is not reset here; a buzz that took no word (the marker
 // never moved on this tossup) waits for a click.
@@ -70,8 +76,11 @@ export function questionView(question, { marker = null, buzzWords = [], onWord =
   return body;
 }
 
-// The word the marker sits on, shown on the screen without a redraw (nothing else on the screen moves).
+// The word the marker sits on, shown on the screen without a redraw (nothing else on the screen moves, but the scoring
+// screen's listener, 1.22.0, greys the result the new place rules out).
 let live = null;   // { state, api, end, words, body } for the pane on screen
+let markerListener = null;
+export const setMarkerListener = fn => { markerListener = typeof fn === 'function' ? fn : null; };
 function showMarker(word) {
   if (!live) return;
   const m = live.state.ui.marker;
@@ -82,6 +91,7 @@ function showMarker(word) {
   marked[0]?.scrollIntoView?.({ block: 'nearest' });
   const line = document.getElementById('pane-word');
   if (line) line.textContent = markerLine(live.words, m.word, live.end);
+  markerListener?.();
 }
 const markerLine = (words, word, end) => (word >= end ? 'Marker: end of question' : `Marker: word ${word + 1}, “${words[word]}”`);
 

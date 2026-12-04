@@ -11,7 +11,7 @@
 
 import { derive, applyAction, FORMATS } from './engine.js';
 import { keyToCommand, tapGuard, sittingNow } from './keys.js';
-import { paneActive, renderPane, settlePane, showPart } from './view-pane.js';
+import { markerPowerSide, paneActive, renderPane, setMarkerListener, settlePane, showPart } from './view-pane.js';
 import { partsInPane, nextPartToShow } from './packet-match.js';
 import { playerName } from './lineup.js';
 import { loadSettings, saveSettings } from './storage.js';
@@ -394,11 +394,28 @@ function starterBar(c) {
       onclick: c.tap(() => c.act({ type: 'buzz', team: sel.team, seat: sel.seat, result: kind })),
     }, label, kk(RESULT_KEYS[kind]));
     const tenLabel = String(open.clueValue ?? rules.tossup.ten);
+    // Packet mode (1.22.0): with the marker in power, 10 is grey; past the power mark, Power is (packet-match.js checkPowerWord).
+    // A move of the marker redraws nothing, so the listener sets the two buttons and the prompt in place.
+    const judged = rules.tossup.power != null && starter && sel;
+    const sideNow = () => (judged ? markerPowerSide(c.state, c.d) : null);
+    const whereOf = at => (at === 'power' ? ' (the marker is in power)' : at === 'ten' ? ' (the marker is past the power mark)' : '');
+    const side = sideNow();
+    const where = whereOf(side);
+    const drawnFor = c.state.match;
+    setMarkerListener(judged ? () => {
+      const power = document.querySelector('#results [data-result="power"]'), ten = document.querySelector('#results [data-result="ten"]');
+      if (c.state.match !== drawnFor || !power || !ten) return;
+      const at = sideNow();
+      power.disabled = !(open.canPower && at !== 'ten');
+      ten.disabled = at === 'power';
+      const prompt = document.getElementById('prompt');
+      if (prompt) prompt.textContent = `${who}: tap the result${whereOf(at)}`;
+    } : null);
     rows.push(
-      promptLine(starter ? (sel ? `${who}: tap the result` : ui.hint ?? (stuck ? 'Nobody can answer this one: tap Dead' : 'Tap the seat that buzzed, then the result')) : ''),
+      promptLine(starter ? (sel ? `${who}: tap the result${where}` : ui.hint ?? (stuck ? 'Nobody can answer this one: tap Dead' : 'Tap the seat that buzzed, then the result')) : ''),
       h('div', { class: 'row', id: 'results' },
-        rules.tossup.power != null ? result('power', `Power ${rules.tossup.power}`, open.canPower) : null,
-        result('ten', tenLabel),
+        rules.tossup.power != null ? result('power', `Power ${rules.tossup.power}`, open.canPower && side !== 'ten') : null,
+        result('ten', tenLabel, side !== 'power'),
         rules.trivia ? null : result('neg', `Neg ${fmt(rules.tossup.neg)}`),
         result('wrong', 'Wrong 0')));
   }
