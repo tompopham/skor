@@ -15,7 +15,7 @@ import { FORMATS } from './engine.js';
 import { timeSummary, formatLength } from './clock.js';
 import { leftRight, repeatText } from './view-common.js';
 import { lineupAt, lineupsOf, playerName as nameOf } from './lineup.js';
-import { isSession, seatCount } from './session.js';
+import { isSession, moveTo, seatCount } from './session.js';
 import { STATUS_WORDS, protestWords } from './protests.js';
 import { allProtests, protestPieces, questionWords, thrownOutLines } from './view-protest.js';
 
@@ -38,7 +38,7 @@ const FLAG_WORDS = {
 
 const isCorrect = buzz => buzz.result === 'power' || buzz.result === 'ten';
 const afterEnd = dc => dc.flags.includes('after-end');
-const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'AB'[team]}`;
+const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'ABCD'[team]}`;
 const seatName = (match, team, seat) => String(match.teams[team].seats[seat] ?? '').trim();
 // Whoever sat in `seat` in the cycle with line-up `lineup` (lineupsOf), or "seat N" when nobody did.
 const sitterName = (match, lineup, team, seat) => nameOf(match, team, lineup[team][seat]) || `seat ${seat + 1}`;
@@ -194,7 +194,7 @@ export function swapLines(match) {
 function sessionMoveLines(match) {
   const place = new Map(match.cycles.map((cycle, i) => [cycle.id, i + 1]));
   const places = seatCount(match);
-  const okTeam = team => team === 0 || team === 1;
+  const okTeam = team => Number.isInteger(team) && team >= 0 && team < match.teams.length;
   return match.markers.flatMap((marker, index) => {
     const isMove = marker.type === 'move', isSub = marker.type === 'sub';
     if ((!isMove && !isSub) || !okTeam(marker.team) || !Number.isInteger(marker.seat) || marker.seat < 0 || marker.seat >= places) return [];
@@ -206,7 +206,8 @@ function sessionMoveLines(match) {
     let pieces;
     if (isMove) {
       if (typeof marker.player !== 'string') return [];
-      pieces = [['name', who(marker.player)], ['text', ' moved from '], ['name', own], ['text', ' to '], ['name', teamName(match, 1 - team)]];
+      if (!okTeam(moveTo(marker))) return [];
+      pieces = [['name', who(marker.player)], ['text', ' moved from '], ['name', own], ['text', ' to '], ['name', teamName(match, moveTo(marker))]];
     } else {
       const player = typeof marker.player === 'string' ? marker.player : null;
       const offId = lineupAt({ ...match, markers: match.markers.slice(0, index) }, after)[team][seat];
@@ -230,12 +231,14 @@ function halftimeRow(match, d) {
   if (!isSession(match) || d.phase.halftimeAfterCycleId === null || d.phase.halftimeAfterCycleId === undefined) return null;
   const index = match.cycles.findIndex(cycle => cycle.id === d.phase.halftimeAfterCycleId);
   if (index < 0) return null;
-  const [left, right] = leftRight(match);
-  const running = d.cycles[index].running;
-  return {
-    index,
-    pieces: [['text', 'Halftime: '], ['name', teamName(match, left)], ['text', ` ${running[left]}, `], ['name', teamName(match, right)], ['text', ` ${running[right]}`]],
-  };
+  return { index, pieces: [['text', 'Halftime: '], ...teamPieces(match, d.cycles[index].running)] };
+}
+
+// Every team's name and figure in screen order, left to right then the blocks under (1.24.0): "Parth 120, Nick 115, Mei 95";
+// `tail` follows the last figure. Two teams give exactly the pieces they always did.
+function teamPieces(match, values, tail = '') {
+  const order = leftRight(match);
+  return order.flatMap((team, k) => [['name', teamName(match, team)], ['text', ` ${values[team]}${k < order.length - 1 ? ', ' : tail}`]]);
 }
 
 // ---- The result line and the file name --------------------------------------------------------
@@ -246,9 +249,7 @@ function resultPieces(match, d) {
   const questions = d.cycles.filter(dc => !afterEnd(dc)).length;
   const et = d.phase.et ? ' (ET)' : '';
   const count = `${questions} ${questions === 1 ? 'question' : 'questions'}`;
-  const [left, right] = leftRight(match);
-  return [['name', teamName(match, left)], ['text', ` ${d.scores[left]}, `], ['name', teamName(match, right)],
-    ['text', ` ${d.scores[right]}${et} (${match.rules.name}, ${count})`]];
+  return teamPieces(match, d.scores, `${et} (${match.rules.name}, ${count})`);
 }
 
 // "Edinburgh A 210, Glasgow 140 (UK quizbowl, 20 questions)", the left team first; a result that went to overtime under
@@ -271,9 +272,9 @@ function nameForFile(name, fallback) {
 export function fileName(match, ext) {
   const created = startDate(match);
   const day = created ? `${created.getFullYear()}-${pad(created.getMonth() + 1)}-${pad(created.getDate())} ` : '';
-  const teams = leftRight(match).map(team => nameForFile(match.teams[team].name, `Team ${'AB'[team]}`));
+  const teams = leftRight(match).map(team => nameForFile(match.teams[team].name, `Team ${'ABCD'[team]}`));
   const extension = String(ext ?? '').replace(/^\.+/, '');
-  return `${day}${teams[0]} v ${teams[1]}${extension === '' ? '' : `.${extension}`}`;
+  return `${day}${teams.join(' v ')}${extension === '' ? '' : `.${extension}`}`;
 }
 
 // ---- CSV ------------------------------------------------------------------------------------
@@ -310,16 +311,16 @@ const BYTE_ORDER_MARK = '\uFEFF';
 // the question closed (m:ss from the clock's first start), blank where the record has none (v2 3.4).
 export function toCSV(match, d) {
   const order = leftRight(match);
-  const [a, b] = order.map(team => teamName(match, team));
+  const names = order.map(team => teamName(match, team));   // two, or up to four in a session (1.24.0): a column a team each time
   const closedAt = timeSummary(match, d).closedAt;
   const lineups = lineupsOf(match);
-  const lines = [csvRow(['Question', 'Type', `${a} buzzes`, `${b} buzzes`, 'Bonus',
-    `${a} points`, `${b} points`, `${a} total`, `${b} total`, 'Closed at'])];
+  const lines = [csvRow(['Question', 'Type', ...names.map(name => `${name} buzzes`), 'Bonus',
+    ...names.map(name => `${name} points`), ...names.map(name => `${name} total`), 'Closed at'])];
   match.cycles.forEach((cycle, i) => {
     const dc = d.cycles[i];
     const status = statusWords(dc, cycle);
     const type = typeLabel(match, cycle, dc);
-    const points = afterEnd(dc) ? ['', ''] : order.map(team => dc.total[team]);
+    const points = afterEnd(dc) ? order.map(() => '') : order.map(team => dc.total[team]);
     lines.push(csvRow([dc.number, status.length > 0 ? `${type} (${status.join('; ')})` : type,
       ...order.map(team => teamEntries(match, cycle, dc, team, lineups[i])),
       cycle.dead ? 'dead' : bonusWords(cycle, dc), ...points, ...order.map(team => dc.running[team]), closedText(closedAt[i])]));
@@ -489,7 +490,7 @@ function cycleTable(match, d, groups) {
   const cols = order.map(team => playerColumns(match, d, team));
   const perTeam = order.map((_, k) => cols[k].length + extras.length + 2);
   const leading = 1 + (showType ? 1 : 0) + (groups.has('bonus') ? 1 : 0);
-  const columns = leading + perTeam[0] + perTeam[1] + 2;
+  const columns = leading + perTeam.reduce((sum, n) => sum + n, 0) + 2;
 
   const head1 = ['<th rowspan="2">Q</th>', showType ? '<th rowspan="2">Type</th>' : '',
     groups.has('bonus') ? '<th rowspan="2">Bonus set</th>' : '',
@@ -608,13 +609,14 @@ export const wideSession = (match, d) => isSession(match)
 // cannot disagree. Its class is plist, not cycles, so the screen's row buttons and sticky heads leave it alone.
 function listTable(match, d) {
   const { teams, rows } = sheetRows(match, d);
+  const span = 2 + teams.length;
   const body = rows.map(row => {
-    if (row.kind !== 'cycle') return `<tr class="marker${row.kind === 'thrown' ? ' thrown' : ''}"><td colspan="4">${esc(row.text)}</td></tr>`;
+    if (row.kind !== 'cycle') return `<tr class="marker${row.kind === 'thrown' ? ' thrown' : ''}"><td colspan="${span}">${esc(row.text)}</td></tr>`;
     return `<tr class="prow${row.counted ? '' : ' after-end'}"><td class="num">${row.number}</td><td class="lwhat">${esc(row.what)}${row.note ? `<br><i>${esc(row.note)}</i>` : ''}</td>`
-      + `<td class="num">${esc(String(row.running[0]))}</td><td class="num">${esc(String(row.running[1]))}</td></tr>`;
+      + row.running.map(points => `<td class="num">${esc(String(points))}</td>`).join('') + '</tr>';
   });
   const head = `<tr><th>Q</th><th>What happened</th>${teams.map(name => `<th class="num">${nameHTML(name)}</th>`).join('')}</tr>`;
-  return `<div class="wide"><table class="plist">\n<thead>${head}</thead>\n<tbody>\n${body.length > 0 ? body.join('\n') : '<tr><td colspan="4">No questions yet.</td></tr>'}\n</tbody></table></div>`;
+  return `<div class="wide"><table class="plist">\n<thead>${head}</thead>\n<tbody>\n${body.length > 0 ? body.join('\n') : `<tr><td colspan="${span}">No questions yet.</td></tr>`}\n</tbody></table></div>`;
 }
 
 function statsTables(match, d, groups) {

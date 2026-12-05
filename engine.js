@@ -48,7 +48,13 @@ export class RefusedError extends Error {
   }
 }
 
-const isTeam = team => team === 0 || team === 1;
+// Teams (1.24.0, SPEC-partB 8): a game has two; a buzzer session two to four. Every per-team list (scores, points, entries)
+// has one entry a team, so a two-team record reads exactly as before.
+export const MAX_TEAMS = 4;
+const teamsOf = match => match.teams.map((_, t) => t);
+const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
+const teamWords = match => ((match?.teams?.length ?? 2) === 2 ? 'team 0 or 1' : `team 0 to ${match.teams.length - 1}`);
+const zeros = n => Array(n).fill(0);
 // A seat of the match: 0 to 3 in a game, 0 to 10 in a session (place 10 is Other). With no match, a game's four (jail).
 const isSeat = (seat, match = null) => Number.isInteger(seat) && seat >= 0 && seat < seatCount(match);
 const lastSeat = match => seatCount(match) - 1;
@@ -100,20 +106,24 @@ const withDefaultRules = rules => ({
 });
 
 // `session` true starts a buzzer session (SPEC-partB 6.3), marked `session: true`; a game has no such field.
+// A game has two teams; a session two to four (1.24.0, SPEC-partB 8): more than two are refused for a game, and above two
+// the rules lose any bounce-backs (8.3).
 // `packet` (packet mode, SPEC-partB 5.3) is copied in as { ref, tossups, bonuses }; with none the record has no such field.
 export function newMatch({ rules, teams, details = {}, display = {}, id, now, session = false, packet = null }) {
+  const count = session === true && Array.isArray(teams) ? Math.min(MAX_TEAMS, Math.max(2, teams.length)) : 2;
   const match = {
     id, createdAt: now, changedAt: now, rev: 0, nextCycleNo: 1,
     ...(session === true ? { session: true } : {}),
     rules: withDefaultRules(rules),
     details: { competition: '', venue: '', round: '', room: '', reader: '', scorer: '', ...details },   // room: 1.11.0 (SPEC-partB 3.5)
-    teams: [copyTeam(teams?.[0], session === true), copyTeam(teams?.[1], session === true)],
+    teams: Array.from({ length: count }, (_, t) => copyTeam(teams?.[t], session === true)),
     display: { leftTeam: 0, seatOrder: 'asc', ...display },
     cycles: [],
     markers: [],
     clock: [],                                    // v2 3.1: [ { type: 'start' | 'stop', at } ]
   };
   if (packet !== null && typeof packet === 'object') match.packet = structuredClone({ ref: packet.ref, tossups: packet.tossups, bonuses: packet.bonuses });
+  if (count > 2) match.rules.bonus.bounce = null;
   return match;
 }
 
@@ -200,8 +210,8 @@ function checkTeamTurn(cycle, team, name, format) {
 // from an empty seat, and the trivia formats' own rules. `clue` is the Jackpot clue it answers.
 // Jail and the Double Jump lock rest on earlier cycles: see checkCarried.
 function checkBuzz(match, cycle, { team, seat, result, clue }) {
-  if (!isTeam(team) || !isSeat(seat, match) || !RESULTS.includes(result)) {
-    throw new RefusedError('bad-action', `a buzz needs team 0 or 1, seat 0 to ${lastSeat(match)} and a result of ${RESULTS.join(', ')}`);
+  if (!isTeam(team, match) || !isSeat(seat, match) || !RESULTS.includes(result)) {
+    throw new RefusedError('bad-action', `a buzz needs ${teamWords(match)}, seat 0 to ${lastSeat(match)} and a result of ${RESULTS.join(', ')}`);
   }
   const { name } = match.teams[team];
   checkSeatNamed(match, slotOf(match, cycle), team, seat);
@@ -251,8 +261,8 @@ function checkSplitSeats(match, eligible, index) {
 // A Streak turn's refusals; `cycle` is the open cycle, or null.
 function checkStreakTurn(match, cycle, { team, seat, answers, wrong }) {
   if (!cycle || formatOf(cycle, match.rules) !== 'streak') throw new RefusedError('not-a-streak', 'the open question is not a Streak');
-  if (!isTeam(team) || !isSeat(seat, match) || !Number.isInteger(answers) || answers < 0 || typeof wrong !== 'boolean') {
-    throw new RefusedError('bad-action', `a Streak turn needs team 0 or 1, seat 0 to ${lastSeat(match)}, a whole number of answers and wrong true or false`);
+  if (!isTeam(team, match) || !isSeat(seat, match) || !Number.isInteger(answers) || answers < 0 || typeof wrong !== 'boolean') {
+    throw new RefusedError('bad-action', `a Streak turn needs ${teamWords(match)}, seat 0 to ${lastSeat(match)}, a whole number of answers and wrong true or false`);
   }
   checkSeatNamed(match, slotOf(match, cycle), team, seat);
   checkTeamTurn(cycle, team, match.teams[team].name, 'streak');
@@ -272,6 +282,7 @@ function buzz(match, { team, seat, result, word = null }, open, entry, phase, no
   }
   checkBuzz(match, cycle, entered);
   checkCarried(match, entry, team, seat);
+  checkInTiebreak(match, phase, team);
   cycle.buzzes.push(entered);
   // A correct answer opens a bare bonus set; marking and closing it are the bonus actions' job.
   // (A buzz allowed after time called closes its cycle with no rebound: see isClosed.)
@@ -296,11 +307,12 @@ function dead(match, _action, open, entry, phase, now) {
 }
 
 function lostTurn(match, { team }, open, entry, phase, now) {
-  if (!isTeam(team)) throw new RefusedError('bad-action', 'a lost turn needs team 0 or 1');
+  if (!isTeam(team, match)) throw new RefusedError('bad-action', `a lost turn needs ${teamWords(match)}`);
   const cycle = openCycleOf(match, open) ?? startCycle(match, entry, phase, now);
   refuseIfAnswered(cycle);
   checkTeamTurn(cycle, team, match.teams[team].name, formatOf(cycle, match.rules));
   checkCarried(match, entry, team, null);
+  checkInTiebreak(match, phase, team);
   cycle.lostTurn.push(team);
 }
 
@@ -556,7 +568,7 @@ function suddenDeath(match, _action, open, _entry, phase, _now, derived) {
   if (match.rules.overtime !== 'offer') throw new RefusedError('no-offer', 'these rules do not offer sudden death');
   if (match.markers.some(m => m.type === 'suddenDeath')) throw new RefusedError('sudden-death-done', 'sudden death has already been chosen');
   if (open.stage !== 'awaitingEnd' || !phase.regulationOver) throw new RefusedError('not-level-at-end', 'sudden death is offered only when regulation ends with the scores level');
-  if (derived.scores[0] !== derived.scores[1]) throw new RefusedError('not-level-at-end', 'sudden death is offered only when regulation ends with the scores level');
+  if (topTeams(derived.scores).length < 2) throw new RefusedError('not-level-at-end', 'sudden death is offered only when regulation ends with the scores level');
   match.markers.push({ type: 'suddenDeath', afterCycleId: match.cycles.at(-1)?.id ?? null });
 }
 
@@ -591,7 +603,7 @@ function setClock(match, { run }, _open, _entry, phase, now) {
 // markers. How many a team may take is the rules' (and the page's question): a second is recorded.
 function callTimeout(match, { team }, open, _entry, phase, now) {
   checkNotEnded(phase);
-  if (!isTeam(team)) throw new RefusedError('bad-action', 'a timeout needs team 0 or 1');
+  if (!isTeam(team, match)) throw new RefusedError('bad-action', `a timeout needs ${teamWords(match)}`);
   const last = (open.cycleId === null ? match.cycles : match.cycles.slice(0, -1)).at(-1);
   match.markers.push({ type: 'timeout', team, afterCycleId: last?.id ?? null, at: now });
 }
@@ -608,7 +620,7 @@ function callTimeout(match, { team }, open, _entry, phase, now) {
 // never needs confirming (a late arrival joins at the next question, ACF C.12.c). In a buzzer session no swap needs it
 // (SPEC-partB 6.2, decision 5b), and Other's place is refused (session.js checkSessionSub).
 function sub(match, { team, seat, player, confirmed = false }, open, _entry, phase, now) {
-  if (!isTeam(team) || !isSeat(seat, match) || typeof confirmed !== 'boolean') {
+  if (!isTeam(team, match) || !isSeat(seat, match) || typeof confirmed !== 'boolean') {
     throw new RefusedError('bad-action', `a swap needs team 0 or 1, seat 0 to ${lastSeat(match)} and confirmed true or false`);
   }
   checkSessionSub(match, { team, seat, player });
@@ -634,7 +646,7 @@ function sub(match, { team, seat, player, confirmed = false }, open, _entry, pha
 
 // Add a bench player: the name trimmed and otherwise kept as typed. The new place's id follows the last one's.
 function addBench(match, { team, name }) {
-  if (!isTeam(team) || typeof name !== 'string') throw new RefusedError('bad-action', 'a bench player needs team 0 or 1 and a name');
+  if (!isTeam(team, match) || typeof name !== 'string') throw new RefusedError('bad-action', `a bench player needs ${teamWords(match)} and a name`);
   if (name.trim() === '') throw new RefusedError('empty-name', 'a bench player needs a name');
   const side = match.teams[team];
   if (!Array.isArray(side.bench)) side.bench = [];
@@ -651,7 +663,7 @@ function deleteSub(match, { index }) {
   if (marker?.type !== 'sub' && marker?.type !== 'move') throw new RefusedError('not-a-sub', 'that marker is not a swap');
   const left = { ...match, markers: match.markers.filter((_, place) => place !== index) };
   for (const lineup of lineupsOf(left)) {
-    for (const team of [0, 1]) {
+    for (const team of teamsOf(match)) {
       const seats = lineup[team];
       const twice = seats.findIndex((id, seat) => id !== null && seats.indexOf(id) !== seat);
       if (twice >= 0) {
@@ -748,7 +760,7 @@ function checkedCycle(match, id, given) {
     checkStreakTurn(match, cycle, turn);
     cycle.streak.push(turn);
   }
-  for (const team of list('lostTurn', isTeam)) {
+  for (const team of list('lostTurn', t => isTeam(t, match))) {
     checkTeamTurn(cycle, team, match.teams[team].name, format);
     cycle.lostTurn.push(team);
   }
@@ -843,6 +855,16 @@ function checkRules(rules) {
 function setRules(match, { rules }) {
   checkRules(rules);
   match.rules = structuredClone(rules);
+  if (match.teams.length > 2) match.rules.bonus.bounce = null;   // no bounce-backs above two teams (8.3)
+}
+
+// Sudden death between the teams level at the top (1.24.0): the others are out of it. Only with more than two teams, where
+// derive() names the teams in its overtime phase.
+function checkInTiebreak(match, phase, team) {
+  const among = phase.overtime?.teams;
+  if (!among || among.includes(team)) return;
+  const names = among.map(t => match.teams[t].name || `Team ${'ABCD'[t]}`);
+  throw new RefusedError('not-in-tiebreak', `Only ${names.slice(0, -1).join(', ')} and ${names.at(-1)} are in sudden death`);
 }
 
 // Starter actions are refused once the match has ended, or while it waits to be ended after
@@ -913,15 +935,16 @@ function firstNeg(cycle, rules) {
   return tossup.neg;
 }
 
-function buzzPoints(buzz, position, cycle, rules, format) {
+function buzzPoints(buzz, position, cycle, rules, format, n = 2) {
   const { tossup } = rules;
   // Jackpot: a correct answer scores its clue's value; a wrong one 0 (spec 5.1).
   if (format === 'jackpot') return isCorrect(buzz) ? rules.trivia.jackpot[buzz.clue ?? 0] ?? 0 : 0;
   switch (buzz.result) {
     case 'power': return tossup.power ?? tossup.ten;   // a power kept after powers are switched off counts as 10
     case 'ten': return tossup.ten;
-    // Only the first buzz of the cycle is fined; a lost turn is not a buzz (spec 5, shared rules).
-    case 'neg': return position === 0 ? firstNeg(cycle, rules) : tossup.secondNeg;
+    // Only the first buzz of the cycle is fined; a lost turn is not a buzz (spec 5, shared rules). With more than two teams
+    // (1.24.0, Tom 5 Dec 2026) every buzz but the last team's is fined: the first n - 1 buzzes.
+    case 'neg': return position < n - 1 ? firstNeg(cycle, rules) : tossup.secondNeg;
     default: return 0;                                  // 'wrong': after the question ended
   }
 }
@@ -942,21 +965,21 @@ function isClosed(cycle, rules, entry) {
   if (cycle.dead) return true;
   if (answered(cycle)) return cycle.bonus === null || bonusFinished(cycle.bonus, rules);
   if (cycle.allowAfterTime && cycle.buzzes.length > 0) return true;
-  return hasEntry(cycle) && [0, 1].every(t => shutOut(entry, t) || teamOut(cycle, t, entry.format));
+  return hasEntry(cycle) && entry.lockedOut.every((_, t) => shutOut(entry, t) || teamOut(cycle, t, entry.format));
 }
 
 // A set's points, each kept apart: the controlling team's own parts (or its typed total), the
 // other team's bounce-backs, and the sweep reward when the controlling team got every part itself.
 // Each set is worked out from its own parts alone, so nothing carries from one set to the next.
-function bonusPoints(cycle, rules) {
-  const ownBonus = [0, 0], bounce = [0, 0], reward = [0, 0];
+function bonusPoints(cycle, rules, n = 2) {
+  const ownBonus = zeros(n), bounce = zeros(n), reward = zeros(n);
   if (!playsBonus(cycle)) return { ownBonus, bounce, reward };
   const team = controllingTeam(cycle), { parts, total } = cycle.bonus;
   const { partValue } = rules.bonus;
   const bounceValue = rules.bonus.bounce === 'same' ? partValue : (rules.bonus.bounce ?? 0);
   const count = test => parts.filter(test).length;
   ownBonus[team] = total ?? count(p => p.ctrl === 'got') * partValue;
-  bounce[1 - team] = count(p => isOffered(p, rules) && p.other === 'got') * bounceValue;
+  if (n === 2) bounce[1 - team] = count(p => isOffered(p, rules) && p.other === 'got') * bounceValue;   // none above two teams (8.3)
   if (total === null && parts.length > 0 && parts.every(p => p.ctrl === 'got')) reward[team] = rules.bonus.reward;
   return { ownBonus, bounce, reward };
 }
@@ -1012,7 +1035,7 @@ function bonusNumbers(match, closed, overtime) {
 }
 
 // No one in jail: one entry per place of the match (4 in a game, 11 in a session).
-const noJail = match => [0, 1].map(() => Array(seatCount(match)).fill(false));
+const noJail = match => teamsOf(match).map(() => Array(seatCount(match)).fill(false));
 
 // The state each cycle starts from, worked out in order from the record (spec 5.1), then the
 // same for the cycle the next starter action would create:
@@ -1041,19 +1064,19 @@ function cycleEntries(match, lineups) {
   const jailable = session ? jailPlaces() : allPlaces;
   const breakAll = session && sessionBreakOf(rules) === 'all';
   const quarterEnds = new Set(match.markers.filter(m => m.type === 'quarter').map(m => m.afterCycleId));
-  let jail = noJail(match), breaks = [0, 0], prev = null;
+  let jail = noJail(match), breaks = zeros(match.teams.length), prev = null;
   return [...match.cycles, null].map((cycle, index) => {
     const named = lineups[index].map(seats => jailable.filter(seat => seats[seat] !== null));
     const fullyJailed = (jail, t) => named[t].length > 0 && named[t].every(seat => jail[t][seat]);
     const outCount = (jail, t) => named[t].filter(seat => jail[t][seat]).length;
     const full = t => named[t].length >= 4;
-    const breakOrder = [0, 1].filter(full).concat([0, 1].filter(t => !full(t)));
+    const breakOrder = teamsOf(match).filter(full).concat(teamsOf(match).filter(t => !full(t)));
     const before = prev && !quarterEnds.has(prev.id) ? prev : null;   // the cycle this one carries on from
     const carried = before ? CARRY_ON[formatOf(before, rules)] ?? 'normal' : 'normal';
     const format = cycle ? formatOf(cycle, rules) : carried;
-    if (format !== 'jailbreak' || !before) { jail = noJail(match); breaks = [0, 0]; }
+    if (format !== 'jailbreak' || !before) { jail = noJail(match); breaks = zeros(match.teams.length); }
     if (index > 0) {
-      for (const t of [0, 1]) for (const seat of allPlaces) if (lineups[index][t][seat] !== lineups[index - 1][t][seat]) jail[t][seat] = false;
+      for (const t of teamsOf(match)) for (const seat of allPlaces) if (lineups[index][t][seat] !== lineups[index - 1][t][seat]) jail[t][seat] = false;
     }
     // The Split list the next question carries on. In a session (1.15.0) a ticked place stays on the set only while the same
     // player sits there: one who leaves comes off it, and whoever arrives in that place is not on it.
@@ -1068,11 +1091,11 @@ function cycleEntries(match, lineups) {
       format,
       eligible: format === 'split' ? (cycle ? cycle.eligible?.map(seats => [...seats]) ?? null : carriedSplit()) : null,
       jailed: jail.map((seats, t) => seats.map((inJail, seat) => inJail && named[t].includes(seat))),
-      jailedOut: [0, 1].map(t => !session && fullyJailed(jail, t)),
-      lockedOut: [0, 1].map(t => locker !== null && locker !== t),
+      jailedOut: teamsOf(match).map(t => !session && fullyJailed(jail, t)),
+      lockedOut: teamsOf(match).map(t => locker !== null && locker !== t),
     };
     if (cycle && format === 'jailbreak') {
-      for (const b of cycle.buzzes) if (isCorrect(b) && isTeam(b.team) && jailable.includes(b.seat)) jail[b.team][b.seat] = true;
+      for (const b of cycle.buzzes) if (isCorrect(b) && isTeam(b.team, match) && jailable.includes(b.seat)) jail[b.team][b.seat] = true;
       for (const t of breakOrder) {
         const shortMay = rules.trivia.shortJail === 'noAdvantage' && breaks[t] < breaks[1 - t];
         let breaksOut;
@@ -1102,8 +1125,9 @@ function cycleFlags(cycle, entry) {
 // A cycle's points, from its own record and its entry from cycleEntries().
 function scoreCycle(cycle, rules, entry) {
   const { format } = entry;
+  const n = entry.lockedOut.length;                     // the match's teams
   const buzzes = cycle.buzzes.map((b, position) => {
-    const points = buzzPoints(b, position, cycle, rules, format);
+    const points = buzzPoints(b, position, cycle, rules, format, n);
     return { team: b.team, seat: b.seat, result: b.result, points, penalised: points < 0 };
   });
   // A Streak turn scores its answers at the rules' value each, or 0 if it ended on a wrong answer.
@@ -1111,18 +1135,18 @@ function scoreCycle(cycle, rules, entry) {
     team: s.team, seat: s.seat, answers: s.answers, wrong: s.wrong,
     points: s.wrong ? 0 : s.answers * (rules.trivia.streak ?? 0),
   }));
-  const tossupPoints = [0, 0];
+  const tossupPoints = zeros(n);
   for (const b of [...buzzes, ...streak]) tossupPoints[b.team] += b.points;
-  const { ownBonus, bounce, reward } = bonusPoints(cycle, rules);
+  const { ownBonus, bounce, reward } = bonusPoints(cycle, rules, n);
   return {
     format, buzzes, streak, tossupPoints, ownBonus, bounce, reward,
-    total: [0, 1].map(t => tossupPoints[t] + ownBonus[t] + bounce[t] + reward[t]),
+    total: tossupPoints.map((_, t) => tossupPoints[t] + ownBonus[t] + bounce[t] + reward[t]),
   };
 }
 
 // A cycle's points with its bonus counting for nothing: the tossup points are all it scores.
 const withoutBonus = scored => ({
-  ...scored, ownBonus: [0, 0], bounce: [0, 0], reward: [0, 0], total: [...scored.tossupPoints],
+  ...scored, ownBonus: zeros(scored.total.length), bounce: zeros(scored.total.length), reward: zeros(scored.total.length), total: [...scored.tossupPoints],
 });
 
 // The overtime rule for the nth overtime starter: under threeThenSuddenDeath the first three are
@@ -1134,11 +1158,15 @@ const overtimeOn = match => match.rules.overtime !== 'none'
 const overtimeMode = (rules, number) => (rules.overtime === 'threeThenSuddenDeath' && number <= 3 ? 'threeStarters' : 'suddenDeath');
 
 // Whether some buzz in a cycle leaves the scores apart, counting from `start`, the scores before it.
-function apartAfterABuzz(start, buzzes) {
+// The teams level at the top of `score` (1.24.0): with two teams, both when level. Sudden death is played by these alone.
+export const topTeams = score => { const top = Math.max(...score); return score.flatMap((points, t) => (points === top ? [t] : [])); };
+// Whether one of the `among` teams (those level when overtime began) is ahead of all the others: with two teams, apart.
+const oneAhead = (score, among) => topTeams(among.map(t => score[t])).length === 1;
+function apartAfterABuzz(start, buzzes, among = [0, 1]) {
   const score = [...start];
   return buzzes.some(b => {
     score[b.team] += b.points;
-    return score[0] !== score[1];
+    return oneAhead(score, among);
   });
 }
 
@@ -1186,15 +1214,16 @@ function matchFlow(match, entries, scored) {
 
   const closed = [], overtime = [], running = [], bonusInOvertime = [];
   const counted = [...scored];                           // what each cycle scores once the match's flow is known
-  const score = [0, 0];
-  let regulationEnd = null, level = false, overtimeCount = 0, decided = false, rounds = 0;
+  const score = zeros(match.teams.length);
+  let regulationEnd = null, level = false, overtimeCount = 0, decided = false, rounds = 0, among = teamsOf(match);
   for (let i = 0; i <= n; i++) {
     // Regulation may end where the match does, but never after it.
     const pastEnd = endAt !== null && i > endAt;
     const reached = i < n || n === 0 || closed[n - 1];
     if (!pastEnd && regulationEnd === null && reached && ends.includes(i)) {
       regulationEnd = i;
-      level = score[0] === score[1] && overtimeOn(match);
+      among = topTeams(score);                          // the teams level at the top: both, with two teams level
+      level = among.length >= 2 && overtimeOn(match);
       if (!level) endAt = i;
     }
     if (i === n) break;
@@ -1206,7 +1235,10 @@ function matchFlow(match, entries, scored) {
       continue;
     }
     const inOvertime = regulationEnd !== null && level;
-    let isDone = isClosed(cycles[i], rules, entries[i]);
+    // In overtime only the teams level at the top play (1.24.0): the others are out of every overtime starter.
+    const entry = inOvertime && among.length < match.teams.length
+      ? { ...entries[i], lockedOut: entries[i].lockedOut.map((out, t) => out || !among.includes(t)) } : entries[i];
+    let isDone = isClosed(cycles[i], rules, entry);
     let mode = null;
     const setAside = inOvertime && playsBonus(cycles[i]);
     if (setAside) {
@@ -1216,19 +1248,19 @@ function matchFlow(match, entries, scored) {
     if (inOvertime) {
       overtimeCount += 1;
       mode = overtimeMode(rules, overtimeCount);
-      if (mode === 'suddenDeath') isDone ||= apartAfterABuzz(score, counted[i].buzzes);
+      if (mode === 'suddenDeath') isDone ||= apartAfterABuzz(score, counted[i].buzzes, among);
     }
     closed.push(isDone);
     overtime.push(inOvertime);
     bonusInOvertime.push(setAside);
-    for (const t of [0, 1]) score[t] += counted[i].total[t];
+    for (const t of teamsOf(match)) score[t] += counted[i].total[t];
     running.push([...score]);
     const finished = isDone || i < n - 1;
     if (finished && playsBonus(cycles[i]) && !setAside) {
       rounds += 1;
       if (unit === 'bonusRounds' && rounds === length) ends.push(i + 1);
     }
-    if (inOvertime && finished && score[0] !== score[1] && (mode === 'suddenDeath' || overtimeCount === 3)) {
+    if (inOvertime && finished && oneAhead(score, among) && (mode === 'suddenDeath' || overtimeCount === 3)) {
       decided = true;
       endAt = i + 1;
     }
@@ -1242,7 +1274,7 @@ function matchFlow(match, entries, scored) {
   if (regulationEnd !== null && level && (overtimeCount > 0 || !ended)) {
     const playing = ended || (n > 0 && overtime[n - 1] && !closed[n - 1]);
     const index = playing ? overtimeCount : overtimeCount + 1;
-    overtimePhase = { mode: overtimeMode(rules, index), index };
+    overtimePhase = { mode: overtimeMode(rules, index), index, ...(match.teams.length > 2 ? { teams: among } : {}) };
   }
   return {
     closed, overtime, running, endAt, scored: counted, bonusInOvertime,
@@ -1316,7 +1348,7 @@ function tallyParts(cycle, rules, own, opponent) {
       own.partsHeard += 1;
       if (part.ctrl === 'got') own.partsGot += 1;
     }
-    if (isOffered(part, rules) && part.other !== null) {
+    if (opponent && isOffered(part, rules) && part.other !== null) {
       opponent.bounce.partsHeard += 1;
       if (part.other === 'got') opponent.bounce.partsGot += 1;
     }
@@ -1343,7 +1375,7 @@ function statsOf(match, cycles, scores, lineups) {
     if (derived.flags.includes('after-end')) return;
     for (const buzz of derived.buzzes) tallyBuzz(rowIn(buzz.team, buzz.seat, index), buzz);
     for (const turn of derived.streak) rowIn(turn.team, turn.seat, index).tossupPoints += turn.points;
-    for (const t of [0, 1]) {
+    for (const t of teamsOf(match)) {
       teams[t].tossupPoints += derived.tossupPoints[t];
       teams[t].ownBonus += derived.ownBonus[t];
       teams[t].bounce.points += derived.bounce[t];
@@ -1351,11 +1383,11 @@ function statsOf(match, cycles, scores, lineups) {
     }
     if (playsBonus(cycle) && !derived.flags.includes('bonus-in-overtime')) {
       const ctrl = controllingTeam(cycle);
-      tallyParts(cycle, rules, teams[ctrl], teams[1 - ctrl]);
+      tallyParts(cycle, rules, teams[ctrl], teams.length === 2 ? teams[1 - ctrl] : null);   // no bounce-backs above two teams
       teams[ctrl].bonusesHeard += 1;
     }
     if (derived.closed) {
-      for (const t of [0, 1]) for (const id of new Set(lineups[index][t])) { const row = byId[t].get(id); if (row) row.heard += 1; }
+      for (const t of teamsOf(match)) for (const id of new Set(lineups[index][t])) { const row = byId[t].get(id); if (row) row.heard += 1; }
     }
   });
   for (const team of players) for (const p of team) p.pp20 = ratio(20 * p.tossupPoints, p.heard);
@@ -1368,6 +1400,14 @@ function statsOf(match, cycles, scores, lineups) {
     team.powersPerNeg = team.negs === 0 ? null : team.powers / team.negs;
   });
   return { players: isSession(match) ? players.map((rows, t) => sessionRows(rows, t, lineups)) : players, teams };
+}
+
+// The open question's entry as the screen sees it (1.24.0): in sudden death among three or four teams, a team not level at the
+// top is shut out, so its places and Lose turn are grey before the first overtime starter too (matchFlow shuts it out of the
+// starters themselves; buzz and lostTurn refuse it with checkInTiebreak's words).
+function tiebreakEntry(entry, phase) {
+  const among = phase.overtime?.teams;
+  return among ? { ...entry, lockedOut: entry.lockedOut.map((out, t) => out || !among.includes(t)) } : entry;
 }
 
 // Whether a team may still answer: not kept out by jail or the Double Jump lock, with a turn left
@@ -1396,7 +1436,7 @@ function openState(match, cycle, set, entry, stage) {
   return {
     cycleId: cycle?.id ?? null,
     stage,
-    liveTeams: [0, 1].map(t => stage === 'starter' && isLive(cycle, t, entry)),
+    liveTeams: teamsOf(match).map(t => stage === 'starter' && isLive(cycle, t, entry)),
     canPower: stage === 'starter' && powersOn(match.rules),
     afterTimeBuzz: stage === 'starter' && cycle !== null && waitsAfterTime(match, cycle),
     bonus: stage === 'bonus' ? openBonus(cycle, match.rules, set) : null,
@@ -1485,12 +1525,12 @@ function analyse(match) {
   if (awaitingEnd) stage = 'awaitingEnd';
   if (phase.ended) stage = 'ended';
   const entry = openCycle ? entries.at(-2) : entries.at(-1);
-  const scores = [...(running.at(-1) ?? [0, 0])];
+  const scores = [...(running.at(-1) ?? zeros(match.teams.length))];
   return {
     derived: {
       scores,
       cycles,
-      open: openState(match, openCycle, openCycle ? sets.at(-1) : null, entry, stage),
+      open: openState(match, openCycle, openCycle ? sets.at(-1) : null, tiebreakEntry(entry, phase), stage),
       phase,
       stats: statsOf(match, cycles, scores, lineups),
       lastEvent: lastEvent(match, cycles, lineups),
@@ -1509,6 +1549,6 @@ export function ruleChangeDiff(match, newRules) {
   checkRules(newRules);
   const before = derive(match).scores;
   const after = derive({ ...match, rules: newRules }).scores;
-  return [0, 1].filter(t => before[t] !== after[t])
+  return teamsOf(match).filter(t => before[t] !== after[t])
     .map(t => ({ label: match.teams[t].name, before: before[t], after: after[t] }));
 }

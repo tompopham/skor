@@ -8,14 +8,20 @@ import { h } from './dom.js';
 
 export const MINUS = '\u2212';
 export const fmt = number => (number < 0 ? `${MINUS}${-number}` : String(number));
-export const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'AB'[team]}`;
+export const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'ABCD'[team]}`;
 export const seatName = (match, team, seat) => String(match.teams[team].seats[seat] ?? '').trim();
 export const isCorrect = buzz => buzz.result === 'power' || buzz.result === 'ten';
 // A match still being played: one that is there and has not ended. Home offers Resume only for such a match, and Past
 // matches tags only it "In progress" (review 19/10/2026, change 10).
 export const isLive = match => Boolean(match) && !derive(match).phase.ended;
 // The team shown on the left, then the one on the right.
-export const leftRight = match => (match.display?.leftTeam === 1 ? [1, 0] : [0, 1]);
+// The teams in screen order: the left team, the right team, then (a session of three or four teams, 1.24.0) teams 3 and 4.
+export const leftRight = match => [...(match.display?.leftTeam === 1 ? [1, 0] : [0, 1]), ...match.teams.slice(2).map((_, k) => k + 2)];
+// "Parth and Nick", "Parth, Nick and Mei": some teams' names in screen order (1.24.0, three or four teams).
+export function namesAnd(match, teams) {
+  const names = leftRight(match).filter(team => teams.includes(team)).map(team => teamName(match, team));
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
 // The most answers a Streak turn can be given: the scoring screen's counter and the editor's box stop here.
 export const STREAK_MAX = 20;
 

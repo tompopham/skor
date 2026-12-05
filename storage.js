@@ -85,7 +85,7 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 // What the Past matches list needs to show a match without opening it.
 const summaryOf = match => ({
   id: match.id, createdAt: match.createdAt, changedAt: match.changedAt,
-  teams: [match.teams[0].name, match.teams[1].name],
+  teams: match.teams.map(team => team.name),
   scores: derive(match).scores,
   preset: match.rules.name,
 });
@@ -436,9 +436,10 @@ export function parseBackup(text) {
   if (!isObject(match)) return unreadable('That is not a scorer backup: it is not a match.');
   if (typeof match.id !== 'string' || match.id === '') return unreadable('That backup has no match id.');
   if (!isObject(match.rules)) return unreadable('That backup has no rules.');
-  if (!Array.isArray(match.teams) || match.teams.length !== 2 || !match.teams.every(isObject)) {
-    return unreadable('That backup does not have two teams.');
-  }
+  // A game has two teams; a buzzer session two to four (1.24.0).
+  const teamsOk = Array.isArray(match.teams) && match.teams.every(isObject)
+    && (match.teams.length === 2 || (match.session === true && match.teams.length >= 2 && match.teams.length <= 4));
+  if (!teamsOk) return unreadable(match.session === true ? 'That backup does not have two to four teams.' : 'That backup does not have two teams.');
   if (!Array.isArray(match.cycles) || !match.cycles.every(isObject)) return unreadable('That backup has no list of cycles.');
   match.cycles.forEach(fillTriviaDefaults);
   fillClockDefaults(match);

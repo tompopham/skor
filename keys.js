@@ -36,11 +36,22 @@ function seatOfKey(key, match) {
 // character £ on a UK keyboard. A key past the last shown place, or the Menu's other keys, give null. A game never calls this.
 const SESSION_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus'];
 export const sessionKeyLabels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
+// Three or four teams (1.24.0, SPEC-partB 8.6): Option with the same keys picks team 3's places (the block bottom left), Option+Shift
+// team 4's. Option is read by position too: Option+3 types # on a UK Mac. With two teams Option changes nothing, as before.
+const manyTeams = match => (match.teams?.length ?? 2) > 2;
+function teamOfKey(ev, match) {
+  if (ev.altKey && manyTeams(match)) {
+    const team = ev.shiftKey ? 3 : 2;
+    return team < match.teams.length ? team : null;
+  }
+  return ev.shiftKey ? 1 - leftTeam(match) : leftTeam(match);
+}
 export function sessionSeatOfKey(ev, match) {
-  const code = typeof ev.code === 'string' && ev.code !== '' ? ev.code : (!ev.shiftKey && /^[0-9-]$/.test(ev.key) ? (ev.key === '-' ? 'Minus' : `Digit${ev.key}`) : '');
+  const code = typeof ev.code === 'string' && ev.code !== '' ? ev.code : (!ev.shiftKey && !ev.altKey && /^[0-9-]$/.test(ev.key) ? (ev.key === '-' ? 'Minus' : `Digit${ev.key}`) : '');
   const index = SESSION_CODES.indexOf(code);
   if (index < 0) return null;
-  const team = ev.shiftKey ? 1 - leftTeam(match) : leftTeam(match);
+  const team = teamOfKey(ev, match);
+  if (team === null) return null;
   const seat = screenPlaces(match, team)[index];
   return seat === undefined ? null : { team, seat };
 }
@@ -76,9 +87,11 @@ function partKey(index, d) {
   return action({ type: 'part', index, side, result: part[side] === 'got' ? null : 'got' });
 }
 
-// [ and ]: the team on that side of the screen loses its turn, if it still has one.
+// [ and ]: the team on that side of the screen loses its turn, if it still has one. With three or four teams Option+[ and
+// Option+] are teams 3 and 4 (side 'third' and 'fourth'), read by position (Option+[ types “ on a Mac).
 function lostTurnKey(side, d, match) {
-  const team = side === 'left' ? leftTeam(match) : 1 - leftTeam(match);
+  const team = side === 'left' ? leftTeam(match) : side === 'right' ? 1 - leftTeam(match) : side === 'third' ? 2 : 3;
+  if (team >= (match.teams?.length ?? 2)) return null;
   return d.open.stage === 'starter' && d.open.liveTeams[team] ? action({ type: 'lostTurn', team }) : null;
 }
 
@@ -97,7 +110,7 @@ function timeCalledKey(d, match) {
   return over ? null : action({ type: 'timeCalled' });
 }
 
-// ev = { key, code, shiftKey, metaKey, ctrlKey, repeat, inTextField }
+// ev = { key, code, shiftKey, altKey, metaKey, ctrlKey, repeat, inTextField }
 // ui = { selected: null | { team, seat }, keysOn }
 // Returns { select: { team, seat } }, { action: <engine action> }, { ui: 'undo' | 'redo' | 'cancel' }, { hint: text },
 // or null for a key that does nothing. Nothing is done while typing in a text box (the page's own
@@ -110,6 +123,9 @@ export function keyToCommand(ev, ui, d, match) {
     return ev.key.toLowerCase() === 'z' ? { ui: ev.shiftKey ? 'redo' : 'undo' } : null;
   }
   if (!ui.keysOn) return null;
+  if (ev.altKey && manyTeams(match) && isSession(match) && (ev.code === 'BracketLeft' || ev.code === 'BracketRight')) {
+    return lostTurnKey(ev.code === 'BracketLeft' ? 'third' : 'fourth', d, match);
+  }
   const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
   const seat = isSession(match) ? sessionSeatOfKey(ev, match) : seatOfKey(key, match);
   if (seat) return canAnswer(d, match, seat) ? { select: seat } : null;

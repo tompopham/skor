@@ -72,6 +72,13 @@ const CSS = `
 .qlist { display: grid; gap: 0; border: 1px solid var(--line); min-width: 0; }
 .qlist .lhead, .qlist .lrow { display: grid; grid-template-columns: 36px minmax(0, 1fr) 64px 64px; column-gap: 6px; align-items: center; padding: 0 6px; }
 @media (min-width: 640px) { .qlist .lhead, .qlist .lrow { grid-template-columns: 44px minmax(0, 1fr) 76px 76px; } }
+/* Three or four teams (1.24.0): a narrower score column a team, so What happened keeps its room on a phone. */
+.qlist[data-teams="3"] .lhead, .qlist[data-teams="3"] .lrow { grid-template-columns: 32px minmax(0, 1fr) repeat(3, 52px); }
+.qlist[data-teams="4"] .lhead, .qlist[data-teams="4"] .lrow { grid-template-columns: 32px minmax(0, 1fr) repeat(4, 46px); }
+@media (min-width: 640px) {
+  .qlist[data-teams="3"] .lhead, .qlist[data-teams="3"] .lrow { grid-template-columns: 44px minmax(0, 1fr) repeat(3, 76px); }
+  .qlist[data-teams="4"] .lhead, .qlist[data-teams="4"] .lrow { grid-template-columns: 44px minmax(0, 1fr) repeat(4, 76px); }
+}
 .qlist .lhead { background: var(--btn); font-size: 14px; font-weight: bold; min-height: 32px; border-bottom: 1px solid var(--line); }
 .qlist .lhead span { overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 16px; padding-block: 4px; }
 .qlist .lhead span:nth-child(n+3), .qlist .lnum { text-align: right; font-variant-numeric: tabular-nums; }
@@ -176,7 +183,7 @@ function controlledProtests(sheet, state, api, d) {
 // question's row opens the editor, like the grid's.
 function questionList(match, d, api) {
   const { teams, rows } = sheetRows(match, d);
-  return h('div', { class: 'qlist noprint', id: 'qlist' },
+  return h('div', { class: 'qlist noprint', id: 'qlist', ...(teams.length > 2 ? { 'data-teams': String(teams.length) } : {}) },
     h('div', { class: 'lhead', 'aria-hidden': 'true' }, h('span', {}, 'Q'), h('span', {}, 'What happened'), ...teams.map(name => h('span', { title: name }, name))),
     rows.map(row => {
       if (row.kind !== 'cycle') {
@@ -185,7 +192,7 @@ function questionList(match, d, api) {
       }
       return h('button', {
         type: 'button', class: row.counted ? 'lrow' : 'lrow after-end', 'data-index': row.index,
-        'aria-label': `Question ${row.number}: ${row.what}${row.note ? `. ${row.note}` : ''}. ${teams[0]} ${fmt(row.running[0])}, ${teams[1]} ${fmt(row.running[1])}. Open it to edit it.`,
+        'aria-label': `Question ${row.number}: ${row.what}${row.note ? `. ${row.note}` : ''}. ${teams.map((name, k) => `${name} ${fmt(row.running[k])}`).join(', ')}. Open it to edit it.`,
         onclick: () => api.editCycle(match.cycles[row.index].id, 'sheet'),
       },
       h('span', { class: 'lq' }, String(row.number)),
@@ -399,7 +406,7 @@ function describe(entry) {
   const names = (Array.isArray(entry.teams) ? entry.teams : []).map(name => String(name ?? '').trim());
   return {
     id: entry.id, damaged: true, started: dateOf(entry.createdAt), changed: dateOf(entry.changedAt, true),
-    line: names.some(Boolean) ? `${names[0] || 'Team A'} v ${names[1] || 'Team B'}` : 'A saved match',
+    line: names.some(Boolean) ? names.map((name, k) => name || `Team ${'ABCD'[k]}`).join(' v ') : 'A saved match',
   };
 }
 

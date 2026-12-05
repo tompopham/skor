@@ -12,7 +12,7 @@ import { defaultClockRules } from './clock.js';
 import { h } from './dom.js';
 import { ensureStyles, fmt, refusalText } from './view-common.js';
 import { isSession } from './session.js';
-import { sessionOn } from './view-setup-session.js';
+import { sessionOn, teamCount } from './view-setup-session.js';
 
 // ---- Style -----------------------------------------------------------------------------------
 
@@ -190,7 +190,8 @@ function clockFields(rules) {
 // Every value of the rules as an input (spec 5, "the values a preset holds"), plus the trivia
 // values for Consensus and GradWrite (spec 5.1). Edits go straight into `rules`.
 // `session` (1.15.0) adds the buzzer-session Jailbreak rule to the trivia group; a game never shows it.
-export function rulesPanel(rules, { session = false } = {}) {
+// `teams` (1.24.0): with three or four, a line says how the negs and bounce-backs work then.
+export function rulesPanel(rules, { session = false, teams = 2 } = {}) {
   const panels = [];
 
   const musicNeg = pathNumber(rules, 'starterTypes.musicNeg', { neg: true, label: 'Music starter neg' });
@@ -204,7 +205,8 @@ export function rulesPanel(rules, { session = false } = {}) {
     numberField(rules, 'Neg: second team, wrong interruption', 'tossup.secondNeg', { neg: true, max: 100 }),
     checkField(rules, 'Picture and music starters', 'starterTypes.on', typesOff),
     h('label', { class: 'f' }, h('span', {}, 'Music starter neg'), musicNeg),
-    h('label', { class: 'f' }, h('span', {}, 'Picture starter neg'), pictureNeg)));
+    h('label', { class: 'f' }, h('span', {}, 'Picture starter neg'), pictureNeg),
+    teams > 2 ? h('p', { class: 'hint', id: 'rules-many-negs' }, `With ${teams} teams every wrong interruption takes the first neg but the last team's, which takes the second.`) : null));
 
   if (!rules.trivia) {
     panels.push(group('bonuses', 'Bonuses',
@@ -212,6 +214,7 @@ export function rulesPanel(rules, { session = false } = {}) {
       numberField(rules, 'Points a part', 'bonus.partValue', { min: 1, max: 100 }),
       checkField(rules, 'Pass rest allowed', 'bonus.passRest'),
       bounceField(rules),
+      teams > 2 ? h('p', { class: 'hint', id: 'rules-many-bounce' }, `Bounce-backs are never played with ${teams} teams.`) : null,
       numberField(rules, 'Sweep reward (all parts got)', 'bonus.reward', { max: 100 }),
       selectField(rules, 'Bonus numbering', 'bonus.numbering', [['nextUnused', 'Next unused'], ['paired', 'Paired with the starter']]),
       checkField(rules, 'Held bonus sets for dead picture and music starters', 'bonus.heldSets')));
@@ -330,7 +333,7 @@ export function renderRulesScreen(root, state, api) {
   const draft = state.ui.setup;
   const rules = onSetup ? draft.rules : (sub.draft ??= structuredClone(state.match.rules));
 
-  const panel = rulesPanel(rules, { session: onSetup ? sessionOn(draft) : isSession(state.match) });
+  const panel = rulesPanel(rules, { session: onSetup ? sessionOn(draft) : isSession(state.match), teams: onSetup ? teamCount(draft) : state.match.teams.length });
   const groups = [...panel.querySelectorAll('.group')];
   const keys = groups.map(section => section.dataset.group);
   if (!keys.includes(sub.group)) sub.group = keys[0];

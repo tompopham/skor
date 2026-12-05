@@ -23,7 +23,7 @@ const CORRECT = ['power', 'ten'];
 const MOVED = ['type', 'format', 'clue', 'streak', 'eligible', 'buzzes', 'lostTurn', 'dead', 'noBonus', 'bonus', 'bonusNumberOverride', 'allowAfterTime'];
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isTeam = team => team === 0 || team === 1;
+const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
 
 // ---- Protests -------------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ function checkedProtest(match, given) {
   const bad = detail => new RefusedError('bad-protest', detail);
   if (!isObject(given)) throw bad('a protest needs a team, a part and the points at stake');
   const { team, player = null, part, points, status = 'open', text = '', givenAnswer = '', answerLine = '' } = given;
-  if (!isTeam(team)) throw bad('a protest is made by team 0 or 1');
+  if (!isTeam(team, match)) throw bad(match.teams.length === 2 ? 'a protest is made by team 0 or 1' : `a protest is made by team 0 to ${match.teams.length - 1}`);
   if (player !== null && !playersOf(match, team).some(p => p.id === player)) throw bad(`${match.teams[team].name} has no player ${String(player)}`);
   const parts = match.rules.bonus.parts;
   if (part !== 'tossup' && !(Number.isInteger(part) && part >= 1 && part <= parts)) throw bad(`a protest is on the tossup or on a bonus part from 1 to ${parts}`);
@@ -116,7 +116,7 @@ export function throwOut(match, { cycleId, part, keepTeam = null, badPart = null
   if (typeof note !== 'string') throw bad('a note must be text');
   if (part === 'tossup' && badPart !== null) throw bad('the part that went wrong is for a bonus throw-out only');
   if (part === 'bonus' && keepTeam !== null) throw bad("a team's buzz is kept on a tossup throw-out only");
-  if (keepTeam !== null && !isTeam(keepTeam)) throw bad('the team to keep is 0, 1 or none');
+  if (keepTeam !== null && !isTeam(keepTeam, match)) throw bad(match.teams.length === 2 ? 'the team to keep is 0, 1 or none' : 'the team to keep is one of the teams, or none');
   cycle.thrownOut ??= [];
   if (part === 'bonus') throwOutBonus(cycle, { badPart, note }, now);
   else throwOutTossup(cycle, { keepTeam, note }, now);

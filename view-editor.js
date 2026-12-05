@@ -8,7 +8,7 @@ import { questionView } from './view-pane.js';
 import { derive, applyAction } from './engine.js';
 import { swapLines } from './files.js';
 import { lineupAt, playerName } from './lineup.js';
-import { isSession, screenPlaces } from './session.js';
+import { isSession, screenPlaces, moveTo } from './session.js';
 import { editorCards } from './view-protest.js';
 import { h } from './dom.js';
 import {
@@ -146,7 +146,8 @@ export function renderCycleEditor(root, state, api) {
   const draft = sub.draft;
   const d = derive(match);
   const number = index + 1;
-  const [left, right] = leftRight(match);
+  const order = leftRight(match);   // every team, left first
+  const teamList = match.teams.map((_, t) => t);   // 1.24.0: two to four
   const redraw = () => {
     tidy(draft, rules);
     const place = focusedPlace();
@@ -196,13 +197,13 @@ export function renderCycleEditor(root, state, api) {
   // in seat order whatever the scoring screen's Reverse seat order says.
   const placesOf = team => (isSession(match) ? screenPlaces(match, team) : [0, 1, 2, 3]);
   const seatChoices = (current = null) => {
-    const options = [0, 1].flatMap(team => placesOf(team)
+    const options = teamList.flatMap(team => placesOf(team)
       .filter(seat => seatName(team, seat) !== '' || (current && current.team === team && current.seat === seat))
       .map(seat => [`${team}:${seat}`, `${teamName(match, team)}: ${seatName(team, seat) || `seat ${seat + 1}`}`]));
     return options;
   };
   const firstFree = used => {
-    const team = [0, 1].find(t => !used.includes(t)) ?? 0;
+    const team = teamList.find(t => !used.includes(t)) ?? 0;
     return { team, seat: placesOf(team).find(seat => seatName(team, seat) !== '') ?? 0 };
   };
   const seatSelect = (entry, label) => select(seatChoices(entry), `${entry.team}:${entry.seat}`, value => {
@@ -286,7 +287,7 @@ export function renderCycleEditor(root, state, api) {
     wordControl(buzz, i))));
   starter.push(...packetText());
   starter.push(h('button', {
-    type: 'button', class: 'btn', id: 'ed-add-buzz', disabled: draft.buzzes.length >= 2,
+    type: 'button', class: 'btn', id: 'ed-add-buzz', disabled: draft.buzzes.length >= match.teams.length,
     onclick: () => { draft.buzzes.push({ ...firstFree(draft.buzzes.map(b => b.team)), result: 'ten' }); redraw(); },
   }, 'Add a buzz'));
   if (rules.trivia && draft.format === 'streak') {
@@ -308,7 +309,7 @@ export function renderCycleEditor(root, state, api) {
       onclick: () => { draft.streak.push({ ...firstFree(draft.streak.map(s => s.team)), answers: 0, wrong: false }); redraw(); },
     }, 'Add a Streak turn'));
   }
-  starter.push(h('div', {}, [0, 1].map(team => check(`${teamName(match, team)} lost its turn`, draft.lostTurn.includes(team), on => {
+  starter.push(h('div', {}, teamList.map(team => check(`${teamName(match, team)} lost its turn`, draft.lostTurn.includes(team), on => {
     draft.lostTurn = on ? [...draft.lostTurn, team] : draft.lostTurn.filter(t => t !== team);
     redraw();
   }))));
@@ -379,7 +380,7 @@ export function renderCycleEditor(root, state, api) {
       preview.replaceChildren(h('p', { class: 'msg', id: 'ed-error' }, result.error));
       return;
     }
-    const scores = scoresOf => [left, right].map(team => `${teamName(match, team)} ${fmt(scoresOf[team])}`).join(', ');
+    const scores = scoresOf => order.map(team => `${teamName(match, team)} ${fmt(scoresOf[team])}`).join(', ');
     const lines = [h('p', { class: 'dtext', id: 'ed-scores' }, `Scores now: ${scores(d.scores)}. After this change: ${scores(result.d.scores)}.`)];
     for (const dc of result.d.cycles.slice(index)) {
       if (dc.flags.length > 0) lines.push(h('p', { class: 'msg', 'data-flag': dc.id }, `Q${dc.number}: ${dc.flags.map(flagText).join('; ')}.`));
@@ -429,7 +430,7 @@ export function renderCycleEditor(root, state, api) {
       if (marker.type === 'quarter') return `the end of quarter ${quarterNumber(marker)}`;
       if (marker.type === 'timeout') return `the timeout for ${teamName(match, marker.team)}`;
       if (marker.type === 'sub') return `the swap ${swapLines(match).find(line => line.marker === marker)?.what ?? ''}`.trim();
-      if (marker.type === 'move') return `${playerName(match, marker.team, marker.player)}'s move to ${teamName(match, 1 - marker.team)}`;
+      if (marker.type === 'move') return `${playerName(match, marker.team, marker.player)}'s move to ${teamName(match, moveTo(marker))}`;
       return { ended: 'the end of the match', halftime: 'halftime', timeCalled: 'the time-called mark' }[marker.type] ?? marker.type;
     };
     const body = [`Q${number} and everything entered on it will be removed. Later questions move up one and the scores are worked out again.`];

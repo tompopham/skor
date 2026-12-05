@@ -18,7 +18,7 @@
 // fills the new one on the other team at the same boundary. Nothing here changes for a game.
 
 import { derive } from './engine.js';
-import { isSession, OTHER_NAME, OTHER_PLACE, seatCount } from './session.js';
+import { isSession, moveTo, OTHER_NAME, OTHER_PLACE, seatCount } from './session.js';
 
 // The swap rules of a record that has none (anything saved before version 2): no windows listed, so a swap
 // never warns. Always a new object, so no caller can change the next one.
@@ -29,7 +29,7 @@ export function defaultSubsRules() {
 // The match's swap rules with every field present.
 export const subsRules = match => ({ ...defaultSubsRules(), ...match.rules?.subs });
 
-const isTeam = team => team === 0 || team === 1;
+const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
 const isSeat = (seat, match) => Number.isInteger(seat) && seat >= 0 && seat < seatCount(match);
 const seatNumbers = match => Array.from({ length: seatCount(match) }, (_, seat) => seat);
 const trimmed = value => (typeof value === 'string' ? value.trim() : '');
@@ -63,12 +63,12 @@ export function playersOf(match, team) {
 // The seats a marker changes: a swap its one seat; a session's move two, its old place emptied and its new one on the
 // other team filled. Anything else, or a marker that is not well formed, changes none.
 function seatChanges(match, marker) {
-  if (marker.type === 'sub' && isTeam(marker.team) && isSeat(marker.seat, match)) {
+  if (marker.type === 'sub' && isTeam(marker.team, match) && isSeat(marker.seat, match)) {
     return [{ team: marker.team, seat: marker.seat, player: typeof marker.player === 'string' ? marker.player : null }];
   }
-  if (marker.type === 'move' && isSession(match) && isTeam(marker.team) && isSeat(marker.seat, match) && isSeat(marker.toSeat, match)
+  if (marker.type === 'move' && isSession(match) && isTeam(marker.team, match) && isTeam(moveTo(marker), match) && isSeat(marker.seat, match) && isSeat(marker.toSeat, match)
     && typeof marker.toPlayer === 'string') {
-    return [{ team: marker.team, seat: marker.seat, player: null }, { team: 1 - marker.team, seat: marker.toSeat, player: marker.toPlayer }];
+    return [{ team: marker.team, seat: marker.seat, player: null }, { team: moveTo(marker), seat: marker.toSeat, player: marker.toPlayer }];
   }
   return [];
 }

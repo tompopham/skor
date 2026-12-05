@@ -71,7 +71,7 @@ function setWorth(match, set) {
     lostTurn: [], dead: false, noBonus: false, bonus: set, bonusNumberOverride: null, allowAfterTime: null, note: '', protests: [], thrownOut: [],
   };
   const scored = derive({ ...match, markers: [], clock: [], cycles: [cycle] }).cycles[0];
-  return [0, 1].reduce((sum, team) => sum + scored.ownBonus[team] + scored.bounce[team] + scored.reward[team], 0);
+  return [...scored.ownBonus, ...scored.bounce, ...scored.reward].reduce((sum, points) => sum + points, 0);
 }
 
 function buzzWords(rules, buzz, format) {
@@ -160,7 +160,7 @@ export async function protestFlow({ api, match, cycleId }) {
     title: `Protest on Q${dc.number}: which team?`, row: 2,   // the two teams side by side, the left team on the left (change 18)
     buttons: [...leftRight(match).map(t => ({ label: teamName(match, t), value: `team${t}` })), CANCEL],
   });
-  if (teamChoice !== 'team0' && teamChoice !== 'team1') return false;
+  if (!/^team[0-3]$/.test(teamChoice ?? '') || Number(teamChoice.slice(4)) >= match.teams.length) return false;
   const team = Number(teamChoice.slice(4));
 
   let part = 'tossup';
@@ -211,8 +211,10 @@ export async function protestFlow({ api, match, cycleId }) {
 // What stands on a tossup if it were thrown out for one team only: for each team with a wrong buzz (neg or wrong answer) or a lost
 // turn on it and no correct buzz, the words for what it did, left team first. A question read after the gong has none: a kept buzz
 // there was the one buzz allowed, so the replacement could not be buzzed.
+// With three or four teams (1.24.0) a replacement is always for every team: "for one team only" names the other team, and
+// there is no single other team.
 function standing(match, cycle) {
-  if (cycle.allowAfterTime === true) return [];
+  if (cycle.allowAfterTime === true || match.teams.length > 2) return [];
   return leftRight(match).flatMap(team => {
     const mine = cycle.buzzes.filter(b => b.team === team);
     const words = [mine.some(b => b.result === 'neg') ? 'neg' : null, mine.some(b => b.result === 'wrong') ? 'wrong answer' : null, cycle.lostTurn.includes(team) ? 'lost turn' : null].filter(Boolean);

@@ -28,13 +28,13 @@ import { h, newId } from './dom.js';
 import { renderRulesScreen, rulesDiffer } from './view-rules.js';
 import { ratingMarks } from './view-win.js';
 import { roundProblem } from './tournament.js';
-import { sessionOffered, sessionOn, shownSeats, addSeatBox, sessionSeats, sessionRoster, modeChoice, otherNameProblem, START_BOXES } from './view-setup-session.js';
+import { sessionOffered, sessionOn, shownSeats, addSeatBox, sessionSeats, sessionRoster, modeChoice, otherNameProblem, START_BOXES, teamCount, teamCountChoice, teamsSummary } from './view-setup-session.js';
 import { NAMED_PLACES, sessionRules } from './session.js';
 import { tournamentNow, tournamentStatus, tournamentRow, teamList, teamPicker, schedulePickers } from './view-tournament.js';
 
 // ---- Small helpers -------------------------------------------------------------------------
 
-const SIDE = ['A', 'B'];
+const SIDE = ['A', 'B', 'C', 'D'];
 const DETAIL_FIELDS = [
   ['competition', 'Competition'], ['venue', 'Venue'], ['round', 'Round'], ['room', 'Room'], ['reader', 'Reader'], ['scorer', 'Scorer'],
 ];
@@ -110,7 +110,7 @@ export function alikeWarning(seats) {
 // bench boxes while they are open. The box after `id`, or null after the last one (and for any other box), so Enter can never
 // reach Start.
 function nameBoxes(draft) {
-  return [0, 1].flatMap(t => [`team${t}-name`, ...Array.from({ length: shownSeats(draft, t) }, (_, seat) => `team${t}-seat${seat}`),
+  return Array.from({ length: teamCount(draft) }, (_, t) => t).flatMap(t => [`team${t}-name`, ...Array.from({ length: shownSeats(draft, t) }, (_, seat) => `team${t}-seat${seat}`),
     ...(draft.open?.bench?.[t] && !sessionOn(draft) ? (draft.teams[t].bench ?? []).map((_, place) => `team${t}-bench${place}`) : [])]);
 }
 export function nextBox(draft, id) {
@@ -187,7 +187,8 @@ function formatSelect(draft, onPick) {
 function teamCard(draft, t, rosterId, changed, now, offLine = null) {
   const team = draft.teams[t];
   const session = sessionOn(draft);   // 1.12.0: up to 10 name boxes and no bench
-  const side = t === 0 ? 'Left' : 'Right';
+  // With three or four teams (1.24.0) the cards are Team A to Team D, laid out as the scoring screen's 2 x 2 block.
+  const label = teamCount(draft) > 2 ? `Team ${SIDE[t]}` : `${t === 0 ? 'Left' : 'Right'} team`;
   const warning = h('p', { class: 'msg', id: `team${t}-alike` });
   const seatBoxes = [];
   const showWarning = () => {
@@ -201,12 +202,13 @@ function teamCard(draft, t, rosterId, changed, now, offLine = null) {
 
   const name = h('input', {
     id: `team${t}-name`, class: 'tbold', maxlength: 60, placeholder: `Team ${SIDE[t]}`, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
-    'aria-label': `${side} team name`,
+    'aria-label': `${label} name`,
   });
   name.value = team.name;
 
   team.bench ??= ['', ''];
   draft.open.bench ??= [false, false];
+  draft.open.bench[t] ??= false;
   const benchCount = () => team.bench.filter(entry => entry.trim() !== '').length;
   const benchButton = h('button', { type: 'button', class: 'btn small', id: `team${t}-bench`, 'aria-expanded': String(draft.open.bench[t]) });
   const showBenchCount = () => { benchButton.textContent = `Bench (${benchCount()})`; };
@@ -216,7 +218,7 @@ function teamCard(draft, t, rosterId, changed, now, offLine = null) {
     const input = h('input', {
       id: `team${t}-seat${seat}`, list: rosterId, maxlength: 40, autocomplete: 'off', autocapitalize: 'words', autocorrect: 'off', spellcheck: 'false',
       placeholder: seat === 3 && !session ? 'Leave empty if playing three' : 'Name',
-      'aria-label': `${side} team, ${session ? 'player' : 'seat'} ${seat + 1}`,
+      'aria-label': `${label}, ${session ? 'player' : 'seat'} ${seat + 1}`,
     });
     input.value = team.seats[seat] ?? '';
     input.addEventListener('input', () => { team.seats[seat] = input.value; showWarning(); });
@@ -248,7 +250,7 @@ function teamCard(draft, t, rosterId, changed, now, offLine = null) {
   const benchBox = place => {
     const input = h('input', {
       id: `team${t}-bench${place}`, list: rosterId, maxlength: 40, autocomplete: 'off', autocapitalize: 'words', autocorrect: 'off', spellcheck: 'false',
-      placeholder: 'Bench player', 'aria-label': `${side} team, bench player ${place + 1}`,
+      placeholder: 'Bench player', 'aria-label': `${label}, bench player ${place + 1}`,
     });
     input.value = team.bench[place] ?? '';
     input.addEventListener('input', () => { team.bench[place] = input.value; showBenchCount(); });
@@ -304,7 +306,7 @@ function teamCard(draft, t, rosterId, changed, now, offLine = null) {
   name.addEventListener('input', decide);
   name.addEventListener('change', () => { if (name.value !== decided) decide(); });
 
-  return h('div', { class: 'card tcard' }, h('h2', {}, `${side} team`),
+  return h('div', { class: 'card tcard' }, h('h2', {}, label),
     h('div', { class: 'trow' }, gutter(''), name, session ? null : benchButton), picker.line, offLine?.node ?? null, seatHolder, addPlayer, warning, marks.line, session ? null : benchBlock);
 }
 
@@ -354,7 +356,7 @@ function preselected(draft, now, at) {
 // names typed gets seats A1 to A4 (B1 to B4), as the bare-bones page did. The bench is the names typed in its
 // boxes, trimmed, with the empty boxes left out. No captain is asked for since 1.9.0, so none is recorded.
 export function teamsFromDraft(draft) {
-  return draft.teams.map((team, t) => {
+  return draft.teams.slice(0, 2).map((team, t) => {
     const seats = team.seats.slice(0, START_BOXES).map(name => name.trim());
     const typed = seats.some(Boolean);
     return {
@@ -369,7 +371,7 @@ export function teamsFromDraft(draft) {
 // A buzzer session's teams (1.12.0): the named players typed, up to 10, with no bench and no A1 to A4 for an empty team
 // (everyone then plays on Other). Used when sessionOn(draft).
 export function sessionTeamsFromDraft(draft) {
-  return draft.teams.map((team, t) => ({ name: team.name.trim() || `Team ${SIDE[t]}`, seats: sessionSeats(team), bench: [], captain: null }));
+  return draft.teams.slice(0, teamCount(draft)).map((team, t) => ({ name: team.name.trim() || `Team ${SIDE[t]}`, seats: sessionSeats(team), bench: [], captain: null }));
 }
 
 // Forget names (1.13.0; Tom's choices 20/11/2026: on New match, and the tournament file kept). The saved list holds every name of
@@ -426,7 +428,7 @@ export function renderSetup(root, state, api) {
   const roster = h('datalist', { id: rosterId }, loadRoster().map(name => h('option', { value: name })));
 
   // The summary line says what the rules play like, as they now are.
-  const summary = h('p', { class: 'hint', id: 'format-summary' }, rulesSummary(startRules(draft)));
+  const summary = h('p', { class: 'hint', id: 'format-summary' }, rulesSummary(startRules(draft)) + teamsSummary(draft));
 
   // Picking another format replaces the rules, and nothing else: names and details stay. Rules that were edited are asked about
   // first; Cancel puts the dropdown back. Once switched, the rules are the format's again, so the next arrow-key step does not ask.
@@ -439,13 +441,14 @@ export function renderSetup(root, state, api) {
       if (choice !== 'switch') { format.value = draft.presetId; return; }
     }
     const offered = sessionOffered(draft.presetId);
+    const before = teamCount(draft);   // 1.24.0: a format without 3 or 4 teams draws two cards again
     const packets = packetAllowed(draft.rules);
     draft.presetId = id;
     draft.rules = rulesFromPreset(id);
-    summary.textContent = rulesSummary(startRules(draft));
+    summary.textContent = rulesSummary(startRules(draft)) + teamsSummary(draft);
     // A format that is not played as a session forces Game; the choice itself is drawn only where it is offered.
     if (!sessionOffered(id)) draft.session = false;
-    if (offered !== sessionOffered(id) || packets !== packetAllowed(draft.rules)) redraw();
+    if (offered !== sessionOffered(id) || packets !== packetAllowed(draft.rules) || before !== teamCount(draft)) redraw();
   });
   const rulesButton = h('button', {
     type: 'button', class: 'btn small', id: 'setup-rules',
@@ -503,7 +506,7 @@ export function renderSetup(root, state, api) {
     }
     const teams = session ? sessionTeamsFromDraft(draft) : teamsFromDraft(draft);
     const typed = session ? teams.flatMap(team => team.seats)
-      : draft.teams.flatMap(team => [...team.seats.slice(0, START_BOXES), ...(team.bench ?? [])].map(name => name.trim()).filter(Boolean));
+      : draft.teams.slice(0, 2).flatMap(team => [...team.seats.slice(0, START_BOXES), ...(team.bench ?? [])].map(name => name.trim()).filter(Boolean));
     saveRoster([...typed, ...loadRoster()]);
     const match = newMatch({
       rules: session ? sessionRules(draft.rules, rulesFromPreset(draft.presetId), packet ? packet.tossups.length : null) : draft.rules,
@@ -528,11 +531,11 @@ export function renderSetup(root, state, api) {
   const form = h('form', { novalidate: true, autocomplete: 'off' },
     summary,
     modeChoice(draft, redraw),
+    teamCountChoice(draft, redraw),
     tournamentStatus(now),
     packetStatus(draft),
     pickers?.node ?? null,
-    h('div', { class: 'grid2 tcards' }, teamCard(draft, 0, rosterId, () => keyLabels(), now, schedule ? offLines[0] : null),
-      teamCard(draft, 1, rosterId, () => keyLabels(), now, schedule ? offLines[1] : null)),
+    h('div', { class: 'grid2 tcards' }, Array.from({ length: teamCount(draft) }, (_, t) => teamCard(draft, t, rosterId, () => keyLabels(), now, schedule && t < 2 ? offLines[t] : null))),
     detailsSection,
     packetSection,
     h('div', { class: wide ? 'startbar withforget' : 'startbar' }, packetRound, startMsg, start, wide ? forget : null),

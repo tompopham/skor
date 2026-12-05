@@ -58,17 +58,17 @@ function describe(match, cycle, dc, lineup) {
   cycle.lostTurn.forEach(t => bits.push(`${teamName(match, t)} lost turn`));
   if (cycle.dead) bits.push('dead');
   else if (bits.length === 0) bits.push('open');
-  if (dc.bonusNumber !== null) bits.push(`bonus ${dc.ownBonus[0] + dc.ownBonus[1] + dc.bounce[0] + dc.bounce[1]}`);
+  if (dc.bonusNumber !== null) bits.push(`bonus ${[...dc.ownBonus, ...dc.bounce].reduce((sum, points) => sum + points, 0)}`);
   return bits.join(', ');
 }
 
 // The last ten questions, newest first: { id, q: 'Q5', run: '50 : −5' (left team first, a colon so a minus sign reads
 // clearly), what, flags }.
 export function recentRows(match, d) {
-  const [left, right] = leftRight(match);
+  const order = leftRight(match);   // every team, left first (1.24.0: "50 : −5 : 10" with three)
   const lineups = lineupsOf(match);
   return d.cycles.slice(-10).reverse().map(dc => ({
-    id: dc.id, q: `Q${dc.number}`, run: `${fmt(dc.running[left])} : ${fmt(dc.running[right])}`,
+    id: dc.id, q: `Q${dc.number}`, run: order.map(team => fmt(dc.running[team])).join(' : '),
     what: describe(match, match.cycles[dc.number - 1], dc, lineups[dc.number - 1]), flags: dc.flags.map(flagText).join('; '),
   }));
 }

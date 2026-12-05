@@ -83,7 +83,7 @@ function onKey(event) {
   const inTextField = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
   const c = makeContext(state, api);
   const command = keyToCommand(
-    { key: event.key, code: event.code, shiftKey: event.shiftKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey, repeat: event.repeat, inTextField },
+    { key: event.key, code: event.code, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey, repeat: event.repeat, inTextField },
     { selected: state.ui.selected ?? null, keysOn: keysAreOn() }, c.d, c.match);
   if (!command) return;
   event.preventDefault();
@@ -166,7 +166,7 @@ function renderMain(root, state, api) {
   if (ui.selected && !seatInfo(c, ui.selected.team, ui.selected.seat).on) ui.selected = null;
 
   const layout = h('div', { class: keysAreOn() ? 'score-layout' : 'score-layout keysoff' },
-    h('div', { class: 'main', 'data-stage': d.open.stage },
+    h('div', { class: 'main', 'data-stage': d.open.stage, ...(c.match.teams.length > 2 ? { 'data-teams': String(c.match.teams.length) } : {}) },
       h('p', { class: ui.msg ? 'statusline err' : 'statusline', id: 'statusline', role: 'status' }, ui.msg || d.lastEvent),
       picker(c),
       teamsView(c),
@@ -351,12 +351,14 @@ const promptLine = text => h('p', { class: 'hint', id: 'prompt' }, text || ' ')
 const kk = key => h('span', { class: 'kk', 'aria-hidden': 'true' }, key);
 const RESULT_KEYS = { power: 'P', ten: 'C', neg: 'N', wrong: 'W' };
 
+// `side` is left or right; with three or four teams (1.24.0) also third and fourth, the blocks under them, on Option+[ and Option+].
+const LOSE_KEYS = { left: '[', right: ']', third: '⌥[', fourth: '⌥]' };
 function lostTurnButton(c, team, side) {
   const { match, d } = c;
   return h('button', {
     type: 'button', class: 'btn two', id: `lose-${side}`, 'data-team': team, disabled: !(d.open.stage === 'starter' && d.open.liveTeams[team]),
     'aria-label': `${teamName(match, team)} loses its turn`, onclick: c.tap(() => c.act({ type: 'lostTurn', team }, {})),
-  }, h('span', {}, 'Lose turn', kk(side === 'left' ? '[' : ']')), h('span', { class: 'sub' }, teamName(match, team)));
+  }, h('span', {}, 'Lose turn', kk(LOSE_KEYS[side])), h('span', { class: 'sub' }, teamName(match, team)));
 }
 
 function starterBar(c) {
@@ -368,8 +370,8 @@ function starterBar(c) {
   const sel = ui.selected ?? null;
   const who = sel ? c.who(sel.team, sel.seat) : '';
   // Two short teams in jail can leave nobody live: Dead stays on, so the scorer is never stuck.
-  const stuck = starter && !open.liveTeams[0] && !open.liveTeams[1];
-  const [leftTeam, rightTeam] = leftRight(match);
+  const stuck = starter && !open.liveTeams.some(Boolean);
+  const [leftTeam, rightTeam, thirdTeam, fourthTeam] = leftRight(match);
   const rows = [];
 
   if (streak) {
@@ -423,6 +425,10 @@ function starterBar(c) {
     lostTurnButton(c, leftTeam, 'left'),
     h('button', { type: 'button', class: 'btn', id: 'dead', disabled: !starter, onclick: c.tap(() => c.act({ type: 'dead' })) }, streak ? 'Streak over' : 'Dead', kk('Space')),
     lostTurnButton(c, rightTeam, 'right')));
+  // Teams 3 and 4 (1.24.0): their Lose turn under their own side's, in a row of their own.
+  if (thirdTeam !== undefined) {
+    rows.push(h('div', { class: 'row', id: 'others2' }, lostTurnButton(c, thirdTeam, 'third'), fourthTeam !== undefined ? lostTurnButton(c, fourthTeam, 'fourth') : null));
+  }
 
   if (rules.trivia && !streak) rows.push(h('p', { class: 'hint', id: 'formatline' }, formatLine(c)));
   return rows;
@@ -440,7 +446,7 @@ export function partRow(c, index, { inPane = false, paned = false } = {}) {
   const part = bonus.parts[index];
   const bounce = match.rules.bonus.bounce != null;
   const ctrl = teamName(match, bonus.team);
-  const other = teamName(match, 1 - bonus.team);
+  const other = bounce ? teamName(match, 1 - bonus.team) : '';   // bounce-backs: two teams only (1.24.0)
   const mark = (side, result, on) => c.tap(() => c.act({ type: 'part', index, side, result: on ? null : result }, {}));
   const button = (side, result, on, label, text, disabled = false) => h('button', {
     type: 'button', class: `btn ${result === 'got' ? 'got' : 'miss'}${on ? ' on' : ''}`, 'data-part': index, 'data-side': side, 'data-mark': result,
@@ -462,7 +468,7 @@ function bonusPanel(c) {
   const { rules } = match;
   const bounce = rules.bonus.bounce != null;
   const ctrl = teamName(match, bonus.team);
-  const other = teamName(match, 1 - bonus.team);
+  const other = bounce ? teamName(match, 1 - bonus.team) : '';   // bounce-backs: two teams only (1.24.0)
   const held = bonus.heldKind ? `Held ${bonus.heldKind} bonus. ` : '';
   const paned = paneActive(match) && partsInPane(rules);   // the pane draws these rows too; index.html picks one by size
 
@@ -595,7 +601,7 @@ async function endMatchFlow(c) {
     simulated = applyAction(simulated, action, api.now());
     actions.push(action);
   };
-  const body = [`Scores now: ${teamName(match, 0)} ${fmt(d.scores[0])}, ${teamName(match, 1)} ${fmt(d.scores[1])}.`];
+  const body = [`Scores now: ${match.teams.map((_, team) => `${teamName(match, team)} ${fmt(d.scores[team])}`).join(', ')}.`];
   try {
     if (hasEntry(cycle)) {
       const number = d.cycles.find(x => x.id === cycle.id).number;

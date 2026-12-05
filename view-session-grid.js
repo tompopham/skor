@@ -11,21 +11,24 @@ import { playerName } from './lineup.js';
 import { fmt, teamName } from './view-common.js';
 
 // One team's cells in screen order: { place, id, name, points, key }. `seats` is who sits where now (keys.js sittingNow),
-// and `shift` is true for the team the Shift keys pick, whose hint reads "⇧1". The points are the player's own.
+// and `shift` is true for the team the Shift keys pick, whose hint reads "⇧1"; or the hint's prefix itself, "⌥" or "⌥⇧" for
+// teams 3 and 4 (1.24.0). The points are the player's own.
+export const KEY_PREFIXES = ['', '⇧', '⌥', '⌥⇧'];
 export function placeCells(match, d, seats, team, shift) {
+  const prefix = typeof shift === 'string' ? shift : shift ? '⇧' : '';
   return screenPlaces(match, team).map((place, index) => {
     const id = seats[team][place] ?? null;
     const name = id === null ? '' : playerName(match, team, id);
     const points = d.stats.players[team].find(player => player.id === id)?.tossupPoints ?? 0;
-    return { place, id, name, points, key: `${shift ? '⇧' : ''}${sessionKeyLabels[index]}` };
+    return { place, id, name, points, key: `${prefix}${sessionKeyLabels[index]}` };
   });
 }
 
 // `info(c, team, place)` is the scoring screen's test of whether a place can answer now, passed in so this file need not
-// import the screen. `column` is 0 for the team on the left, 1 for the one on the right.
+// import the screen. `column` is 0 for the team on the left, 1 for the one on the right; 2 and 3 the blocks under them (1.24.0).
 export function sessionTeamGrid(c, team, column, info) {
   const { match, d, ui, api } = c;
-  const cells = placeCells(match, d, c.seats, team, column === 1);
+  const cells = placeCells(match, d, c.seats, team, KEY_PREFIXES[column] ?? '');
   return h('div', { class: 'pgrid', 'data-team': team }, cells.map(cell => {
     const can = info(c, team, cell.place);
     const on = ui.selected?.team === team && ui.selected?.seat === cell.place;

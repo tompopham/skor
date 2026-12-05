@@ -22,9 +22,9 @@ const WAIT_MS = 2000;
 
 // ---- What the board says ---------------------------------------------------------------------
 
-// A message from another tab is only trusted as far as the board needs: two teams and a list of cycles.
+// A message from another tab is only trusted as far as the board needs: two teams (up to four in a session, 1.24.0) and a list of cycles.
 export const looksLikeMatch = match => match !== null && typeof match === 'object'
-  && Array.isArray(match.teams) && match.teams.length === 2 && Array.isArray(match.cycles)
+  && Array.isArray(match.teams) && match.teams.length >= 2 && match.teams.length <= 4 && Array.isArray(match.cycles)
   && match.rules !== null && typeof match.rules === 'object' && Array.isArray(match.markers);
 
 // The player the last event names, found the way derive() finds its last event: the newest cycle with a
@@ -124,6 +124,7 @@ function paint() {
   if (model) {
     view.question.textContent = model.question;
     view.phase.textContent = model.phase;
+    view.sides.forEach((node, side) => { node.hidden = side >= model.teams.length; });   // teams 3 and 4 only when there are
     model.teams.forEach((team, side) => {
       view.names[side].textContent = team.name;
       view.names[side].title = team.name;
@@ -197,7 +198,8 @@ export function renderBoard(root, state, api) {
   const phase = h('div', { class: 'board-phase', id: 'board-phase', 'aria-live': 'polite' });
   const last = h('div', { class: 'board-last', id: 'board-last', 'aria-live': 'polite' });
   const win = h('div', { class: 'board-win', id: 'board-win', 'aria-live': 'polite', hidden: true });
-  const teams = h('div', { class: 'board-teams' }, side(0), side(1));
+  // Four places, the 2 x 2 of the scoring screen; the third and fourth show only for a session with that many teams (1.24.0).
+  const teams = h('div', { class: 'board-teams' }, side(0), side(1), side(2), side(3));
   const main = h('div', { class: 'board-main', id: 'board-main', hidden: true }, phase, teams, win, last);
   const wait = h('div', { class: 'board-wait', id: 'board-wait', hidden: true },
     h('p', { class: 'board-waiting' }, 'Waiting for the scorer'),
@@ -219,7 +221,7 @@ export function renderBoard(root, state, api) {
     h('div', { class: 'board-top' }, h('span', { class: 'unofficial', id: 'board-unofficial' }, 'Unofficial'), question),
     main, wait, acts));
 
-  board.view = { question, phase, last, win, main, wait, names: [...teams.querySelectorAll('.board-name')], scores: [...teams.querySelectorAll('.board-score')] };
+  board.view = { question, phase, last, win, main, wait, sides: [...teams.children], names: [...teams.querySelectorAll('.board-name')], scores: [...teams.querySelectorAll('.board-score')] };
   if (board.onFullscreen) document.removeEventListener('fullscreenchange', board.onFullscreen);
   board.onFullscreen = syncFullscreen;
   document.addEventListener('fullscreenchange', syncFullscreen);

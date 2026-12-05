@@ -57,7 +57,7 @@ const linkBox = id => h('textarea', { readonly: '', rows: '3', id, 'aria-label':
 // The Send dialog. The link is made as the dialog opens, so each button hands it to the share sheet or the clipboard inside
 // its own tap, as iPhone Safari requires. What happened is said in the line under the buttons; the dialog stays until Close.
 export function sendDialog(match, api) {
-  const [left, right] = leftRight(match).map(team => teamName(match, team));
+  const names = leftRight(match).map(team => teamName(match, team));
   let link = null;
   const ready = canLink() ? matchLink(match, linkBase(location)).then(made => { link = made; return made; }, () => null) : Promise.resolve(null);
   const status = h('p', { class: 'hint', id: 'send-msg', role: 'status' });
@@ -94,7 +94,7 @@ export function sendDialog(match, api) {
     else say(`Could not save ${name}: ${result.error ?? 'the browser refused.'}`, true);
   };
   return api.ask({
-    title: `Send ${left} v ${right}`,
+    title: `Send ${names.join(' v ')}`,
     body: [
       'The link holds the whole match: names, scores and notes. Anyone who has it can read them.',
       match.packet ? 'The link leaves the packet out. Send the file to include it.' : null,

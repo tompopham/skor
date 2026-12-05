@@ -27,14 +27,14 @@ export function playerColumns(match, seats) {
   }));
 }
 
-// The second card for one player: its title and its two actions.
+// The second card for one player: its title and its actions. With three or four teams (1.24.0) a Move to for each other team,
+// in screen order, whose value names it ("move:2").
 export function personChoices(match, team, seat, seats) {
+  const moves = match.teams.length === 2 ? [{ value: 'move', label: `Move to ${teamName(match, 1 - team)}` }]
+    : leftRight(match).filter(other => other !== team).map(other => ({ value: `move:${other}`, label: `Move to ${teamName(match, other)}` }));
   return {
     title: playerName(match, team, seats[team][seat]),
-    choices: [
-      { value: 'move', label: `Move to ${teamName(match, 1 - team)}` },
-      { value: 'off', label: 'Take off' },
-    ],
+    choices: [...moves, { value: 'off', label: 'Take off' }],
   };
 }
 
@@ -81,14 +81,16 @@ export async function playersFlow(c) {
       buttons: [{ label: 'Close', value: 'cancel' }],
     });
     message = '';
-    const who = /^who:([01]):([0-9])$/.exec(picked ?? '');
-    const add = /^add:([01])$/.exec(picked ?? '');
+    const who = /^who:([0-3]):([0-9])$/.exec(picked ?? '');
+    const add = /^add:([0-3])$/.exec(picked ?? '');
     let action = null;
     if (who) {
       const [team, seat] = [Number(who[1]), Number(who[2])];
       const { title, choices } = personChoices(match, team, seat, seats);
       const what = await api.ask({ title, body: finish => h('div', { class: 'stack' }, choices.map(choice => choiceButton(finish, choice))), buttons: [CANCEL] });
+      const to = /^move:([0-3])$/.exec(what ?? '');
       if (what === 'move') action = { type: 'move', team, seat };
+      else if (to) action = { type: 'move', team, seat, to: Number(to[1]) };
       else if (what === 'off') action = { type: 'sub', team, seat, player: null };
     } else if (add) {
       const team = Number(add[1]);

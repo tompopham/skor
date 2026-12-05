@@ -80,7 +80,7 @@ export function paddedSeats(match, seats) {
 }
 
 // The team's name as the screen shows it (view-common.js teamName).
-const teamWord = (match, team) => String(match.teams[team]?.name ?? '').trim() || `Team ${'AB'[team]}`;
+const teamWord = (match, team) => String(match.teams[team]?.name ?? '').trim() || `Team ${'ABCD'[team]}`;
 
 // The refusal when a team has no named place left: "Nick already has 10 named players. Take one off first."
 export const fullTeamText = (match, team) => `${teamWord(match, team)} already has ${NAMED_PLACES} named players. Take one off first.`;
@@ -107,7 +107,7 @@ export function shownPlaces(match, team) {
   const used = namedOnly(match.teams[team].seats ?? []).flatMap((name, place) => (String(name ?? '').trim() === '' ? [] : [place]));
   for (const marker of match.markers) {
     if (marker.type === 'sub' && marker.team === team && typeof marker.player === 'string') used.push(marker.seat);
-    if (marker.type === 'move' && marker.team === 1 - team) used.push(marker.toSeat);
+    if (marker.type === 'move' && moveTo(marker) === team) used.push(marker.toSeat);
   }
   const named = used.filter(place => Number.isInteger(place) && place >= 0 && place < NAMED_PLACES);
   return named.length === 0 ? 0 : Math.max(...named) + 1;
@@ -122,7 +122,10 @@ export function screenPlaces(match, team) {
 
 // ---- Engine hooks ------------------------------------------------------------------------------------
 
-const isTeam = team => team === 0 || team === 1;
+// A move's receiving team (1.24.0): `toTeam` with more than two teams; with two, the other team, so older markers read as before.
+export const moveTo = marker => (Number.isInteger(marker?.toTeam) ? marker.toTeam : 1 - marker.team);
+const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
+const teamWords = match => ((match?.teams?.length ?? 2) === 2 ? 'team 0 or 1' : `team 0 to ${match.teams.length - 1}`);
 const isPlace = (match, seat) => Number.isInteger(seat) && seat >= 0 && seat < seatCount(match);
 const OTHER_FIXED = 'Other always sits in its own place: it cannot be swapped, moved or taken off';
 
@@ -152,7 +155,7 @@ export function playingElsewhere(match, team, player) {
     grew = false;
     for (const m of match.markers) {
       if (m.type !== 'move') continue;
-      const pair = [[m.team, m.player], [1 - m.team, m.toPlayer]];
+      const pair = [[m.team, m.player], [moveTo(m), m.toPlayer]];
       const has = pair.map(([t, id]) => lines.some(([lt, lid]) => lt === t && lid === id));
       for (let i = 0; i < 2; i += 1) {
         if (has[1 - i] && !has[i]) { lines.push(pair[i]); grew = true; }
@@ -189,9 +192,8 @@ function newListEntry(match, team, name) {
 
 // The player's own line on the other team's list, when an earlier move brought them from there and that line is not
 // seated there now; otherwise null.
-function formerLine(match, team, player) {
-  const to = 1 - team;
-  const came = [...match.markers].reverse().find(m => m.type === 'move' && m.team === to && m.toPlayer === player);
+function formerLine(match, team, player, to) {
+  const came = [...match.markers].reverse().find(m => m.type === 'move' && m.team === to && moveTo(m) === team && m.toPlayer === player);
   if (!came || typeof came.player !== 'string') return null;
   return nextSeats(match, to).includes(came.player) ? null : came.player;
 }
@@ -205,7 +207,7 @@ export function strandedMoveText(left) {
     if (marker.type !== 'move') continue;
     const before = { ...left, markers: left.markers.slice(0, k) };
     if (lineupAt(before, left.cycles.length)[marker.team][marker.seat] !== marker.player) {
-      return `${playerName(left, marker.team, marker.player)}'s move to ${teamWord(left, 1 - marker.team)} depends on this. Delete that move first.`;
+      return `${playerName(left, marker.team, marker.player)}'s move to ${teamWord(left, moveTo(marker))} depends on this. Delete that move first.`;
     }
   }
   return null;
@@ -221,7 +223,7 @@ export function strandedArrivalText(match, index) {
   for (let k = index + 1; k < match.markers.length; k += 1) {
     const marker = match.markers[k];
     const fills = marker.type === 'sub' && typeof marker.player === 'string' ? { team: marker.team, seat: marker.seat, player: marker.player }
-      : marker.type === 'move' ? { team: 1 - marker.team, seat: marker.toSeat, player: marker.toPlayer } : null;
+      : marker.type === 'move' ? { team: moveTo(marker), seat: marker.toSeat, player: marker.toPlayer } : null;
     if (!fills) continue;
     const was = seatsBefore(match.markers, k)[fills.team][fills.seat];
     const now = seatsBefore(left, k - 1)[fills.team][fills.seat];
@@ -235,24 +237,28 @@ export function strandedArrivalText(match, index) {
 const lastCycleId = match => match.cycles.at(-1)?.id ?? null;
 
 // The move action (engine.js 'move'), with the engine's handler arguments.
-export function movePlayer(match, { team, seat }, open, _entry, _phase, now) {
+// With more than two teams (1.24.0) `to` names the receiving team, and the marker keeps it as `toTeam`; with two it may be
+// left out, and the marker has no `toTeam`, as before.
+export function movePlayer(match, { team, seat, to = null }, open, _entry, _phase, now) {
   checkSession(match);
-  if (!isTeam(team) || !isPlace(match, seat)) throw new RefusedError('bad-action', `a move needs team 0 or 1 and a place 0 to ${NAMED_PLACES - 1}`);
+  if (!isTeam(team, match) || !isPlace(match, seat)) throw new RefusedError('bad-action', `a move needs ${teamWords(match)} and a place 0 to ${NAMED_PLACES - 1}`);
+  const two = match.teams.length === 2;
+  const target = to ?? (two ? 1 - team : null);
+  if (!isTeam(target, match) || target === team) throw new RefusedError('bad-action', 'a move needs another team to go to');
   checkBetweenQuestions(open);
   if (seat === OTHER_PLACE) throw new RefusedError('other-fixed', OTHER_FIXED);
   const player = nextSeats(match, team)[seat];
   if (player === null) throw new RefusedError('empty-seat', `${teamWord(match, team)} has nobody in place ${seat + 1}`);
-  const to = 1 - team;
-  checkRoom(match, to);
-  const toSeat = firstEmptyPlace(match, to);
-  const toPlayer = formerLine(match, team, player) ?? newListEntry(match, to, playerName(match, team, player));
-  match.markers.push({ type: 'move', team, seat, player, toSeat, toPlayer, afterCycleId: lastCycleId(match), at: now });
+  checkRoom(match, target);
+  const toSeat = firstEmptyPlace(match, target);
+  const toPlayer = formerLine(match, team, player, target) ?? newListEntry(match, target, playerName(match, team, player));
+  match.markers.push({ type: 'move', team, seat, player, ...(two ? {} : { toTeam: target }), toSeat, toPlayer, afterCycleId: lastCycleId(match), at: now });
 }
 
 // The Add player action (engine.js 'addPlayer'): the name trimmed and otherwise kept as typed, as a bench name is.
 export function addPlayer(match, { team, name }, open, _entry, _phase, now) {
   checkSession(match);
-  if (!isTeam(team) || typeof name !== 'string') throw new RefusedError('bad-action', 'Add player needs team 0 or 1 and a name');
+  if (!isTeam(team, match) || typeof name !== 'string') throw new RefusedError('bad-action', `Add player needs ${teamWords(match)} and a name`);
   if (name.trim() === '') throw new RefusedError('empty-name', 'a new player needs a name');
   if (isOtherName(name)) throw new RefusedError('reserved-name', OTHER_NAME_TEXT);
   checkBetweenQuestions(open);

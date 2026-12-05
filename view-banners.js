@@ -5,13 +5,13 @@
 // The clock's figures are what clock.js works out from the record at api.now(), and the one 1 s ticker only repaints their
 // text; it never redraws the screen.
 
-import { derive } from './engine.js';
+import { derive, topTeams } from './engine.js';
 import { resultLine } from './files.js';
 import { clockRunning, played, countdownState, defaultClockRules, timeSummary, formatLength } from './clock.js';
 import { gong, beep } from './sound.js';
 import { h } from './dom.js';
 import { isSession } from './session.js';
-import { fmt, teamName, leftRight, copyText } from './view-common.js';
+import { fmt, teamName, leftRight, copyText, namesAnd } from './view-common.js';
 
 // ---- The score line --------------------------------------------------------------------------
 
@@ -32,9 +32,9 @@ export const backupButton = (api, id = 'backup-now') => h('button', { type: 'but
 // "Edinburgh A 140, Glasgow 95 after 10": the scores after a cycle, the left team first like the files.
 export function checkLine(match, d, cycleId = null) {
   const done = cycleId ? d.cycles.find(x => x.id === cycleId) : d.cycles.filter(x => x.closed).at(-1);
-  const running = done ? done.running : [0, 0];
-  const [left, right] = leftRight(match);
-  return `${teamName(match, left)} ${fmt(running[left])}, ${teamName(match, right)} ${fmt(running[right])} after ${done ? done.number : 0}`;
+  const running = done ? done.running : match.teams.map(() => 0);
+  // Every team, left to right then the blocks under (1.24.0): "Parth 60, Nick 55, Mei 40 after 12".
+  return `${leftRight(match).map(team => `${teamName(match, team)} ${fmt(running[team])}`).join(', ')} after ${done ? done.number : 0}`;
 }
 
 // ---- The clock (v2 3.3) ----------------------------------------------------------------------
@@ -284,17 +284,22 @@ export function banners(c, endMatch) {
         h('button', { type: 'button', class: 'btn', onclick: () => api.go('home') }, 'Home'))));
   } else {
     if (open.stage === 'awaitingEnd') {
-      const tie = d.scores[0] === d.scores[1];
+      // Level means two or more teams share the top score (1.24.0: with three or four teams, only those play sudden death).
+      const top = topTeams(d.scores);
+      const tie = top.length >= 2;
+      const many = match.teams.length > 2;
       // 1.23.0: under the 'offer' rule (a buzzer session's), a tie may stand or go to sudden death, the scorer's choice.
       const offer = tie && rules.overtime === 'offer';
-      const words = offer ? 'The scores are level. End it as a tie, or play sudden death: the first score that breaks the tie wins.'
+      const words = offer && many ? `${namesAnd(match, top)} are level at the top. End it as a tie, or play sudden death between them: the first score that puts one ahead wins.`
+        : offer ? 'The scores are level. End it as a tie, or play sudden death: the first score that breaks the tie wins.'
         : tie ? 'The scores are level and these rules have no overtime, so the match ends as a tie.' : 'The scores are not level, so the match can only be ended.';
       const end = h('button', { type: 'button', class: 'btn primary', id: 'banner-end', onclick: () => endMatch(c) }, offer ? 'End as a tie' : 'End match');
       out.push(banner('Regulation is over', words, offer
         ? h('div', { class: 'row' }, end, h('button', { type: 'button', class: 'btn', id: 'banner-sudden-death', onclick: () => c.act({ type: 'suddenDeath' }, {}) }, 'Sudden death'))
         : end));
     } else if (phase.overtime) {
-      const text = phase.overtime.mode === 'threeStarters'
+      const text = phase.overtime.teams ? `Sudden death between ${namesAnd(match, phase.overtime.teams)}, with no bonuses: only they may buzz, and the first score that puts one ahead ends the match.`
+        : phase.overtime.mode === 'threeStarters'
         ? `Overtime: the scores are level. Three starters with no bonuses, then sudden death. This is starter ${phase.overtime.index} of 3.`
         : 'Overtime: the scores are level. Sudden death, with no bonuses: the first score that breaks the tie ends the match.';
       out.push(banner('Overtime', text));

@@ -43,7 +43,41 @@ export function addSeatBox(draft, t) {
 export const sessionSeats = team => team.seats.map(name => name.trim()).filter(Boolean).slice(0, NAMED_PLACES);
 
 // The message when a typed name is "Other" (any case): Other is on every team already. null when all is fine.
-export const otherNameProblem = draft => (sessionOn(draft) && draft.teams.some(team => sessionSeats(team).some(isOtherName)) ? OTHER_NAME_TEXT : null);
+export const otherNameProblem = draft => (sessionOn(draft) && draft.teams.slice(0, teamCount(draft)).some(team => sessionSeats(team).some(isOtherName)) ? OTHER_NAME_TEXT : null);
+
+// ---- Three or four teams (1.24.0, SPEC-partB 8.5) ----------------------------------------------------------------------
+// Tom, 5 Dec 2026: one reading and three buzzing, each on their own. A session of these formats may have 2, 3 or 4 teams; not
+// Consensus or GradWrite (their Jailbreak and Split rules are written for two teams), and never a game. The draft keeps every
+// team typed (going from 4 to 3 and back keeps team D's names); teamCount says how many the match starts with.
+export const MULTI_TEAM_PRESETS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace', 'uc'];
+export const MAX_DRAFT_TEAMS = 4;
+export const blankTeam = () => ({ name: '', seats: ['', '', '', ''], bench: ['', ''] });
+export const teamCountOffered = draft => sessionOn(draft) && MULTI_TEAM_PRESETS.includes(draft.presetId);
+export const teamCount = draft => (teamCountOffered(draft) ? Math.min(MAX_DRAFT_TEAMS, Math.max(2, draft.teamCount ?? 2)) : 2);
+export function setTeamCount(draft, n) {
+  draft.teamCount = Math.min(MAX_DRAFT_TEAMS, Math.max(2, n));
+  while (draft.teams.length < draft.teamCount) draft.teams.push(blankTeam());
+}
+// "· 3 teams" after the summary line under the format, with more than two.
+export const teamsSummary = draft => (teamCount(draft) > 2 ? ` · ${teamCount(draft)} teams` : '');
+
+// The row under Buzzer session: three toggle chips, 2 pressed unless chosen, drawn only where teamCountOffered.
+export function teamCountChoice(draft, redraw) {
+  if (!teamCountOffered(draft)) return null;
+  const option = n => {
+    const on = teamCount(draft) === n;
+    return h('button', {
+      type: 'button', class: on ? 'chip mode on' : 'chip mode', id: `setup-teams-${n}`, 'data-teams': String(n), 'aria-pressed': String(on),
+      onclick: () => {
+        if (on) return;
+        setTeamCount(draft, n);
+        redraw();
+        document.getElementById(`setup-teams-${n}`)?.focus();
+      },
+    }, `${n} teams`);
+  };
+  return h('div', { class: 'chips modes', id: 'setup-teams', role: 'group', 'aria-label': 'Number of teams' }, option(2), option(3), option(4));
+}
 
 // A tournament roster as a session team's boxes: its first 10 players, and how many boxes that shows (4 at least).
 export function sessionRoster(players) {

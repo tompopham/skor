@@ -392,6 +392,24 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
   .main[data-stage="bonus"] .pgrid { grid-row: 6; margin-top: 8px; }
   .main[data-stage="bonus"] .pgrid .seat { grid-row: auto; margin-top: 0; }
   .main[data-stage="bonus"] > .banners { grid-column: 1 / -1; grid-row: 10; }
+  /* Three or four teams (1.24.0): the same move for the 2 x 2 block. Names and scores of teams 1 and 2, then of 3 and 4, the
+     bonus panel, then the places of 1 and 2 and of 3 and 4. Team 3 is the third block, so the first two rules beat
+     :last-child above when there are three. */
+  .main[data-stage="bonus"][data-teams] .team:nth-child(odd) > * { grid-column: 1; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(even) > * { grid-column: 2; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .tname { grid-row: 5; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .score { grid-row: 6; }
+  .main[data-stage="bonus"][data-teams] > .bar { grid-row: 7; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(-n+2) .pgrid { grid-row: 8; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .pgrid { grid-row: 9; }
+}
+/* Teams 3 and 4's Lose turn (1.24.0): under the left and right ones, so each sits on its team's side. */
+#others2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+#others2 > #lose-fourth { grid-column: 2; }
+.teams > .team:nth-child(n+3) { margin-top: 4px; }
+@media (max-width: 639px) {
+  #others2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+  #others2 > #lose-fourth { grid-column: 3; }
 }
 /* A phone (review 19/10/2026, change 16): the result buttons have 6 px at each side, so "Power 15" is one line in an 83 px
    button; the Dead row is 1fr 2fr 1fr, so Dead, used every few questions, is the big target, and Lose turn, used rarely, the
