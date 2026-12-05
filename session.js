@@ -43,6 +43,27 @@ export const SESSION_BREAKS = ['four', 'all'];
 export const jailPlaces = () => Array.from({ length: NAMED_PLACES }, (_, place) => place);
 export const sessionBreakOf = rules => (rules?.trivia?.sessionBreak === 'all' ? 'all' : 'four');
 
+// A session's length (1.23.0, Tom's answers of 5 Dec 2026). A session reads every question in the packet, even under a timed
+// format, so its length comes from the packet, not from the format's game rules (20 starters, halftime after 10):
+// - with a packet of n tossups loaded: n starters, halftime after half of them rounded down (24 gives 12, PACE's 21 gives 10);
+// - with no packet, Skor cannot know the length: no fixed length and no halftime line of its own (Halftime in the Menu adds
+//   one by hand, End match ends it);
+// - a tie at the end stands, with Sudden death offered (overtime 'offer', engine.js).
+// A value the scorer changed by hand in Rules at setup is kept: only the format's own length and overtime are replaced.
+// `presetRules` is the format's rules as rulesFromPreset gives them; `tossups` the loaded packet's count, or null.
+const sameRegulation = (a, b) => a?.length === b?.length && a?.unit === b?.unit && a?.halftimeAfter === b?.halftimeAfter;
+export function sessionRules(rules, presetRules, tossups) {
+  const out = structuredClone(rules);
+  if (rules.trivia) return out;
+  if (sameRegulation(rules.regulation, presetRules?.regulation)) {
+    out.regulation = Number.isInteger(tossups) && tossups > 0
+      ? { length: tossups, unit: 'cycles', halftimeAfter: Math.floor(tossups / 2) || null }
+      : { length: null, unit: 'cycles', halftimeAfter: null };
+  }
+  if (rules.overtime !== 'none' && rules.overtime === presetRules?.overtime) out.overtime = 'offer';
+  return out;
+}
+
 // Other is on every team already, so no named player may be called it (any case, trimmed): refused in Add player and at setup.
 export const OTHER_NAME_TEXT = 'Other is already on every team. Use another name.';
 export const isOtherName = name => String(name ?? '').trim().toLowerCase() === OTHER_NAME.toLowerCase();

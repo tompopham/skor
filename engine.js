@@ -549,6 +549,17 @@ function timeCalled(match, { allowBuzz = false }, open, entry, phase, now) {
   match.markers.push({ type: 'timeCalled', afterCycleId: at?.id ?? null });
 }
 
+// Sudden death (1.23.0), under the 'offer' overtime rule only: regulation is over with the scores level, so the match waits to
+// be ended as a tie; this plays sudden death instead. A marker after the last question; once only, and not after the end.
+function suddenDeath(match, _action, open, _entry, phase, _now, derived) {
+  checkNotEnded(phase);
+  if (match.rules.overtime !== 'offer') throw new RefusedError('no-offer', 'these rules do not offer sudden death');
+  if (match.markers.some(m => m.type === 'suddenDeath')) throw new RefusedError('sudden-death-done', 'sudden death has already been chosen');
+  if (open.stage !== 'awaitingEnd' || !phase.regulationOver) throw new RefusedError('not-level-at-end', 'sudden death is offered only when regulation ends with the scores level');
+  if (derived.scores[0] !== derived.scores[1]) throw new RefusedError('not-level-at-end', 'sudden death is offered only when regulation ends with the scores level');
+  match.markers.push({ type: 'suddenDeath', afterCycleId: match.cycles.at(-1)?.id ?? null });
+}
+
 // End match: an ended marker after the last question. Refused while a question is open; an open
 // question with nothing entered against it is removed first.
 function endMatch(match, _action, open, _entry, phase) {
@@ -839,7 +850,7 @@ function setRules(match, { rules }) {
 // edit actions are open at any time.
 const STARTER_ACTIONS = { buzz, dead, lostTurn, starterType, format: setFormat, nextClue, streak: streakTurn, tossupNumber };
 const BONUS_ACTIONS = { part, allGot, noneGot, closeBonus, passRest, bonusTotal, bonusNumber };
-const FLOW_ACTIONS = { halftime, timeCalled, endMatch, endQuarter };
+const FLOW_ACTIONS = { halftime, timeCalled, endMatch, endQuarter, suddenDeath };
 const CLOCK_ACTIONS = { clock: setClock, timeout: callTimeout };
 const LINEUP_ACTIONS = { sub, addBench, deleteSub, move: movePlayer, addPlayer };   // move and addPlayer: sessions only (session.js)
 const PROTEST_ACTIONS = { protest: addProtest, protestStatus: setProtestStatus, throwOut };   // v2 5, untimed like the edits
@@ -1115,7 +1126,11 @@ const withoutBonus = scored => ({
 });
 
 // The overtime rule for the nth overtime starter: under threeThenSuddenDeath the first three are
-// 'threeStarters', scored normally with rebounds; every other one is 'suddenDeath'.
+// 'threeStarters', scored normally with rebounds; every other one is 'suddenDeath' (under 'offer' too).
+// 'offer' (1.23.0, a buzzer session's default; Tom, 5 Dec 2026): a tie at the end of regulation stands, as under 'none',
+// unless the scorer chooses Sudden death (the suddenDeath action and its marker), which then plays as above.
+const overtimeOn = match => match.rules.overtime !== 'none'
+  && (match.rules.overtime !== 'offer' || match.markers.some(m => m.type === 'suddenDeath'));
 const overtimeMode = (rules, number) => (rules.overtime === 'threeThenSuddenDeath' && number <= 3 ? 'threeStarters' : 'suddenDeath');
 
 // Whether some buzz in a cycle leaves the scores apart, counting from `start`, the scores before it.
@@ -1179,7 +1194,7 @@ function matchFlow(match, entries, scored) {
     const reached = i < n || n === 0 || closed[n - 1];
     if (!pastEnd && regulationEnd === null && reached && ends.includes(i)) {
       regulationEnd = i;
-      level = score[0] === score[1] && rules.overtime !== 'none';
+      level = score[0] === score[1] && overtimeOn(match);
       if (!level) endAt = i;
     }
     if (i === n) break;

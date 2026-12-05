@@ -222,7 +222,7 @@ export function rulesPanel(rules, { session = false } = {}) {
     selectField(rules, 'Length counts', 'regulation.unit', [['cycles', 'Starters (cycles)'], ['bonusRounds', 'Bonus rounds']]),
     optionalNumber(rules, 'Halftime after', 'regulation.halftimeAfter', 10, { min: 1 }),
     optionalNumber(rules, 'Lightning round after (bonus rounds)', 'lightningAfter', 25, { min: 1 }),
-    selectField(rules, 'Overtime', 'overtime', [['suddenDeath', 'Sudden death'], ['threeThenSuddenDeath', 'Three starters, then sudden death'], ['none', 'None: a tie stands']]),
+    selectField(rules, 'Overtime', 'overtime', [['suddenDeath', 'Sudden death'], ['threeThenSuddenDeath', 'Three starters, then sudden death'], ['none', 'None: a tie stands'], ['offer', 'A tie stands, sudden death offered']]),
     selectField(rules, 'When time is called', 'atTime', [['finishCycle', 'Finish the cycle'], ['stopNow', 'Stop at once'], ['buzzMayAnswer', 'A buzz already in may answer']]),
     checkField(rules, 'Mark overtime results (ET)', 'etLabel')));
 
@@ -270,7 +270,7 @@ const RULE_WORDS = [
   ['regulation.unit', 'Length counts', named({ cycles: 'starters (cycles)', bonusRounds: 'bonus rounds' })],
   ['regulation.halftimeAfter', 'Halftime after', orOff],
   ['lightningAfter', 'Lightning round after (bonus rounds)', orOff],
-  ['overtime', 'Overtime', named({ suddenDeath: 'sudden death', threeThenSuddenDeath: 'three starters, then sudden death', none: 'none: a tie stands' })],
+  ['overtime', 'Overtime', named({ suddenDeath: 'sudden death', threeThenSuddenDeath: 'three starters, then sudden death', none: 'none: a tie stands', offer: 'a tie stands, sudden death offered' })],
   ['atTime', 'When time is called', named({ finishCycle: 'finish the cycle', stopNow: 'stop at once', buzzMayAnswer: 'a buzz already in may answer' })],
   ['etLabel', 'Mark overtime results (ET)', onOff],
   ['clock.countdown', 'Countdown', value => (value ? `${value.length % 60 === 0 ? value.length / 60 : (value.length / 60).toFixed(1)} minutes a ${value.per}` : 'off')],

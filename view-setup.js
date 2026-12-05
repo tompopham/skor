@@ -29,7 +29,7 @@ import { renderRulesScreen, rulesDiffer } from './view-rules.js';
 import { ratingMarks } from './view-win.js';
 import { roundProblem } from './tournament.js';
 import { sessionOffered, sessionOn, shownSeats, addSeatBox, sessionSeats, sessionRoster, modeChoice, otherNameProblem, START_BOXES } from './view-setup-session.js';
-import { NAMED_PLACES } from './session.js';
+import { NAMED_PLACES, sessionRules } from './session.js';
 import { tournamentNow, tournamentStatus, tournamentRow, teamList, teamPicker, schedulePickers } from './view-tournament.js';
 
 // ---- Small helpers -------------------------------------------------------------------------
@@ -398,6 +398,14 @@ function forgetRow(api, now, redraw) {
   return h('div', { class: 'forgetrow', id: 'forget-row' }, button, msg);
 }
 
+// The rules a match starts with (1.23.0): a buzzer session takes its length from the chosen packet (session.js sessionRules);
+// a game starts with the rules as they stand. Also what the summary line describes, so it says what Start will do.
+export function startRules(draft) {
+  if (!sessionOn(draft)) return draft.rules;
+  const chosen = draft.packetId && packetAllowed(draft.rules) ? listPackets().find(p => p.id === draft.packetId) : null;
+  return sessionRules(draft.rules, rulesFromPreset(draft.presetId), chosen ? chosen.tossups : null);
+}
+
 export function renderSetup(root, state, api) {
   const now = tournamentNow();
   if (!state.ui.setup) api.setUi({ setup: preselected(freshDraft(), now, api.now()) }, false);
@@ -418,7 +426,7 @@ export function renderSetup(root, state, api) {
   const roster = h('datalist', { id: rosterId }, loadRoster().map(name => h('option', { value: name })));
 
   // The summary line says what the rules play like, as they now are.
-  const summary = h('p', { class: 'hint', id: 'format-summary' }, rulesSummary(draft.rules));
+  const summary = h('p', { class: 'hint', id: 'format-summary' }, rulesSummary(startRules(draft)));
 
   // Picking another format replaces the rules, and nothing else: names and details stay. Rules that were edited are asked about
   // first; Cancel puts the dropdown back. Once switched, the rules are the format's again, so the next arrow-key step does not ask.
@@ -434,7 +442,7 @@ export function renderSetup(root, state, api) {
     const packets = packetAllowed(draft.rules);
     draft.presetId = id;
     draft.rules = rulesFromPreset(id);
-    summary.textContent = rulesSummary(draft.rules);
+    summary.textContent = rulesSummary(startRules(draft));
     // A format that is not played as a session forces Game; the choice itself is drawn only where it is offered.
     if (!sessionOffered(id)) draft.session = false;
     if (offered !== sessionOffered(id) || packets !== packetAllowed(draft.rules)) redraw();
@@ -498,7 +506,7 @@ export function renderSetup(root, state, api) {
       : draft.teams.flatMap(team => [...team.seats.slice(0, START_BOXES), ...(team.bench ?? [])].map(name => name.trim()).filter(Boolean));
     saveRoster([...typed, ...loadRoster()]);
     const match = newMatch({
-      rules: draft.rules,
+      rules: session ? sessionRules(draft.rules, rulesFromPreset(draft.presetId), packet ? packet.tossups.length : null) : draft.rules,
       teams,
       details: detailsForMatch(draft.details, session),
       id: newId(),

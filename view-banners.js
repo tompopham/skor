@@ -10,6 +10,7 @@ import { resultLine } from './files.js';
 import { clockRunning, played, countdownState, defaultClockRules, timeSummary, formatLength } from './clock.js';
 import { gong, beep } from './sound.js';
 import { h } from './dom.js';
+import { isSession } from './session.js';
 import { fmt, teamName, leftRight, copyText } from './view-common.js';
 
 // ---- The score line --------------------------------------------------------------------------
@@ -81,7 +82,7 @@ const timeUi = { closed: new Set(), seen: new Set(), rung: new Set(), gong: new 
 // The gong plays once per period, when the time left first reaches 0: a period that is already over when the page
 // first looks at it (a reload) makes no sound, and an undo that puts time back does not make it ring twice.
 function watchGong(match, count) {
-  if (count === null) return;
+  if (count === null || isSession(match)) return;   // 1.23.0: a session reads the whole packet, so 0:00 is silent (Tom, 5 Dec 2026)
   const key = `${match.id}|${count.period}`;
   const seen = timeUi.gong.get(key);
   if (count.left > 0) {
@@ -98,10 +99,11 @@ const bannerWords = (match, count) => {
 };
 
 // The banner at 0:00, or null: nothing ends by itself, so it stays until it is closed, or Halftime (the next
-// period begins) or Time called is pressed, and does not come back for that period.
+// period begins) or Time called is pressed, and does not come back for that period. None in a buzzer session (1.23.0): it
+// reads every question in the packet whatever the clock says, so the clock only shows the time (Tom, 5 Dec 2026).
 function bannerBox(match, d, now) {
   const count = countdownState(match, now);
-  if (count === null || count.left > 0 || d.phase.ended || match.markers.some(m => m.type === 'timeCalled')) return null;
+  if (count === null || isSession(match) || count.left > 0 || d.phase.ended || match.markers.some(m => m.type === 'timeCalled')) return null;
   const key = `${match.id}|${count.period}`;
   return timeUi.closed.has(key) ? null : { id: 'time-banner', closeId: 'time-banner-close', key, text: bannerWords(match, count) };
 }
@@ -283,8 +285,14 @@ export function banners(c, endMatch) {
   } else {
     if (open.stage === 'awaitingEnd') {
       const tie = d.scores[0] === d.scores[1];
-      out.push(banner('Regulation is over', tie ? 'The scores are level and these rules have no overtime, so the match ends as a tie.' : 'The scores are not level, so the match can only be ended.',
-        h('button', { type: 'button', class: 'btn primary', id: 'banner-end', onclick: () => endMatch(c) }, 'End match')));
+      // 1.23.0: under the 'offer' rule (a buzzer session's), a tie may stand or go to sudden death, the scorer's choice.
+      const offer = tie && rules.overtime === 'offer';
+      const words = offer ? 'The scores are level. End it as a tie, or play sudden death: the first score that breaks the tie wins.'
+        : tie ? 'The scores are level and these rules have no overtime, so the match ends as a tie.' : 'The scores are not level, so the match can only be ended.';
+      const end = h('button', { type: 'button', class: 'btn primary', id: 'banner-end', onclick: () => endMatch(c) }, offer ? 'End as a tie' : 'End match');
+      out.push(banner('Regulation is over', words, offer
+        ? h('div', { class: 'row' }, end, h('button', { type: 'button', class: 'btn', id: 'banner-sudden-death', onclick: () => c.act({ type: 'suddenDeath' }, {}) }, 'Sudden death'))
+        : end));
     } else if (phase.overtime) {
       const text = phase.overtime.mode === 'threeStarters'
         ? `Overtime: the scores are level. Three starters with no bonuses, then sudden death. This is starter ${phase.overtime.index} of 3.`
