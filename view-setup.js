@@ -497,7 +497,7 @@ export function renderSetup(root, state, api) {
     }
     const otherProblem = otherNameProblem(draft);
     if (otherProblem) { startMsg.textContent = otherProblem; return; }
-    // The chosen packet goes into the match as its own copy (SPEC-partB 5.3); a quizbowl format only.
+    // The chosen packet goes into the match as its own copy (SPEC-partB 5.3); a packet format only (packet-match.js).
     let packet = null;
     if (draft.packetId && packetAllowed(draft.rules)) {
       const kept = loadPacket(draft.packetId);

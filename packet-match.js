@@ -12,10 +12,31 @@
 import { RefusedError, cycleIndex, derive } from './engine.js';
 import { readPacket, readQuestion } from './packet.js';
 
-// The formats packet mode is offered for (Claude's choice, told to Tom on 20 Nov 2026): the quizbowl ones. University
-// Challenge's picture and music starters and 5-point parts, and the trivia formats, do not fit a quizbowl packet.
-export const PACKET_FORMATS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace'];
+// The formats packet mode is offered for: the quizbowl ones from 1.14.0 (Claude's choice, told to Tom on 20 Nov 2026), and
+// University Challenge from 1.25.0 (Tom, 9 Dec 2026: "can i not just use the university challenge rules in the dropdown
+// menu"). The 1.14.0 reason for leaving UC out was that its picture and music starters and 5-point parts "do not fit a
+// quizbowl packet"; nothing in packet mode reads a part's value (a match scores at the rules' value) or a starter's type, so
+// the private Series 49 packets, one bonus per starter with parts worth 5, fit as they are. The trivia formats still do not fit.
+export const PACKET_FORMATS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace', 'uc'];
 export const packetAllowed = rules => PACKET_FORMATS.includes(rules?.presetId) && !rules?.trivia;
+
+// A bonus the packet marks as worth nothing (1.25.0): every part's value is 0. The packets built for University Challenge
+// from the broadcast put one after a starter nobody answered on air (the bonus was never read), with a single part "(none)"
+// worth 0, so that bonus n still pairs with starter n. A match scores a part at the rules' value whatever the packet lists,
+// so without this a Got on it would add 5. Not a placeholder: a bonus with any part worth more than 0, a bonus the packet
+// does not have, a value that is not a number, or a match with no packet.
+export function placeholderBonus(match, number) {
+  const bonus = matchPacket(match)?.bonuses[number - 1];
+  const values = bonus?.values;
+  return Array.isArray(values) && values.length > 0 && values.every(value => value === 0);
+}
+
+// The refusal for marking a part got, or typing a total above 0, on a placeholder: there is nothing to score, and the way on
+// is None got or Done (or Set number, for a real bonus read in its place).
+export function checkBonusRead(match, number) {
+  if (!placeholderBonus(match, number)) return;
+  throw new RefusedError('no-bonus-read', `no bonus was read for this starter, so nothing scores: press None got or Done`);
+}
 
 // A question's label for the pane's header (1.20.0). qbreader's MODAQ-shaped packets build it as
 // `${category} - ${subcategory}` + alternate ? ` - ${alternate}` : '', where `+` comes before `?:`, so the label is always

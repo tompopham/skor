@@ -20,7 +20,7 @@ import { clockRunning, defaultClockRules } from './clock.js';
 import { defaultSubsRules, inWindow, lineupAt, lineupsOf, playerName, playersOf, subsRules } from './lineup.js';
 import { addProtest, keepsRecord, readBonuses, replacementBounds, replacementMissing, setProtestStatus, throwOut } from './protests.js';
 import { addPlayer, checkSessionSub, isSession, jailPlaces, movePlayer, OTHER_PLACE, paddedSeats, seatCount, sessionBreakOf, sessionRows, strandedMoveText, strandedArrivalText, strandedBuzzText } from './session.js';
-import { checkPowerWord, checkWord, isTossupNumber, isWord, markWord, setTossupNumber, tossupNumbers } from './packet-match.js';
+import { checkBonusRead, checkPowerWord, checkWord, isTossupNumber, isWord, markWord, setTossupNumber, tossupNumbers } from './packet-match.js';
 
 const RESULTS = ['power', 'ten', 'neg', 'wrong'];
 const CORRECT = ['power', 'ten'];
@@ -434,6 +434,7 @@ function part(match, { index, side, result }, open) {
   if (!PART_SIDES.includes(side) || !PART_RESULTS.includes(result) || !Number.isInteger(index) || index < 0) {
     throw new RefusedError('bad-action', "a part mark needs a part index, a side of 'ctrl' or 'other' and a result of got, missed or null");
   }
+  if (result === 'got') checkBonusRead(match, open.bonus.number);   // 1.25.0: a packet's placeholder bonus scores nothing
   checkPartCount(index + 1, bonus.parts.length);
   const entry = bonus.parts[index];
   if (side === 'other') {
@@ -450,6 +451,7 @@ function part(match, { index, side, result }, open) {
 // every part to the other team.
 function markWholeSet(match, open, ctrl) {
   const { bonus } = bonusCycle(match, open);
+  if (ctrl === 'got') checkBonusRead(match, open.bonus.number);
   for (const p of bonus.parts) { p.ctrl = ctrl; p.other = null; }
   bonus.passedRest = false;
 }
@@ -483,6 +485,7 @@ function passRest(match, _action, open) {
 function bonusTotal(match, { points }, open) {
   const { bonus } = bonusCycle(match, open);
   checkTotal(match, bonus, points);
+  if (points > 0) checkBonusRead(match, open.bonus.number);
   bonus.total = points;
   for (const p of bonus.parts) { p.ctrl = null; p.other = null; }
   bonus.passedRest = false;
@@ -992,6 +995,11 @@ function bonusPoints(cycle, rules, n = 2) {
 //   included, so a number typed ahead is skipped later and the gap before it is filled first. A typed
 //   number that was already played is kept (it is what was read); `repeatOf` is then the question
 //   number of the cycle that first played it, and null otherwise.
+// - Paired, in a packet match (1.25.0): a set pairs with the tossup its question reads, as packet-match.js reads it: the
+//   number typed with Change, else the lowest not yet read. Tossup 17 reads bonus 17, and the question after it goes back
+//   to the lowest unread pair, as the Change box says. A tossup thrown out is replaced by the next number but takes no set
+//   (the pairing is by place, as before), a hand-typed bonus number still wins, and a match with no typed number, which is
+//   every match without a packet, pairs question n with set n as before.
 // - UC held sets (paired only): a dead picture or music cycle queues its set. The next correct
 //   normal starter plays the oldest held set instead of its own, which is skipped; a correct
 //   picture or music starter plays its own set and leaves the queue alone. The starter type is
@@ -1007,6 +1015,8 @@ function bonusNumbers(match, closed, overtime) {
   const queue = [];
   const played = new Map();                       // next unused: each number played so far, and the question that first played it
   const lowestUnused = () => { let number = 1; while (played.has(number)) number += 1; return number; };
+  const reads = new Set();                        // paired: the tossups the questions so far read (a replacement is not counted)
+  const lowestRead = () => { let number = 1; while (reads.has(number)) number += 1; return number; };
   return match.cycles.map((cycle, index) => {
     if (!paired && !overtime[index]) {                // v2 5.2: a set read before its tossup was thrown out stays used
       for (const read of readBonuses(cycle)) {
@@ -1014,12 +1024,14 @@ function bonusNumbers(match, closed, overtime) {
         if (!played.has(number)) played.set(number, index + 1);
       }
     }
+    const own = isTossupNumber(cycle.tossupNumberOverride) ? cycle.tossupNumberOverride : lowestRead();   // the set that pairs with this starter
+    reads.add(own);
     if (!playsBonus(cycle) || overtime[index]) {
       const dead = !answered(cycle) && closed[index];
-      if (heldSets && dead && cycle.type !== 'normal') queue.push({ number: index + 1, kind: cycle.type });
+      if (heldSets && dead && cycle.type !== 'normal') queue.push({ number: own, kind: cycle.type });
       return null;
     }
-    let set = { number: paired ? index + 1 : lowestUnused(), heldKind: null };
+    let set = { number: paired ? own : lowestUnused(), heldKind: null };
     if (heldSets && cycle.type === 'normal' && queue.length > 0) {
       const held = queue.shift();
       set = { number: held.number, heldKind: held.kind };

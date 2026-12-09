@@ -16,7 +16,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const SETS_ID = 'qb-sets';
 
 export const packetWindow = () => globalThis.matchMedia?.(`(min-width: ${PACKET_WIDTH}px)`).matches ?? false;
-// The Packet button and fold are drawn for a quizbowl format in a wide window.
+// The Packet button and fold are drawn for a packet format (quizbowl or University Challenge) in a wide window.
 export const packetOffered = draft => packetWindow() && packetAllowed(draft.rules);
 
 const counts = p => `${p.tossups} tossup${p.tossups === 1 ? '' : 's'}, ${p.bonuses} bonus${p.bonuses === 1 ? '' : 'es'}`;

@@ -12,7 +12,7 @@
 
 import { h } from './dom.js';
 import { formatPieces, sentenceAt } from './packet.js';
-import { currentTossup, followScroll, matchPacket, metaLabel, partsInPane, powerSide, tossupNumbers, tossupText, wordState } from './packet-match.js';
+import { currentTossup, followScroll, matchPacket, metaLabel, partsInPane, placeholderBonus, powerSide, tossupNumbers, tossupText, wordState } from './packet-match.js';
 import { packetWindow } from './view-packet.js';
 
 // Whether the pane shows: a match with a sound packet, in a wide window.
@@ -195,7 +195,9 @@ export function renderPane(c, askNumber, partRow = null) {
     return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `bonus|${match.id}|${d.open.cycleId}|${bonusNumber}`, onscroll: keepScroll },
       h('div', { class: 'phead' }, h('h2', {}, `Bonus ${bonusNumber}`), h('span', { class: 'pmeta' }, metaLabel(bonus?.metadata))),
       buzzLine,
-      bonus ? h('div', { class: 'pbody' }, h('p', { class: 'ptext' }, formatted(bonus.leadin, 'pq')), h('ol', { class: 'pparts' }, parts))
+      bonus ? h('div', { class: 'pbody' }, h('p', { class: 'ptext' }, formatted(bonus.leadin, 'pq')),
+        placeholderBonus(match, bonusNumber) ? h('p', { class: 'hint', id: 'pane-nobonus' }, 'No bonus was read for this starter, so nothing scores: press None got or Done.') : null,
+        h('ol', { class: 'pparts' }, parts))
         : h('p', { class: 'msg' }, `This packet has no bonus ${bonusNumber}.`));
   }
 
