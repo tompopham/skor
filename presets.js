@@ -148,7 +148,7 @@ export const PRESETS = [
     overtime: 'none',
     atTime: 'finishCycle',
     etLabel: false,
-    trivia: { jackpot: [40, 30, 20, 10], streak: 5, shortJail: 'brick', quarters: 4, sessionBreak: 'four' },
+    trivia: { jackpot: [40, 30, 20, 10], streak: 5, shortJail: 'noAdvantage', quarters: 4, sessionBreak: 'four' },
     clock: { countdown: null, timeoutSeconds: 30, timeoutsPerTeam: null, source: '' },
     subs: { windows: ['quarter'], source: 'the rulebook' },
   },

@@ -284,10 +284,22 @@ function buzz(match, { team, seat, result, word = null }, open, entry, phase, no
   checkCarried(match, entry, team, seat);
   checkInTiebreak(match, phase, team);
   cycle.buzzes.push(entered);
+  moveJackpotOn(match, cycle, entry);
   // A correct answer opens a bare bonus set; marking and closing it are the bonus actions' job.
   // (A buzz allowed after time called closes its cycle with no rebound: see isClosed.)
   const { parts } = match.rules.bonus;
   if (CORRECT.includes(result) && parts > 0 && !cycle.noBonus) cycle.bonus = bareSet(parts);
+}
+
+// Jackpot (1.26.0, Tom 13 Dec 2026): when nobody can answer the clue being read, the reader goes on to the next clue (the
+// rules: each team may buzz on every part until it has made two buzzes), so the scorer need not press Next clue and is never
+// left with only Dead, which ends the whole question. It moves on only while some team still has a buzz left; once every
+// team has used both, the cycle is closed already. At the last clue isClosed ends the question.
+function moveJackpotOn(match, cycle, entry) {
+  if (formatOf(cycle, match.rules) !== 'jackpot' || answered(cycle) || cycle.dead) return;
+  if (teamsOf(match).some(t => isLive(cycle, t, entry))) return;
+  if (teamsOf(match).every(t => teamOut(cycle, t, 'jackpot'))) return;
+  if (cycle.clue < match.rules.trivia.jackpot.length - 1) cycle.clue += 1;
 }
 
 // Packet mode's typed tossup number (packet-match.js), on the open question or one it opens.
@@ -314,6 +326,7 @@ function lostTurn(match, { team }, open, entry, phase, now) {
   checkCarried(match, entry, team, null);
   checkInTiebreak(match, phase, team);
   cycle.lostTurn.push(team);
+  moveJackpotOn(match, cycle, entry);
 }
 
 // A starter type the rules allow. Shared by the starter type action and the cycle editor.
@@ -968,7 +981,10 @@ function isClosed(cycle, rules, entry) {
   if (cycle.dead) return true;
   if (answered(cycle)) return cycle.bonus === null || bonusFinished(cycle.bonus, rules);
   if (cycle.allowAfterTime && cycle.buzzes.length > 0) return true;
-  return hasEntry(cycle) && entry.lockedOut.every((_, t) => shutOut(entry, t) || teamOut(cycle, t, entry.format));
+  // A Jackpot ends at its last clue too (1.26.0): once every team has had that clue, there is no clue left to read.
+  const lastClue = entry.format === 'jackpot' && cycle.clue >= rules.trivia.jackpot.length - 1;
+  return hasEntry(cycle) && entry.lockedOut.every((_, t) => shutOut(entry, t) || teamOut(cycle, t, entry.format)
+    || (lastClue && triedClue(cycle, t, cycle.clue)));
 }
 
 // A set's points, each kept apart: the controlling team's own parts (or its typed total), the
@@ -1059,7 +1075,7 @@ const noJail = match => teamsOf(match).map(() => Array(seatCount(match)).fill(fa
 // A run of jailbreak cycles is one Jailbreak. A correct answerer is jailed from the next cycle on.
 // After each cycle, a team with every named seat jailed breaks jail (all freed, its count up 1)
 // when it has four named seats; a short team never does under Brick, and under No Advantage only
-// while it has broken fewer times than the other team. Four-seat teams are checked first, so a
+// while it has broken fewer times than the other team (Consensus's default since 1.26.0, as GradWrite's always was). Four-seat teams are checked first, so a
 // short team can break in the same cycle as its opponents. Any other format ends the Jailbreak.
 // A quarter marker ends all carrying on: the first cycle of a quarter carries nothing from the
 // one before, so it plays as normal, nobody is jailed and nobody is locked out.
