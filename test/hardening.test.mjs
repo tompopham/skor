@@ -1,7 +1,7 @@
 // Reading a match from outside (a backup file, pasted text, a link): a crafted or damaged record is refused with a plain sentence,
 // at once, and never reaches a screen. The records here are made up (invented teams and players, no question text). Each case
 // starts from a played match and breaks one thing. A refusal must say "That backup is damaged" or the older plain sentences,
-// never a JavaScript message ("undefined", "Cannot read", a stack), and must come back in under 200 ms, so a record that asks
+// never a JavaScript message ("undefined", "Cannot read", a stack), and must come back at once (well under 2 seconds), so a record that asks
 // for ten million of something cannot hang the tab.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +18,9 @@ const played = () => play('ukqb', ['A1 ten', 'all', 'B2 power', 'parts 1 0 1', '
 const BASE = played();
 
 const PLAIN_ONLY = /undefined|Cannot read|TypeError|RangeError|is not a function|\bat \w+ \(|\n\s+at /;
-const MAX_MS = 200;
+// A refusal takes a few milliseconds on a laptop. The limit is far above that so a slow shared test machine does not fail it,
+// and far below the seconds (or minutes) a record that is read before it is checked could cost.
+const MAX_MS = 1500;
 
 // Breaks a copy of the played match with `mutate`, parses it, and checks the refusal and its speed.
 function refuses(label, mutate, expected = /^That (backup is damaged|is not a scorer backup|is too big|backup has)/) {

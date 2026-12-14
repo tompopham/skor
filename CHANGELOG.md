@@ -2,6 +2,10 @@
 
 What changed in Skor, newest first. Each heading is the version number and the date it went live. The version is also shown at the foot of Home.
 
+## 1.26.2 (2026-12-14)
+
+- No change to the app. A timing limit in one of the new automatic tests was too tight for a slow test machine, so the first run on GitHub failed; the limit is now generous.
+
 ## 1.26.1 (2026-12-14)
 
 - No change to scoring or rules. A damaged or crafted backup file or link is now refused with a plain message instead of freezing the page, and the scoring screen's seat buttons are named so voice control can use them.
