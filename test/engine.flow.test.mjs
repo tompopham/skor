@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive } from '../engine.js';
+import { applyAction, derive } from '../docs/engine.js';
 import { play, refused } from './helpers.mjs';
 
 const twenty = n => Array.from({ length: n }, () => 'dead');
@@ -78,7 +78,7 @@ test('overtime none: a tie under quizbowl rules stands too, and a match with the
   assert.equal(play('ukqb', ['A1 ten', 'all', ...twenty(19)], { rules: { overtime: 'none' } }).d.open.stage, 'awaitingEnd');
 });
 
-// The controller's ruling R19: Double Jump, Jailbreak and Split stop carrying on at a quarter marker.
+// Double Jump, Jailbreak and Split stop carrying on at a quarter marker.
 test('a quarter marker ends any carry-on: the next question is normal, nobody jailed or locked out', () => {
   const dj = play('consensus', ['format doubleJump1', 'A1 ten', 'quarter']).d;
   assert.equal(dj.open.format, 'normal'); assert.deepEqual(dj.open.liveTeams, [true, true]);

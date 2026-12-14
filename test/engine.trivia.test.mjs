@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive, FORMATS } from '../engine.js';
+import { applyAction, derive, FORMATS } from '../docs/engine.js';
 import { play, refused } from './helpers.mjs';
 
 // test/engine.trivia.test.mjs
@@ -38,7 +38,7 @@ test('Jackpot: the value falls clue by clue; each team once per clue and twice i
   assert.equal(refused('consensus', ['format jackpot', 'A1 wrong'], 'A2 ten'), 'clue-already-tried');
   assert.equal(refused('consensus', ['format jackpot', 'A1 wrong', 'clue', 'A2 wrong', 'clue'], 'A3 ten'), 'jackpot-twice');
   const both = play('consensus', ['format jackpot', 'A1 wrong', 'B1 wrong']).d;
-  assert.equal(both.open.cycleId, both.cycles[0].id); assert.equal(both.open.clueValue, 30);   // still open, on to clue 2 (1.26.0)
+  assert.equal(both.open.cycleId, both.cycles[0].id); assert.equal(both.open.clueValue, 30);   // still open, on to clue 2
   const past = play('consensus', ['format jackpot', 'clue', 'clue', 'clue', 'clue']).d;
   assert.equal(past.cycles[0].closed, true); assert.deepEqual(past.scores, [0, 0]);
   assert.equal(refused('consensus', ['A1 neg'], 'clue'), 'not-a-jackpot');
@@ -66,7 +66,7 @@ test('Jailbreak: a correct answerer is out until all four on the team are out', 
 test('Jailbreak with a short team: Brick never breaks; No Advantage breaks only as often as the opponents', () => {
   const three = ['format jailbreak', 'A1 ten', 'A2 ten', 'A3 ten'];
   const four = ['B1 ten', 'B2 ten', 'B3 ten', 'B4 ten'];
-  const brick = { ...short, rules: { trivia: { shortJail: 'brick' } } };   // Consensus's own default is No Advantage since 1.26.0
+  const brick = { ...short, rules: { trivia: { shortJail: 'brick' } } };   // Consensus's own default is No Advantage
   assert.deepEqual(play('consensus', three, brick).d.open.liveTeams, [false, true]);    // Brick
   assert.deepEqual(play('gradwrite', three, short).d.open.liveTeams, [false, true]);    // waits for B to break
   const na = play('gradwrite', [...three, ...four], short).d;

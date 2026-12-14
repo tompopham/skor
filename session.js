@@ -1,4 +1,4 @@
-// Buzzer sessions (Skor 1.12.0): a practice, not a game, with up to 10 named players a team and an
+// Buzzer sessions: a practice, not a game, with up to 10 named players a team and an
 // Other place for everyone not named, where people arrive, leave and change team as numbers even out. Games are untouched.
 //
 // The record. `match.session = true` marks a session; a game has no `session` field at all, so every older
@@ -35,13 +35,13 @@ export { GAME_SEATS, OTHER_NAME, OTHER_PLACE, SESSION_PLACES, isSession, moveTo,
 export const NAMED_PLACES = 10;        // a session's named places, 0 to 9
 export const OTHER_ID = 's10';
 
-// Trivia rules in a session (1.15.0). Only the named places go to jail in a Jailbreak, never
+// Trivia rules in a session. Only the named places go to jail in a Jailbreak, never
 // Other, which is several people. `trivia.sessionBreak` says when a team breaks out: 'four' when four of its named players are
 // out (the default, and what a rules record without the field means), 'all' when every named player sitting is out.
 export const jailPlaces = () => Array.from({ length: NAMED_PLACES }, (_, place) => place);
 export const sessionBreakOf = rules => (rules?.trivia?.sessionBreak === 'all' ? 'all' : 'four');
 
-// A session's length (1.23.0). A session reads every question in the packet, even under a timed
+// A session's length. A session reads every question in the packet, even under a timed
 // format, so its length comes from the packet, not from the format's game rules (20 starters, halftime after 10):
 // - with a packet of n tossups loaded: n starters, halftime after half of them rounded down (24 gives 12, PACE's 21 gives 10);
 // - with no packet, Skor cannot know the length: no fixed length and no halftime line of its own (Halftime in the Menu adds
@@ -228,7 +228,7 @@ export function strandedArrivalText(match, index) {
 const lastCycleId = match => match.cycles.at(-1)?.id ?? null;
 
 // The move action (engine.js 'move'), with the engine's handler arguments.
-// With more than two teams (1.24.0) `to` names the receiving team, and the marker keeps it as `toTeam`; with two it may be
+// With more than two teams `to` names the receiving team, and the marker keeps it as `toTeam`; with two it may be
 // left out, and the marker has no `toTeam`, as before.
 export function movePlayer(match, { team, seat, to = null }, open, _entry, _phase, now) {
   checkSession(match);

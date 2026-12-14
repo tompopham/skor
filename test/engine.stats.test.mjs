@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive } from '../engine.js';
+import { applyAction, derive } from '../docs/engine.js';
 import { DEFAULT_TEAMS, play } from './helpers.mjs';
 
 // Team A plays short: three named seats and an empty fourth.

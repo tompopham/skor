@@ -10,9 +10,9 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## What is in this repository
 
-- The app is at the root, as plain ES modules loaded by `index.html`. There is no build step and no library. `td.html` is the TD check page.
-- `sw.js` is the service worker. It keeps an offline copy of the app and changes its cache when the version in `version.js` changes.
-- `CNAME` points GitHub Pages at skorquiz.com. Deleting it would take the site off that address.
+- `docs/` is the app: plain ES modules loaded by `docs/index.html`, with no build step and no library. `docs/td.html` is the TD check page. GitHub Pages serves this folder at https://skorquiz.com/.
+- `docs/sw.js` is the service worker. It keeps an offline copy of the app and changes its cache when the version in `docs/version.js` changes.
+- `docs/CNAME` points GitHub Pages at skorquiz.com. Deleting it would take the site off that address. `docs/.nojekyll` tells Pages to serve the files as they are.
 - `test/` holds the automatic tests, with their fixtures.
 - `package.json`, `eslint.config.mjs` and `.github/workflows/test.yml` run the tests and the lint check. They are not part of the app.
 
@@ -20,7 +20,7 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 Service workers and modules need http, not `file://`. From this folder:
 
-    python3 -m http.server
+    python3 -m http.server --directory docs
 
 Then open http://localhost:8000/ in a browser.
 

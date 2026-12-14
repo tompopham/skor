@@ -2,6 +2,12 @@
 
 What changed in Skor, newest first. Each heading is the version number and the date it went live. The version is also shown at the foot of Home.
 
+## 1.26.3 (2026-12-14)
+
+- No change to the app. It moves into the repository's docs/ folder, which GitHub Pages serves, so the top of the repository holds only its README, licence, changelog, tests and settings.
+- Comments say what the code does and why, without version history or references to private notes; the history stays here. The University Challenge rules' source line on the Rules screen now names only the public source and the date it was checked.
+- The offline copy no longer keeps the README, which the app never opens.
+
 ## 1.26.2 (2026-12-14)
 
 - No change to the app. A timing limit in one of the new automatic tests was too tight for a slow test machine, so the first run on GitHub failed; the limit is now generous.

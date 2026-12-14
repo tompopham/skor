@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { menuModel } from '../view-menu.js';
+import { menuModel } from '../docs/view-menu.js';
 import { play } from './helpers.mjs';
 
 // The scoring screen's menu in two levels: Menu holds the 11 buttons used

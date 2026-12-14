@@ -1,4 +1,4 @@
-// The afternoon link's receive screen (Skor 1.16.0): what an "#s1." link opens, or one pasted on Home.
+// The afternoon link's receive screen: what an "#s1." link opens, or one pasted on Home.
 // "Afternoon schedule for Teapot Trophy 8 (made 13:52)", the rounds and rooms with their teams, and Use this schedule,
 // Just look and Cancel. Use puts the link's rounds into the tournament file kept on this device (tournament.js
 // keepAfternoon), asking first when the link is older than the one used here or names another tournament; the Round and

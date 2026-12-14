@@ -1,4 +1,4 @@
-// Packet mode's record (Skor 1.14.0), no screen code: the packet a match keeps, the tossup each cycle
+// Packet mode's record, no screen code: the packet a match keeps, the tossup each cycle
 // reads, and the two actions packet mode adds, marking a buzz's word after the result ('word') and typing a tossup number
 // ('tossupNumber'). engine.js lists the actions and checks a word as a buzz is entered; this file imports engine.js for
 // derive, used only inside functions, so the two importing each other is safe in either order.
@@ -13,14 +13,14 @@ import { RefusedError, cycleIndex } from './record.js';
 import { derive } from './engine.js';
 import { readPacket, readQuestion } from './packet.js';
 
-// The formats packet mode is offered for: the quizbowl ones from 1.14.0, and University Challenge from 1.25.0. The 1.14.0
-// reason for leaving UC out was that its picture and music starters and 5-point parts do not fit a quizbowl packet; nothing
+// The formats packet mode is offered for: the quizbowl ones and University Challenge. University Challenge's picture and
+// music starters and 5-point parts look as if they would not fit a quizbowl packet, but nothing
 // in packet mode reads a part's value (a match scores at the rules' value) or a starter's type, so University Challenge
 // packets, one bonus per starter with parts worth 5, fit as they are. The trivia formats still do not fit.
 export const PACKET_FORMATS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace', 'uc'];
 export const packetAllowed = rules => PACKET_FORMATS.includes(rules?.presetId) && !rules?.trivia;
 
-// A bonus the packet marks as worth nothing (1.25.0): every part's value is 0. The packets built for University Challenge
+// A bonus the packet marks as worth nothing: every part's value is 0. The packets built for University Challenge
 // from the broadcast put one after a starter nobody answered on air (the bonus was never read), with a single part "(none)"
 // worth 0, so that bonus n still pairs with starter n. A match scores a part at the rules' value whatever the packet lists,
 // so without this a Got on it would add 5. Not a placeholder: a bonus with any part worth more than 0, a bonus the packet
@@ -38,7 +38,7 @@ export function checkBonusRead(match, number) {
   throw new RefusedError('no-bonus-read', `no bonus was read for this starter, so nothing scores: press None got or Done`);
 }
 
-// A question's label for the pane's header (1.20.0). qbreader's MODAQ-shaped packets build it as
+// A question's label for the pane's header. qbreader's MODAQ-shaped packets build it as
 // `${category} - ${subcategory}` + alternate ? ` - ${alternate}` : '', where `+` comes before `?:`, so the label is always
 // " - " and the alternate subcategory: " - undefined" when there is none (qbreader database/qbreader/get-packet.js, lines
 // 15 and 32, read 30 Nov 2026). Only the real pieces are shown: " - Jazz" reads "Jazz", " - undefined" reads nothing. Done
@@ -46,12 +46,12 @@ export function checkBonusRead(match, number) {
 export const metaLabel = text => (typeof text === 'string' ? text : '')
   .split(' - ').map(piece => piece.trim()).filter(piece => piece !== '' && piece !== 'undefined' && piece !== 'null').join(' - ');
 
-// Whether a bonus's Got and Missed go under each part in the reading pane (1.20.0), in a window
+// Whether a bonus's Got and Missed go under each part in the reading pane, in a window
 // that matches PARTS_IN_PANE_MEDIA (index.html). Not with bounce-backs, whose four buttons a part stay in the right-hand column.
 export const partsInPane = rules => rules?.bonus?.bounce == null;
 
-// The windows whose pane shows the part rows (1.21.0): from 1200 x 640, where each part with its buttons fits the pane on its
-// own for 258 of the 260 MRNA V bonuses (1.20.0 asked for all three at once, hence 900 px tall, which left out a 1680 x 898
+// The windows whose pane shows the part rows: from 1200 x 640, where each part with its buttons fits the pane on its
+// own for 258 of the 260 MRNA V bonuses (all three parts at once would need 900 px, which leaves out a 1680 x 898
 // window at 100%). Narrower, the pane is too slim for the buttons; shorter, a part may not fit. index.html has the same rule.
 export const PARTS_IN_PANE_MEDIA = '(min-width: 1200px) and (min-height: 640px)';
 
@@ -63,7 +63,7 @@ export function nextPartToShow(parts, index) {
   return null;
 }
 
-// Where the pane scrolls to so that a part shows whole (1.21.0): the new scroll
+// Where the pane scrolls to so that a part shows whole: the new scroll
 // position, or null to stay put. Positions are in the pane's content, top = 0. Just far enough that the part's foot (its
 // buttons) sits `gap` px above the pane's foot; a part taller than the pane shows from its top. Never back up, never past
 // the end, so a part already in sight, or one above, leaves the pane where the reader put it.
@@ -91,7 +91,7 @@ export const packetForMatch = kept => ({
   tossups: kept.tossups, bonuses: kept.bonuses,
 });
 
-// The packet's number (1.16.0): qbreader's packet number; else a number named as one in the packet file's
+// The packet's number: qbreader's packet number; else a number named as one in the packet file's
 // name ("Packet 05", "Round_3", "R3"); else the first run of digits followed by _, a space, . or the end (buzzpoints.org's
 // rule). Null for none, or one outside 1 to 999 ("Fall 2025.docx" is not packet 2025). The named
 // number comes first, as that rule alone reads "ACF Winter 2025 - Packet 05" as packet 2025.
@@ -177,7 +177,7 @@ export function currentTossup(match, d = derive(match)) {
   return open >= 0 && numbers.cycles[open] ? numbers.cycles[open].read : numbers.next;
 }
 
-// Power or 10 from where the buzz came (1.22.0). A word up to the last one before the power mark (*) is in power, any later
+// Power or 10 from where the buzz came. A word up to the last one before the power mark (*) is in power, any later
 // word or the end slot is not; this is the line MODAQ draws (packet.js readQuestion's powerAfter, checked against its 1,725
 // Deep Bench buzzes). 'power' or 'ten' for a word in a question with a power mark, else null: no mark, no word, or a word
 // past the end.

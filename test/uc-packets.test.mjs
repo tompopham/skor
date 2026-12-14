@@ -1,4 +1,4 @@
-// University Challenge loads packets (Skor 1.25.0, 9 Dec 2026), and two traps found playing University Challenge packets are
+// University Challenge loads packets, and two traps found playing University Challenge packets are
 // fixed for every format:
 //  1. a bonus the packet marks as worth nothing (the "No bonus" placeholder, every part worth 0) cannot be scored;
 //  2. under paired numbering a typed tossup number (Change) takes its own bonus, not the count of questions played.
@@ -6,10 +6,10 @@
 // bonus per starter with three parts worth 5, and a placeholder with one part worth 0.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { rulesFromPreset } from '../presets.js';
-import { readPacket } from '../packet.js';
-import { packetAllowed, PACKET_FORMATS, placeholderBonus, tossupNumbers } from '../packet-match.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { readPacket } from '../docs/packet.js';
+import { packetAllowed, PACKET_FORMATS, placeholderBonus, tossupNumbers } from '../docs/packet-match.js';
 
 const real = n => ({ leadin: `Bonus set ${n}.`, parts: [`Part A of ${n}?`, `Part B of ${n}?`, `Part C of ${n}?`], answers: ['a', 'b', 'c'], values: [5, 5, 5], metadata: `bonuses after starter ${n}` });
 const none = n => ({ leadin: 'No bonus: nobody answered this starter.', parts: ['(none)'], answers: ['(none)'], values: [0], metadata: `placeholder after starter ${n}` });

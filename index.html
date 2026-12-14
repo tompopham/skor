@@ -230,8 +230,8 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .tcards { gap: 8px; }
 .card.tcard { padding: 8px; gap: 4px; margin-bottom: 0; }
 .tcard h2 { font-size: 14px; }
-/* Buzzer session (1.12.0): the Game or Session choice under the format, and a session card's name boxes. */
-/* Game / Buzzer session (1.12.0): two chips side by side, 48 px like every button. With a mouse the name boxes give back 8 px each
+/* Buzzer session: the Game or Session choice under the format, and a session card's name boxes. */
+/* Game / Buzzer session: two chips side by side, 48 px like every button. With a mouse the name boxes give back 8 px each
    (only where the choice is offered), so Setup still fits a 756 x 470 window and a 900 px laptop screen without a scroll bar. */
 .modes { margin: 0 0 4px; }
 .modes .mode { min-height: 48px; flex: 1 1 0; font-size: 14px; padding: 4px 8px; }
@@ -241,10 +241,10 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .trow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 88px; gap: 4px; align-items: stretch; }
 .trow .gut { align-self: center; text-align: center; font-size: 14px; color: var(--muted); }
 .trow .btn { min-width: 0; padding: 0 6px; }
-.trow > input:last-child { grid-column: 2 / -1; }   /* a seat or bench box runs to the card's edge (Captain went in 1.9.0) */
+.trow > input:last-child { grid-column: 2 / -1; }   /* a seat or bench box runs to the card's edge */
 /* Two seats whose names look alike: a 2 px border on both boxes, and one short line under seat 4. */
 .trow input.alike { border: 2px solid var(--fg); }
-/* Win % (1.10.0), drawn only with a ratings file loaded: "not rated" in the slot beside a name box on Setup;
+/* Win %, drawn only with a ratings file loaded: "not rated" in the slot beside a name box on Setup;
    beside each score a slot of fixed width, where the favourite's says "Win 62%", so nothing moves as it changes; a line
    under the scores on the room board; and on the scoresheet the chances as a black line on white, which prints. */
 .trow > .unrated { align-self: center; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; }
@@ -260,7 +260,7 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .winchart .wc-line { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
 .winchart .wc-text { fill: var(--fg); font: 12px Arial, Helvetica, sans-serif; }
 @media print { .winchart .wc-bg { fill: #fff; } .winchart .wc-line, .winchart .wc-mid { stroke: #000; } .winchart .wc-text { fill: #000; } .winsheet { break-inside: avoid; } }
-/* The tournament file (1.11.0): under a team's name, "not in the tournament file", or the offer of a
+/* The tournament file: under a team's name, "not in the tournament file", or the offer of a
    registered team's players; nothing at all while it has nothing to say. Save QBJ file shows its file name in bold. */
 .tline { margin: 0 0 0 24px; font-size: 13px; overflow-wrap: anywhere; }
 .tline:empty { display: none; }
@@ -282,7 +282,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .forgetrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
 .startbar.withforget { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }   /* no row gap: the message above Start keeps its 6 px */
 .startbar.withforget #start-msg { flex: 1 0 100%; }
-.packetround { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 6px; font-size: 14px; }   /* 1.16.0: Round 4, packet 5 */
+.packetround { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 6px; font-size: 14px; }   /* Round 4, packet 5 */
 .packetround[hidden] { display: none; }
 .packetround .msg { flex: 1 1 200px; }
 .startbar.withforget .packetround { flex: 1 0 100%; }
@@ -301,7 +301,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .dialog { z-index: 10; }
 .dialog .card { grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .stack { display: grid; gap: 6px; }
-/* Packet mode's scoring screen (1.14.0): from 1024 px, the reading pane on the left and the scoring layout
+/* Packet mode's scoring screen: from 1024 px, the reading pane on the left and the scoring layout
    on the right at its narrowest fitting width; the keys and recent questions only from 1700 px. The pane scrolls inside
    itself, never the page; the marker is black with white text, a buzz already in is underlined in grey. */
 #app[data-screen="score"][data-packet] { max-width: none; }
@@ -333,9 +333,9 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .pane .ppart { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
 .pane .pmarkline { font-weight: bold; font-size: 16px; min-height: 1.2em; }
 .pane .pbuzzline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
-/* A bonus's part buttons (1.20.0, 30 Nov 2026): Got and Missed sit under each part's answer line in the pane
+/* A bonus's part buttons: Got and Missed sit under each part's answer line in the pane
    and leave the right-hand column, which keeps the head line, All got, None got, Done, Set number and Enter total. From
-   1200 x 640 (1.21.0; was 900 px tall, which left out a 1680 x 898 window): there each part with its buttons fits
+   1200 x 640 (900 px tall would leave out a 1680 x 898 window): there each part with its buttons fits
    the pane on its own, and after a mark the pane slides the next part into sight (view-score.js). Smaller,
    the rows stay in the column. Both are drawn; only one shows. packet-match.js PARTS_IN_PANE_MEDIA is the same rule. */
 .pane .part.inpane { display: none; }
@@ -347,7 +347,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 }
 .pane .pword { margin-top: 6px; }
 
-/* New match, Packet (1.14.0): the packets ready on this device and the qbreader row. */
+/* New match, Packet: the packets ready on this device and the qbreader row. */
 #packet-inner .packetlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 #packet-inner .packetrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; }
 #packet-inner .packetrow .pname { font-weight: 600; overflow-wrap: anywhere; }
@@ -355,7 +355,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 #packet-inner .qbrefresh { display: flex; }
 #packet-inner .group > h3 { font-size: 15px; margin: 0; }
 .stack .btn { width: 100%; text-align: left; min-height: 48px; }
-/* Print or save's seven actions (1.11.0) in a short window with a mouse, such as a 756 x 470 Chrome window: 40 px buttons, so
+/* Print or save's seven actions in a short window with a mouse, such as a 756 x 470 Chrome window: 40 px buttons, so
    all seven and Close show without scrolling. Touch screens keep 48 px. */
 @media (max-height: 520px) and (pointer: fine) { #files-choices .btn { min-height: 40px; } }
 .dtext { margin: 0; overflow-wrap: anywhere; }
@@ -460,7 +460,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
   .main[data-stage="bonus"] .pgrid { grid-row: 6; margin-top: 8px; }
   .main[data-stage="bonus"] .pgrid .seat { grid-row: auto; margin-top: 0; }
   .main[data-stage="bonus"] > .banners { grid-column: 1 / -1; grid-row: 10; }
-  /* Three or four teams (1.24.0): the same move for the 2 x 2 block. Names and scores of teams 1 and 2, then of 3 and 4, the
+  /* Three or four teams: the same move for the 2 x 2 block. Names and scores of teams 1 and 2, then of 3 and 4, the
      bonus panel, then the places of 1 and 2 and of 3 and 4. Team 3 is the third block, so the first two rules beat
      :last-child above when there are three. */
   .main[data-stage="bonus"][data-teams] .team:nth-child(odd) > * { grid-column: 1; }
@@ -471,7 +471,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
   .main[data-stage="bonus"][data-teams] .team:nth-child(-n+2) .pgrid { grid-row: 8; }
   .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .pgrid { grid-row: 9; }
 }
-/* Teams 3 and 4's Lose turn (1.24.0): under the left and right ones, so each sits on its team's side. */
+/* Teams 3 and 4's Lose turn: under the left and right ones, so each sits on its team's side. */
 #others2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
 #others2 > #lose-fourth { grid-column: 2; }
 .teams > .team:nth-child(n+3) { margin-top: 4px; }
@@ -643,7 +643,7 @@ div.clockslot { border: 0; font-size: 18px; }
    split across pages, the column headings repeated on each page, and the stats on a page of their own.
    Plain black on white, like the saved scoresheet file (files.js SHEET_CSS), which these rules match. */
 @page { size: A4 landscape; margin: 10mm; }
-/* A wide session's list for paper (1.12.0): not on screen; in print it replaces the grid. */
+/* A wide session's list for paper: not on screen; in print it replaces the grid. */
 .printonly { display: none; }
 @media print {
   .printonly { display: block !important; }

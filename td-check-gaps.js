@@ -147,7 +147,7 @@ function filedTwiceItem(files, teams, round, fields, { rounds, folderNames }, co
   const right = files.filter(path => roundFromFolder(path) === round);
   const keep = right.length === 1 && files.some(path => roundFromFolder(path) !== null && roundFromFolder(path) !== round) ? right[0] : null;
   if (keep) for (const path of files) if (path !== keep) covered.add(path);
-  // Every copy in a wrong folder, each with its own "move it" item: one item says keep one and move it (1.19.0).
+  // Every copy in a wrong folder, each with its own "move it" item: one item says keep one and move it.
   const allMoves = !keep && files.every(path => rounds.some(entry => entry.path === path && entry.kind === 'folder' && entry.real === round));
   if (allMoves) for (const path of files) covered.add(path);
   const others = files.length === 2 ? 'other' : 'others';
@@ -161,7 +161,7 @@ function filedTwiceItem(files, teams, round, fields, { rounds, folderNames }, co
 
 // ---- Rounds the schedule names, team by team -----------------------------------------------------------------------------------
 
-// The schedule's pairings for this round, against the games filed in it (1.19.0): a scheduled game with no file is a
+// The schedule's pairings for this round, against the games filed in it: a scheduled game with no file is a
 // missing game; a team the schedule gives no game is not a gap (a bye); a game filed that the schedule does not have
 // gets its own item. A game filed in one round that the schedule has in another says so in its one item. In row order.
 function scheduledGaps(round, world) {
@@ -216,7 +216,7 @@ function unscheduledFiled(round, pairs, filed, { exact, rows, causes }) {
 // are judged within their pool (the teams joined by games in this phase), never across pools: exactly two that have not
 // met are probably one missing game, so they make one item; in a pool with an odd number of teams one team sits out each
 // round, so a lone gap there is probably a bye, and of three, the two that have not met are the missing game and the
-// third the bye. That needs a tournament file with every team of the pool in it (1.17.0, 23 Nov 2026); without one each
+// third the bye. That needs a tournament file with every team of the pool in it; without one each
 // gap is a "no game" item. The page does not know the schedule, so it says "probably". In row order.
 function poolGaps(round, { phases, phaseOf, causes, tournament }, gapRows) {
   const k = phaseOf(round);

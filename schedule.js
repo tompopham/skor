@@ -1,4 +1,4 @@
-// The schedule (Skor 1.16.0). No screen code here, so the tests run it. It reads the table a TD
+// The schedule. No screen code here, so the tests run it. It reads the table a TD
 // pastes from a spreadsheet on the TD check page (one row per game: Round, Room, Team, Team, and an optional Bracket),
 // says what it read and every fault line by line, and writes and reads the schedule where QBJ keeps one: the Tournament's
 // `phases`, each with `pools` and `rounds`, each round with `matches` naming a room (`location`) and two `match_teams`, and

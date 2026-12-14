@@ -1,4 +1,4 @@
-// New match, Packet (Skor 1.14.0): choose the packet a match reads, from the packets ready on this device,
+// New match, Packet: choose the packet a match reads, from the packets ready on this device,
 // or load one from qbreader, a packet file or a .docx through YAPP. Shown only in a window at least 1024 px wide and for
 // the quizbowl formats (packet-match.js). Loading keeps the packet on the device (storage.js) and chooses it; Start copies
 // the chosen packet into the match (view-setup.js). The only network calls Skor makes are here (qbreader.js).
@@ -82,7 +82,7 @@ export function packetContent(draft, api, redraw) {
   if (draft.qbCount) { fillNumbers(draft.qbCount); numberBox.value = draft.qbNumber ?? ''; }
   const showSets = names => sets.replaceChildren(...names.map(name => h('option', { value: name })));
   // On the box's first focus in this drawing of the pane: fetch if nothing is kept, or in the background if the kept list is
-  // more than 7 days old (Skor 1.18.0). A failed fetch keeps the old options and says nothing: the person may be offline.
+  // more than 7 days old. A failed fetch keeps the old options and says nothing: the person may be offline.
   setBox.addEventListener('focus', async () => {
     const stale = setListIsStale(loadSetNames());
     if (sets.children.length > 0 && !stale) return;

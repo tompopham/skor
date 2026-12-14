@@ -1,4 +1,4 @@
-// The TD check page's logic (Skor 1.8.0). No screen code here, so the tests can run it on real tournament files.
+// The TD check page's logic. No screen code here, so the tests can run it on real tournament files.
 // It does the three jobs YellowFruit 4.0.18 misses: a game whose folder, file name and inside disagree on its round;
 // a team with no game, or two, in a round; and a team or player name that is not in the tournament file, with the
 // registered one it probably means. It reads game files and changes none. Every report line is built here, as
@@ -52,7 +52,7 @@ export function checkGames(entries, tournament) {
   const roundsSeen = new Set(placed.map(p => p.round));
   const seen = [...roundsSeen].sort((x, y) => x - y);
 
-  // Phases (1.19.0): the schedule's rounds with every game between two named teams are exact; the others are judged in the
+  // Phases: the schedule's rounds with every game between two named teams are exact; the others are judged in the
   // phase their round falls in, from where the games join pools.
   const { starts, phaseOf, phases } = buildPhases(placed, rows);
   const exact = exactRounds(scheduled, teams.rowOf);

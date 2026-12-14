@@ -1,4 +1,4 @@
-// The TD check page's Add a schedule (Skor 1.16.0), in step 1 beside the tournament file it is saved into.
+// The TD check page's Add a schedule, in step 1 beside the tournament file it is saved into.
 // The TD pastes the schedule from a spreadsheet; the page says what it read and every fault, line by line, and Save
 // tournament file with schedule hands over the loaded file with the schedule in it, the file scorers then load in Setup.
 // Every rule and line is in schedule.js; this file only draws them. Names go in as text only.

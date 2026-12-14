@@ -1,4 +1,4 @@
-// The tournament file on Setup (Skor 1.11.0): its line under the format summary, its Load and Remove
+// The tournament file on Setup: its line under the format summary, its Load and Remove
 // buttons in Match details, and each team card's picker, which offers the registered teams by name and fills the seats
 // and bench from the one picked. The file is read and kept in tournament.js; view-setup.js calls these.
 
@@ -83,7 +83,7 @@ function pickFile(say, redraw) {
 // have, or offers the registered team's players when the boxes hold names typed by hand. `fill(seats, bench)` puts a
 // roster into the card; `boxes()` gives what the card's boxes hold now ({ seats, bench }). The draft remembers which
 // registered team filled the card (`fromTournament`), so typing on past a shorter name refills and never asks.
-// `size` is the card's name boxes: 4, or 10 in a buzzer session (1.12.0), where every player past the 10th is left out.
+// `size` is the card's name boxes: 4, or 10 in a buzzer session, where every player past the 10th is left out.
 export function teamPicker(now, draftTeam, fill, boxes, size = 4) {
   const line = h('p', { class: 'hint tline' });
   if (!now.tournament) return { line: null, onName() {}, listId: null };
@@ -137,7 +137,7 @@ export function teamPicker(now, draftTeam, fill, boxes, size = 4) {
   return { line, onName, listId: TEAM_LIST_ID };
 }
 
-// ---- The schedule's Round and Room pickers (1.16.0) ------------------------------------------------------------------------
+// ---- The schedule's Round and Room pickers ------------------------------------------------------------------------
 
 // Above the team cards when the tournament file has a schedule: Round lists its rounds, Room the chosen round's rooms with
 // their teams. Picking a room fills Round and Room in Match details and both team names, which the cards then treat as if

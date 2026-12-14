@@ -87,7 +87,7 @@ export async function protestFlow({ api, match, cycleId }) {
   const who = h('select', { 'aria-label': 'Who protested' }, h('option', { value: '' }, 'No player named'),
     whoCanProtest(match, index, team).map(([id, name]) => h('option', { value: id }, name)));
   const points = h('input', { type: 'number', inputmode: 'numeric', step: '1', min: '0', autocomplete: 'off', 'aria-label': 'Points at stake' });
-  // The answer given and the answer line (1.13.0), both optional. No autocorrect or spellcheck: the box must keep the answer as it
+  // The answer given and the answer line, both optional. No autocorrect or spellcheck: the box must keep the answer as it
   // was said, not as the phone would spell it. Return moves to the next box (data-enter, app.js's ask), where in Points it records.
   const answerBox = (id, label) => h('input', {
     type: 'text', id, maxlength: 200, autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', 'data-enter': 'next', 'aria-label': label,
@@ -121,7 +121,7 @@ export async function protestFlow({ api, match, cycleId }) {
 // What stands on a tossup if it were thrown out for one team only: for each team with a wrong buzz (neg or wrong answer) or a lost
 // turn on it and no correct buzz, the words for what it did, left team first. A question read after the gong has none: a kept buzz
 // there was the one buzz allowed, so the replacement could not be buzzed.
-// With three or four teams (1.24.0) a replacement is always for every team: "for one team only" names the other team, and
+// With three or four teams a replacement is always for every team: "for one team only" names the other team, and
 // there is no single other team.
 function standing(match, cycle) {
   if (cycle.allowAfterTime === true || match.teams.length > 2) return [];

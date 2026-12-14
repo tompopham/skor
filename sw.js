@@ -1,10 +1,10 @@
-// The offline copy (spec 3.1). The first visit keeps every site file in a cache named for the version;
+// The offline copy. The first visit keeps every site file in a cache named for the version;
 // after that the scorer opens and works with no signal. Each publish changes VERSION (it must match
 // version.js; test/version.test.mjs checks), so the browser sees a new worker, which installs beside the
 // old one and WAITS. It takes over only when the page posts 'skipWaiting' (the Reload button on "Update
 // ready: reload when the match is over"), so a match is never reloaded out from under the scorer.
 
-const VERSION = '1.26.2';
+const VERSION = '1.26.3';
 const CACHE = `scorer-${VERSION}`;
 
 // Every file the page loads. test/version.test.mjs fails if a file in site/ is missing from this list, or
@@ -87,7 +87,6 @@ const FILES = [
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
-  './README.md',
   './sitemap.xml',
   './robots.txt',
 ];
@@ -119,7 +118,7 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  // Packet mode's calls to qbreader (1.14.0) go straight to the network: only this site's own files are kept.
+  // Packet mode's calls to qbreader go straight to the network: only this site's own files are kept.
   if (new URL(request.url).origin !== self.location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

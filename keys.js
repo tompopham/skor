@@ -36,7 +36,7 @@ function seatOfKey(key, match) {
 // character £ on a UK keyboard. A key past the last shown place, or the Menu's other keys, give null. A game never calls this.
 const SESSION_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus'];
 export const sessionKeyLabels = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-'];
-// Three or four teams (1.24.0): Option with the same keys picks team 3's places (the block bottom left), Option+Shift
+// Three or four teams: Option with the same keys picks team 3's places (the block bottom left), Option+Shift
 // team 4's. Option is read by position too: Option+3 types # on a UK Mac. With two teams Option changes nothing, as before.
 const manyTeams = match => (match.teams?.length ?? 2) > 2;
 function teamOfKey(ev, match) {

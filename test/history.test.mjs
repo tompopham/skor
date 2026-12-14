@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHistory, sameVersion } from '../history.js';
+import { createHistory, sameVersion } from '../docs/history.js';
 
 // test/history.test.mjs
 // Versions are plain objects here; the stack never looks inside them.

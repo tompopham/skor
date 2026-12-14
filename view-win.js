@@ -1,7 +1,7 @@
-// Win percentage on the screens (version 1.10.0): Menu, More, Win % (load or remove the ratings
+// Win percentage on the screens: Menu, More, Win % (load or remove the ratings
 // file, and the two ticks); the slot beside each score on the scoring screen, where the favourite's says "Win 62%"; the
 // line under the scores on the room board; the line of chances on the scoresheet; and the "not rated" marks on Setup.
-// The sums are winprob.js's. With no file loaded, or the tick off, every screen is drawn exactly as before 1.10.0.
+// The sums are winprob.js's. With no file loaded, or the tick off, every screen is drawn exactly as it is without Win %.
 // Only team chances are ever shown, never a player's rating.
 
 import { h } from './dom.js';
@@ -145,7 +145,7 @@ export function ratingMarks() {
   const refresh = () => {
     const shared = new Map();
     for (const { input, slot } of boxes) {
-      if (!input.isConnected) continue;   // a bench row the tournament picker replaced (1.11.0)
+      if (!input.isConnected) continue;   // a bench row the tournament picker replaced
       const found = lookUp(ratings, input.value);
       slot.textContent = found.status === 'unrated' || found.status === 'shared' ? 'not rated' : '';
       if (found.status === 'shared') shared.set(input.value.trim(), found.count);

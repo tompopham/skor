@@ -1,6 +1,6 @@
-// Loading packets from outside (Skor 1.14.0), no screen code: qbreader's set list, packet count and packets
-// (`/api/packet?setName=&packetNumber=&modaq=true`, the shape MODAQ reads, with the categories from the plain `/api/packet`
-// since 1.22.0), and a .docx packet read by YAPP, MODAQ's packet
+// Loading packets from outside, no screen code: qbreader's set list, packet count and packets
+// (`/api/packet?setName=&packetNumber=&modaq=true`, the shape MODAQ reads, with the categories from the plain `/api/packet`),
+// and a .docx packet read by YAPP, MODAQ's packet
 // parser web service (the file itself POSTed, as MODAQ's PacketLoader does; its answer is a packet in MODAQ's shape). These
 // are the only network calls Skor makes, all from New match, Packet, and scoring never needs them. Both services answer a
 // page on another site (Access-Control-Allow-Origin: *, checked 20 Nov 2026). The fetch is passed in, so the tests run
@@ -40,7 +40,7 @@ async function jsonOf(response) {
 }
 const query = params => new URLSearchParams(params).toString();
 
-// How old a kept set list may get before it is fetched again in the background (Skor 1.18.0).
+// How old a kept set list may get before it is fetched again in the background.
 export const SET_LIST_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 // True when the kept list ({ sets, fetchedAt }, or null) should be fetched again: none kept, no usable fetch time, more than
@@ -84,7 +84,7 @@ export async function packetCount(setName, { fetchFn = defaultFetch, timeoutMs }
   return { ok: false, message: `qbreader answered with an error (${response.status}). Try again later, or load a packet file.` };
 }
 
-// Categories (1.22.0): qbreader's MODAQ-shaped answer loses them (packet.js brokenQbreaderLabel), and its plain answer
+// Categories: qbreader's MODAQ-shaped answer loses them (packet.js brokenQbreaderLabel), and its plain answer
 // (no modaq) has each question's category, subcategory and alternate subcategory, in the same order. Only the labels are
 // taken from the plain answer: its text differs from the MODAQ text (that one has its first <i> made <em>), and the MODAQ
 // text is what the words are counted on. A question is matched only when its text and answers agree once tags are out;

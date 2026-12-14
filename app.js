@@ -35,7 +35,7 @@ import { isObject } from './util.js';
 // about it unless it is also the match in progress. state.peek: the match is a sent one that Just look opened;
 // it is not saved here, so nothing may change it until it is. START is the page's first screen: the room board when
 // the address ends in #board (the scorer's Room board menu item opens a window like that), otherwise Home. SENT is a sent
-// match's link the page was opened with, or an afternoon schedule's (1.16.0); its # part leaves the
+// match's link the page was opened with, or an afternoon schedule's; its # part leaves the
 // address as the page opens (below), so neither back, forward nor a reload offers it twice, and it is held here until the
 // person chooses.
 const START = location.hash === '#board' ? 'board' : 'home';
@@ -316,7 +316,7 @@ function dispatchAll(actions, uiPatch = {}) {
   if (state.foreign) return { ok: false, error: new Error('This match changed in another tab. Reload it before scoring.') };
   if (state.peek) { askToSave(state.match, api); return { ok: false, error: new Error(PEEKING) }; }
   let next = state.match;
-  // Packet mode (1.14.0): a buzz takes the reading pane's marker word, when the marker was moved for it (view-pane.js).
+  // Packet mode: a buzz takes the reading pane's marker word, when the marker was moved for it (view-pane.js).
   const buzzWord = actions.some(a => a?.type === 'buzz' && a.word === undefined) ? wordForBuzz(state, derive(state.match)) : undefined;
   const marked = actions.map(a => (a?.type === 'buzz' && a.word === undefined && buzzWord !== undefined ? { ...a, word: buzzWord } : a));
   try {
@@ -341,7 +341,7 @@ function dispatch(action, uiPatch) {
 
 // Undo and redo hand back an earlier record, which is saved as a new change: its rev is one past the
 // last one saved here, so a rev never repeats with different content. The display settings
-// are not part of the history, so they stay as they are now; nor are Match details (1.16.0), which change after Start only
+// are not part of the history, so they stay as they are now; nor are Match details, which change after Start only
 // by setDetails.
 function stepHistory(step) {
   if (!state.match || state.foreign || state.peek) return false;
@@ -358,7 +358,7 @@ function redo() {
   return stepHistory(() => state.history.redo());
 }
 
-// Match details changed after Start (1.16.0: Change Round in the Save QBJ dialog). Saved as a change, as
+// Match details changed after Start (Change Round in the Save QBJ dialog). Saved as a change, as
 // the display settings are, but not a version to undo, and undo keeps them. False for a match only being looked at.
 function setDetails(patch) {
   if (!state.match || state.foreign || state.peek || state.viewOnly) return false;
@@ -386,7 +386,7 @@ function editCycle(cycleId, returnTo = null) {
 // saved copy becomes the match in progress and scoring carries on. Both come back { ok: true }, or
 // { ok: false, error } with a sentence for the person when the record cannot be read.
 // View of the very version already in memory (the match in progress, looked at from Past matches) keeps it, with its undo
-// history, as Resume does: opening it afresh would empty Undo (found in the 1.5.0 check, fixed in 1.6.0).
+// history, as Resume does: opening it afresh would empty Undo.
 const UNREADABLE = 'That match cannot be read. It may be damaged; Delete or Remove takes it off the list.';
 function viewMatch(id) {
   const match = loadMatch(id);
@@ -724,7 +724,7 @@ function ask({ title, body = [], buttons = [], head = false, back = null, menu =
         event.stopPropagation();
         finish('cancel');
       } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.dataset.enter === 'next') {
-        // A box marked data-enter="next" (the protest form's answer boxes, 1.13.0) moves on to the next box, so Return after the
+        // A box marked data-enter="next" (the protest form's answer boxes) moves on to the next box, so Return after the
         // answer given does not record the protest before the answer line and explanation are typed. A key that ends a composition
         // (an accent, a Japanese or Chinese candidate) is left alone, as on Setup.
         if (event.isComposing || event.keyCode === 229) return;
@@ -906,7 +906,7 @@ async function pasteBackup() {
     });
     if (choice !== 'load') return;
     text = box.value;
-    // An afternoon schedule's link (1.16.0, 7.5), as a match's: a damaged one keeps the dialog open with its error.
+    // An afternoon schedule's link, as a match's: a damaged one keeps the dialog open with its error.
     if (isScheduleLink(text) && !text.trim().startsWith('{')) {
       const read = await readScheduleLink(text);
       if (read.ok) return showSchedule(read.afternoon, read.link, api);

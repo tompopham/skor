@@ -113,5 +113,5 @@ export function yellowFruitPlayer(player, roster) {
 }
 
 // What YellowFruit 4.0.18 treats as one name before it scores anything: it lowercases and compares nothing else, so an
-// apostrophe, an accent or a doubled space makes a different name (FileParsing.ts:41, 850-855, 924-930, 1182-1205). 1.19.0.
+// apostrophe, an accent or a doubled space makes a different name (FileParsing.ts:41, 850-855, 924-930, 1182-1205).
 export const lower = name => String(name ?? '').toLowerCase();

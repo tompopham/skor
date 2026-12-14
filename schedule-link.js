@@ -1,4 +1,4 @@
-// The afternoon link (Skor 1.16.0): the afternoon's rounds, once the TD check page has filled the
+// The afternoon link: the afternoon's rounds, once the TD check page has filled the
 // brackets, carried in a link the TD posts in Discord, with no server. The link is Skor's address, then "#s1.", then the
 // schedule as JSON (UTF-8), squeezed with raw deflate and written in base64url, the machinery of the match link (link.js,
 // "#m1."). "s1" is the format's version. What it carries is Skor's compact form, not QBJ: { v: 1, t: the tournament's name,

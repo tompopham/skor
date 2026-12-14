@@ -1,12 +1,12 @@
-// Skor 1.24.0: three or four teams in a buzzer session. Two-team records are
+// Three or four teams in a buzzer session. Two-team records are
 // covered by every older test, which runs unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rulesFromPreset } from '../presets.js';
-import { newMatch, applyAction, derive } from '../engine.js';
-import { sessionRules } from '../session.js';
-import { lineupAt } from '../lineup.js';
-import { fileName } from '../files.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { sessionRules } from '../docs/session.js';
+import { lineupAt } from '../docs/lineup.js';
+import { fileName } from '../docs/files.js';
 
 const NAMES = ['Pippa', 'Nell', 'Mei', 'Raj'];
 // eslint-disable-next-line no-unused-vars

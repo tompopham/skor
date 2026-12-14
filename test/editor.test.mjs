@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { previewOf, stripText, unsaved } from '../view-editor.js';
+import { previewOf, stripText, unsaved } from '../docs/view-editor.js';
 import { play } from './helpers.mjs';
 
 // The question editor's fixed header: under Cancel and Save, one reserved line says what Save

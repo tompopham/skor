@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XEci1YaufCxevz0/5hH6szxcDM2n+2ldBuA4bLFUo3k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.qbreader.org https://www.quizbowlreader.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<title>Skor: quizbowl and buzzer quiz match scorer</title>
+<meta name="description" content="Free live match scorer for quizbowl, University Challenge and other buzzer quizzes. Works on a phone, with no sign-in and no signal needed.">
+<link rel="canonical" href="https://skorquiz.com/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Skor", "url": "https://skorquiz.com/"}</script>
+<meta name="google-site-verification" content="x5QNnuzLH7Ql4j-NU6m0jB7ZbjH7tnpq94qbeghh-Uc">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skor">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="clock.js">
+<link rel="modulepreload" href="dom.js">
+<link rel="modulepreload" href="engine-actions.js">
+<link rel="modulepreload" href="engine-core.js">
+<link rel="modulepreload" href="engine-derive.js">
+<link rel="modulepreload" href="engine-edit.js">
+<link rel="modulepreload" href="engine-flow.js">
+<link rel="modulepreload" href="engine-refuse.js">
+<link rel="modulepreload" href="engine-score.js">
+<link rel="modulepreload" href="engine.js">
+<link rel="modulepreload" href="files.js">
+<link rel="modulepreload" href="history.js">
+<link rel="modulepreload" href="keys.js">
+<link rel="modulepreload" href="lineup.js">
+<link rel="modulepreload" href="link.js">
+<link rel="modulepreload" href="packet-files.js">
+<link rel="modulepreload" href="packet-match.js">
+<link rel="modulepreload" href="packet.js">
+<link rel="modulepreload" href="presets.js">
+<link rel="modulepreload" href="protest-words.js">
+<link rel="modulepreload" href="protests.js">
+<link rel="modulepreload" href="qbj.js">
+<link rel="modulepreload" href="qbreader.js">
+<link rel="modulepreload" href="record.js">
+<link rel="modulepreload" href="schedule-link.js">
+<link rel="modulepreload" href="schedule.js">
+<link rel="modulepreload" href="session.js">
+<link rel="modulepreload" href="sound.js">
+<link rel="modulepreload" href="storage.js">
+<link rel="modulepreload" href="td-check-gaps.js">
+<link rel="modulepreload" href="td-check-grid.js">
+<link rel="modulepreload" href="td-check-items.js">
+<link rel="modulepreload" href="td-check-names.js">
+<link rel="modulepreload" href="td-check-phases.js">
+<link rel="modulepreload" href="td-check-read.js">
+<link rel="modulepreload" href="td-check-report.js">
+<link rel="modulepreload" href="td-check-rounds.js">
+<link rel="modulepreload" href="td-check-teams.js">
+<link rel="modulepreload" href="td-check.js">
+<link rel="modulepreload" href="tournament.js">
+<link rel="modulepreload" href="util.js">
+<link rel="modulepreload" href="version.js">
+<link rel="modulepreload" href="view-banners.js">
+<link rel="modulepreload" href="view-board.js">
+<link rel="modulepreload" href="view-common.js">
+<link rel="modulepreload" href="view-editor.js">
+<link rel="modulepreload" href="view-menu.js">
+<link rel="modulepreload" href="view-packet.js">
+<link rel="modulepreload" href="view-pane.js">
+<link rel="modulepreload" href="view-players.js">
+<link rel="modulepreload" href="view-protest.js">
+<link rel="modulepreload" href="view-qbj.js">
+<link rel="modulepreload" href="view-rules.js">
+<link rel="modulepreload" href="view-schedule.js">
+<link rel="modulepreload" href="view-score.js">
+<link rel="modulepreload" href="view-send.js">
+<link rel="modulepreload" href="view-session-grid.js">
+<link rel="modulepreload" href="view-setup-session.js">
+<link rel="modulepreload" href="view-setup.js">
+<link rel="modulepreload" href="view-sheet.js">
+<link rel="modulepreload" href="view-side.js">
+<link rel="modulepreload" href="view-swap.js">
+<link rel="modulepreload" href="view-tournament.js">
+<link rel="modulepreload" href="view-win.js">
+<link rel="modulepreload" href="winprob.js">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Plain look on purpose: black on white, grey square buttons, Arial, bordered tables, no
+   colour, no rounded corners or shadows, one light theme with an explicit white background.
+   A selected state is shown inverted (black). */
+:root { --bg: #ffffff; --fg: #000000; --muted: #555555; --line: #999999; --btn: #eeeeee; --off: #f6f6f6; --offfg: #767676; --bad: #b00000; color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+html, body { min-height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.35 Arial, Helvetica, sans-serif; }
+.shell { max-width: 900px; margin: 0 auto; padding-inline: 16px; }
+#status { padding-block: 0; }
+#app { padding-block: 8px 24px; }
+h1, h2 { overflow-wrap: anywhere; }
+h2 { font-size: 16px; margin: 0; }
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-touch-callout: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--btn); border-radius: 0; min-height: 48px; padding: 0 12px; cursor: pointer; }
+.btn:disabled { color: var(--offfg); background: var(--off); border-color: #cccccc; cursor: default; }
+.btn.primary { font-weight: bold; }
+.btn.small { min-height: 48px; padding: 0 10px; }
+.btn.on, .btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 8px; }
+.top h1 { font-size: 18px; margin: 0; }
+.top .tagline { color: var(--muted); font-size: 13px; margin: 0; }
+.top .info { color: var(--muted); font-size: 13px; }
+.top .acts { display: flex; gap: 4px; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.team { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.tname { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--line); }
+.score { font: bold 40px/1.1 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }
+.seat { appearance: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; text-align: left; min-height: 52px; padding: 0 10px; border: 1px solid var(--line); background: var(--btn); border-radius: 0; cursor: pointer; min-width: 0; }
+.seat .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .pt { font-variant-numeric: tabular-nums; }
+.seat .key { color: var(--muted); font-size: 12px; margin-right: 6px; }
+/* The key hint is drawn from data-key, so its number is not part of the seat's text (a checker, and a voice-control name, read "A1 0", not "1A1 0"). */
+.seat .key::before { content: attr(data-key); }
+.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+/* A buzzer session's place: name on top, points under in smaller text, 6 px each side so a long name
+   keeps more letters, and 48 px high on a touch screen (44 px with a mouse, so 11 places fit a laptop window). */
+.seat.pl { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; padding: 2px 6px; min-height: 44px; }
+.seat.pl .nm { display: block; }
+.seat.pl .pt { font-size: 12px; min-height: 15px; line-height: 15px; }
+.seat.pl .key { margin-right: 4px; }
+@media (hover: none), (pointer: coarse) { .seat.pl { min-height: 48px; } }
+.seat.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.seat.on .key { color: #cccccc; }
+.seat:disabled { color: var(--offfg); background: var(--off); border-color: #cccccc; cursor: default; }
+.bar { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+.row { display: flex; gap: 4px; flex-wrap: wrap; }
+.row > .btn { flex: 1 1 0; min-width: 64px; }
+.hint { color: var(--muted); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
+.msg { color: var(--bad); font-size: 14px; min-height: 18px; margin: 0; overflow-wrap: anywhere; }
+.chips { display: flex; gap: 4px; }
+.chip { appearance: none; border: 1px solid var(--line); background: var(--btn); border-radius: 0; padding: 6px 12px; min-height: 48px; cursor: pointer; }
+.chip.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.part { display: grid; grid-template-columns: 80px 1fr 1fr; gap: 4px; align-items: center; }
+.part .lab { font-size: 14px; }
+.got.on, .miss.on { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.part.other .lab { color: var(--muted); }
+.card { border: 1px solid var(--line); padding: 10px; display: grid; gap: 8px; align-content: start; margin-bottom: 8px; min-width: 0; background: var(--bg); }
+label { font-size: 14px; display: grid; gap: 2px; min-width: 0; }
+input, select, textarea { font: 16px/1.3 Arial, Helvetica, sans-serif; padding: 8px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--fg); min-width: 0; width: 100%; min-height: 40px; }
+input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--fg); }
+/* A box or dropdown that does nothing looks it: the greyed button's colours, #767676 on #f6f6f6
+   (4.2:1, readable but plainly off). Safari would otherwise fade it to 40%, so the opacity and text fill are set too. */
+input:disabled, select:disabled, textarea:disabled { color: var(--offfg); background: var(--off); border-color: #cccccc; opacity: 1; -webkit-text-fill-color: var(--offfg); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } .score { font-size: 34px; } }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 6px; border: 1px solid var(--line); white-space: nowrap; }
+th { background: var(--btn); }
+td.n, th.n { text-align: right; }
+.keys { font-size: 12px; color: var(--muted); }
+@media (max-width: 899px) { .keys { display: none; } }
+.dialog { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; padding: 16px; }
+.dialog .card { max-width: 420px; width: 100%; }
+/* Scrolling inside a dialog stops at its ends: the page behind never scrolls, and is never left moved. */
+.dialog, .dialog .card { overscroll-behavior: contain; }
+
+/* Save status, above every screen. */
+.notice { border: 1px solid var(--bad); color: var(--bad); padding: 8px; margin-top: 8px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.notice .btn { color: var(--fg); }
+
+/* Home */
+.menu { display: grid; gap: 8px; max-width: 640px; }
+.menu .btn { width: 100%; min-height: 56px; text-align: left; }
+.menu .card { margin: 0; }
+/* Home: Resume is one button of two lines, the result wrapping under it; an ended match is a
+   line with its Scoresheet button; the other four buttons are a 2 x 2. */
+.menu .btn.resume { min-height: 64px; justify-items: start; text-align: left; padding: 6px 12px; font-weight: bold; }
+.menu .btn.resume .sub { font-size: 14px; font-weight: normal; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; }
+.lastmatch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.lastmatch .hint { overflow-wrap: anywhere; }
+.lastmatch .btn { width: auto; }
+.homegrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+/* The link to the TD check page: plain, black, as tall as a button to tap. */
+.tdlink { color: var(--fg); justify-self: start; display: inline-flex; align-items: center; min-height: 48px; }
+.card .msg:empty { display: none; }
+.notes { display: grid; gap: 8px; margin-top: 12px; max-width: 480px; }
+/* Home's "Made by" line (30/11/2026): the link keeps the grey of the words around it, underlined, no colour. */
+.credit a { color: inherit; }
+/* The words on Home that search engines read without running app.js (18/10/2026). The heading, the tagline and
+   the about line are written into #app below, and app.js draws Home with the same words in the same places, so
+   nothing moves when it takes over. A page opened at #board (the room board) keeps them hidden until the board
+   is drawn: the script at the end of this head marks such a page, and app.js sets data-screen on #app when it draws. */
+.about { margin: 0 0 8px; max-width: 480px; }
+html[data-start="board"] #app:not([data-screen]) { visibility: hidden; }
+
+/* Setup */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-weight: bold; }
+.tag { border: 1px solid currentColor; padding: 0 4px; margin-left: 8px; font-size: 12px; font-weight: normal; white-space: nowrap; }
+details.fold { border: 1px solid var(--line); margin-bottom: 8px; min-width: 0; }
+details.fold > summary { padding: 13px 12px; min-height: 48px; cursor: pointer; font-weight: bold; background: var(--btn); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+details.fold .inner { padding: 10px; display: grid; gap: 12px; }
+.group { display: grid; gap: 8px; }
+.group + .group { border-top: 1px solid var(--line); padding-top: 12px; }
+.group > h2, .group > h3 { font-size: 16px; margin: 0; }
+.chk.wide { grid-column: 1 / -1; }
+.group > .grid2 { align-items: end; }
+.f { display: grid; gap: 2px; min-width: 0; align-content: end; }
+.f > span { font-size: 14px; overflow-wrap: anywhere; }
+.chk { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 16px; }
+.optnum { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: center; min-width: 0; }
+.optnum.wide { grid-template-columns: 1fr; }
+.four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+@media (max-width: 560px) { .four { grid-template-columns: 1fr 1fr; } }
+/* New match on one window. The format dropdown, Rules and Details sit in the top bar from
+   640 px, and on a row of their own under the title below that; the summary line under it has a fixed slot (one line
+   from 640 px, two below), so nothing moves when the format changes. A team card has no labels: the seat number sits in
+   a 20 px gutter and the name box is bold; 4 px gaps. Its heading shows only in a window taller than 520 px. Rules and
+   Match details show only once opened. Start is in a bar held at the bottom of the window. Boxes on their own are 40 px
+   with a mouse and 44 px on a touch screen; beside a 48 px button they stretch to 48. */
+#app[data-screen="setup"] { padding-bottom: 0; }
+.top.setuptop { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title acts" "fmt fmt"; align-items: center; gap: 4px 8px; padding-bottom: 4px; margin-bottom: 4px; }
+.setuptop h1 { grid-area: title; }
+.setuptop .acts { grid-area: acts; }
+.setuptop .fmt { grid-area: fmt; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px; min-width: 0; }
+.setuptop select { min-height: 48px; }
+@media (min-width: 640px) { .top.setuptop { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "title fmt acts"; } }
+#format-summary { font-size: 14px; line-height: 18px; height: 36px; margin: 0 0 4px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (min-width: 640px) { #format-summary { height: 18px; -webkit-line-clamp: 1; } }
+.tcards { gap: 8px; }
+.card.tcard { padding: 8px; gap: 4px; margin-bottom: 0; }
+.tcard h2 { font-size: 14px; }
+/* Buzzer session: the Game or Session choice under the format, and a session card's name boxes. */
+/* Game / Buzzer session: two chips side by side, 48 px like every button. With a mouse the name boxes give back 8 px each
+   (only where the choice is offered), so Setup still fits a 756 x 470 window and a 900 px laptop screen without a scroll bar. */
+.modes { margin: 0 0 4px; }
+.modes .mode { min-height: 48px; flex: 1 1 0; font-size: 14px; padding: 4px 8px; }
+@media (pointer: fine) { #app[data-screen="setup"] .modes ~ .tcards input { min-height: 30px; padding-block: 3px; } }
+.seatrows { display: grid; gap: 4px; }
+@media (max-height: 520px) { .tcard h2 { display: none; } }
+.trow { display: grid; grid-template-columns: 20px minmax(0, 1fr) 88px; gap: 4px; align-items: stretch; }
+.trow .gut { align-self: center; text-align: center; font-size: 14px; color: var(--muted); }
+.trow .btn { min-width: 0; padding: 0 6px; }
+.trow > input:last-child { grid-column: 2 / -1; }   /* a seat or bench box runs to the card's edge */
+/* Two seats whose names look alike: a 2 px border on both boxes, and one short line under seat 4. */
+.trow input.alike { border: 2px solid var(--fg); }
+/* Win %, drawn only with a ratings file loaded: "not rated" in the slot beside a name box on Setup;
+   beside each score a slot of fixed width, where the favourite's says "Win 62%", so nothing moves as it changes; a line
+   under the scores on the room board; and on the scoresheet the chances as a black line on white, which prints. */
+.trow > .unrated { align-self: center; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.scorerow { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.scorerow > .win { flex: none; width: 8.5ch; text-align: right; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) { .main[data-stage="bonus"] .scorerow { grid-row: 4; margin-top: 4px; } .main[data-stage="bonus"] .scorerow .score { margin-top: 0; } }
+.board-win { font-size: clamp(18px, 3vw, 40px); font-weight: bold; text-align: center; min-height: 1.35em; overflow-wrap: anywhere; }
+.winsheet h2 { font-size: 16px; margin: 16px 0 4px; }
+.winchart { display: block; width: 100%; max-width: 640px; height: auto; }
+.winchart .wc-bg { fill: var(--bg); stroke: var(--line); }
+.winchart .wc-edge { stroke: var(--line); stroke-width: 1; }
+.winchart .wc-mid { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 4; }
+.winchart .wc-line { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
+.winchart .wc-text { fill: var(--fg); font: 12px Arial, Helvetica, sans-serif; }
+@media print { .winchart .wc-bg { fill: #fff; } .winchart .wc-line, .winchart .wc-mid { stroke: #000; } .winchart .wc-text { fill: #000; } .winsheet { break-inside: avoid; } }
+/* The tournament file: under a team's name, "not in the tournament file", or the offer of a
+   registered team's players; nothing at all while it has nothing to say. Save QBJ file shows its file name in bold. */
+.tline { margin: 0 0 0 24px; font-size: 13px; overflow-wrap: anywhere; }
+.tline:empty { display: none; }
+.tline .btn { margin-left: 4px; }
+#start-msg:empty { display: none; }
+#start-msg { margin: 0 0 6px; }
+.qbjname { font-weight: bold; }
+.tbold { font-weight: bold; }
+.benchrows { display: grid; gap: 4px; }
+.benchrows[hidden] { display: none; }
+.benchrows > .btn { margin-left: 24px; }
+details.fold.shut:not([open]) { display: none; }
+html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message above Start that adds a scroll bar must not push Start sideways */
+.startbar { position: sticky; bottom: 0; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 8px 0; margin-top: 4px; }
+#start-match { min-height: 52px; width: 100%; max-width: 480px; }
+/* A box brought into view (Tab, the phone's next-field arrow) stops above the Start bar, not under it. */
+#app[data-screen="setup"] form :is(input, select, button, summary) { scroll-margin-bottom: 80px; }
+#setup-hint { margin: 0 0 4px; }
+.forgetrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
+.startbar.withforget { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: center; }   /* no row gap: the message above Start keeps its 6 px */
+.startbar.withforget #start-msg { flex: 1 0 100%; }
+.packetround { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 0 0 6px; font-size: 14px; }   /* Round 4, packet 5 */
+.packetround[hidden] { display: none; }
+.packetround .msg { flex: 1 1 200px; }
+.startbar.withforget .packetround { flex: 1 0 100%; }
+.startbar.withforget #start-match { width: auto; flex: 1 1 0; }
+.startbar.withforget .forgetrow { flex: none; margin: 0; }
+/* One line from 640 px, cut short rather than wrapped, so a scroll bar's 15 px cannot push the page past the window. */
+@media (min-width: 640px) { #setup-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@media (pointer: coarse) {
+  #app[data-screen="setup"] input:not([type="checkbox"]):not([type="radio"]), #app[data-screen="setup"] select,
+  #rules-screen input:not([type="checkbox"]):not([type="radio"]), #rules-screen select { min-height: 44px; }
+}
+.unbuilt { max-width: 480px; display: grid; gap: 8px; }
+.unbuilt h1 { font-size: 18px; margin: 0; }
+
+/* Dialogs (in-page questions): what they need beyond the card and backdrop above. */
+.dialog { z-index: 10; }
+.dialog .card { grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.stack { display: grid; gap: 6px; }
+/* Packet mode's scoring screen: from 1024 px, the reading pane on the left and the scoring layout
+   on the right at its narrowest fitting width; the keys and recent questions only from 1700 px. The pane scrolls inside
+   itself, never the page; the marker is black with white text, a buzz already in is underlined in grey. */
+#app[data-screen="score"][data-packet] { max-width: none; }
+.packet-layout { display: grid; grid-template-columns: minmax(0, 1fr) 660px; column-gap: 20px; align-items: start; }
+.packet-layout .score-layout { grid-template-columns: minmax(0, 1fr); }
+.packet-layout .side { display: none; }
+@media (min-width: 1700px) {
+  .packet-layout { grid-template-columns: minmax(0, 1fr) 980px; }
+  .packet-layout .score-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+  .packet-layout .side { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+.pane { position: sticky; top: 8px; max-height: calc(100vh - 84px); overflow-y: auto; border: 1px solid var(--line); padding: 8px 16px 12px; }
+.pane .phead { display: flex; align-items: center; gap: 12px; }
+.pane .phead h2 { margin: 0; font-size: 20px; }
+.pane .pmeta { color: var(--muted); font-size: 14px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pane .ptext, .edpane .ptext { font-size: 20px; line-height: 1.5; margin: 8px 0; overflow-wrap: anywhere; }
+.pane .w, .edpane .w { cursor: pointer; }
+.pane .w:hover, .edpane .w:hover { outline: 1px solid var(--fg); }
+.pane .wbuzz, .edpane .wbuzz { border-bottom: 3px solid #888; }
+.pane .wmark, .edpane .wmark { background: var(--fg); color: var(--bg); }
+.pane .pb, .edpane .pb { font-weight: bold; } .pane .pu, .edpane .pu { text-decoration: underline; } .pane .pi, .edpane .pi { font-style: italic; }
+.pane .psub, .edpane .psub { vertical-align: sub; font-size: 0.8em; } .pane .psup, .edpane .psup { vertical-align: super; font-size: 0.8em; }
+.pane .pskip, .pane .ptag, .edpane .pskip, .edpane .ptag { color: var(--muted); }
+.pane .pmark, .edpane .pmark { font-weight: bold; }
+.pane .wend, .edpane .wend { color: var(--muted); font-size: 16px; white-space: nowrap; }
+.pane .pans, .edpane .pans { font-size: 18px; margin: 4px 0 0; overflow-wrap: anywhere; }
+.pane .plabel, .edpane .plabel { color: var(--muted); }
+.pane .pparts { margin: 8px 0 0; padding-left: 24px; }
+.pane .ppart { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
+.pane .pmarkline { font-weight: bold; font-size: 16px; min-height: 1.2em; }
+.pane .pbuzzline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+/* A bonus's part buttons: Got and Missed sit under each part's answer line in the pane
+   and leave the right-hand column, which keeps the head line, All got, None got, Done, Set number and Enter total. From
+   1200 x 640 (900 px tall would leave out a 1680 x 898 window): there each part with its buttons fits
+   the pane on its own, and after a mark the pane slides the next part into sight (view-score.js). Smaller,
+   the rows stay in the column. Both are drawn; only one shows. packet-match.js PARTS_IN_PANE_MEDIA is the same rule. */
+.pane .part.inpane { display: none; }
+@media (min-width: 1200px) and (min-height: 640px) {
+  .pane .part.inpane { display: grid; grid-template-columns: 24px 150px 150px; justify-content: start; gap: 4px; margin-top: 6px; font-size: 16px; line-height: 1.3; }
+  .pane .part.inpane .lab { font-size: 13px; }
+  .pane .ppart.withbtns .pmarkline { display: none; }
+  .packet-layout .bar .part.paned { display: none; }
+}
+.pane .pword { margin-top: 6px; }
+
+/* New match, Packet: the packets ready on this device and the qbreader row. */
+#packet-inner .packetlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#packet-inner .packetrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; }
+#packet-inner .packetrow .pname { font-weight: 600; overflow-wrap: anywhere; }
+#packet-inner .qbrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+#packet-inner .qbrefresh { display: flex; }
+#packet-inner .group > h3 { font-size: 15px; margin: 0; }
+.stack .btn { width: 100%; text-align: left; min-height: 48px; }
+/* Print or save's seven actions in a short window with a mouse, such as a 756 x 470 Chrome window: 40 px buttons, so
+   all seven and Close show without scrolling. Touch screens keep 48 px. */
+@media (max-height: 520px) and (pointer: fine) { #files-choices .btn { min-height: 40px; } }
+.dtext { margin: 0; overflow-wrap: anywhere; }
+/* Choices side by side: a dialog's first buttons in one row (Which team?, left team on the left;
+   Which part?), and Swap players' two columns, the teams' seats as on the scoring screen, then who comes in. */
+.stack .rowof { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.stack .rowof .btn { text-align: center; padding: 0 6px; overflow-wrap: anywhere; }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: start; min-width: 0; }
+.cols2 .col { display: grid; gap: 6px; min-width: 0; }
+.cols2 h2 { margin: 0; font-size: 14px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cols2 .btn { width: 100%; min-width: 0; text-align: left; padding: 0 8px; overflow-wrap: anywhere; }
+/* A dialog with a fixed header (ask's `head`): the title, with Close at the right (and a way back at the left), stays at
+   the top while the card scrolls. The menu's card is fixed to the top of the screen, and from
+   640 px is wider, with its three groups side by side; on a phone two buttons share a row. A greyed button keeps its label
+   and gives the reason on a second line. */
+.dialog.anchored { place-items: start center; }
+.dialog .card.mcard, .dialog .card.hcard { padding: 0; gap: 0; }
+@media (min-width: 640px) { .dialog .card.mcard { max-width: 640px; } }
+.dhead { position: sticky; top: 0; z-index: 1; background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.dhead b { flex: 1; min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
+.dhead .btn { flex: none; min-width: 72px; }
+.dbody { padding: 6px 10px 10px; display: grid; gap: 6px; min-width: 0; }
+.mgroups { display: grid; gap: 6px; }
+.mgroup { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.mgroup h2 { margin: 0; font-size: 13px; line-height: 16px; font-weight: bold; color: var(--muted); }
+.mbtns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.mbtns .btn { width: 100%; min-width: 0; text-align: left; padding: 0 10px; overflow-wrap: anywhere; }
+.mbtns .btn.full { grid-column: 1 / -1; }
+.mbtns .btn.two { justify-items: start; padding: 2px 10px; }
+.mbtns .btn .sub { text-align: left; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.mbtns .btn:disabled .sub { color: var(--muted); }
+.mbtns .btn[aria-pressed="true"] .sub { color: #cccccc; }
+@media (min-width: 640px) {
+  .mgroups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .mbtns { grid-template-columns: minmax(0, 1fr); }
+  .mbtns .btn.full { grid-column: auto; }
+}
+
+/* Shared controls: a long name wraps rather than pushing a row wider than its card. */
+.splitset { display: grid; gap: 2px; min-width: 0; }
+.splitset legend { max-width: 100%; overflow-wrap: anywhere; }
+.chk span { min-width: 0; overflow-wrap: anywhere; }
+
+/* The scoring screen: the plain look above, plus what this screen adds. */
+/* No bottom padding at any width, so a University Challenge bonus fits a 470 px window and a 375 x 812 phone. */
+#app[data-screen="score"] { padding-bottom: 0; }
+.score-layout { display: grid; gap: 12px; }
+.score-layout > .main { min-width: 0; }
+.side { display: none; }
+/* From 640 px wide (a 756 px Chrome window, laptops, tablets) two blocks side by side:
+   the team names, scores and seats on the left; the status line, the UC chips or trivia Format, and the action bar or
+   bonus panel in a column on the right, so the whole screen fits without scrolling. The five parts are siblings in .main,
+   so only the grid places them. Power, 10, Neg and Wrong are a 2 x 2 of 56 px (with three, the first goes across), Dead
+   has a 56 px row of its own under them, and the two Lose turn buttons share a 48 px row under that. */
+@media (min-width: 640px) {
+  .score-layout > .main {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 40%, 320px); grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "teams status" "teams picker" "teams bar" "teams banners"; column-gap: 16px; align-items: start;
+  }
+  .main > .teams { grid-area: teams; }
+  .main > .statusline { grid-area: status; }
+  .main > .picker { grid-area: picker; margin-bottom: 0; }   /* 8 px less under the UC chips, so a UC bonus fits 470 px */
+  .main > .bar { grid-area: bar; margin-top: 0; padding-top: 0; border-top: 0; align-content: start; }
+  .main > .banners { grid-area: banners; }
+  #results { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  #results > .btn { grid-column: span 3; min-height: 56px; }
+  #results > .btn:first-child:nth-last-child(3) { grid-column: span 6; }
+  #others { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+  #others > #dead { grid-column: 1 / -1; order: -1; min-height: 56px; }
+  .top.scoretop { padding-bottom: 4px; margin-bottom: 4px; }
+}
+.banners:empty { margin: 0; }   /* at every width, so an empty one adds nothing under the last row (Streak on a 664 px phone) */
+/* 900 to 1099 px: the keys and the recent questions side by side under the two blocks. From 1100 px they are a third
+   column, and the scoring screen may be 1200 px wide. Below 900 they are hidden. */
+@media (min-width: 900px) {
+  .side { display: grid; gap: 16px; align-content: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 1100px) {
+  .score-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
+  .side { grid-template-columns: minmax(0, 1fr); }
+  #app[data-screen="score"] { max-width: 1200px; }
+}
+/* A phone in a bonus: the eight seats cannot be pressed while a bonus is open, so they go
+   below the bonus panel, and the team names and scores stay where they were. The only move the scoring screen makes
+   within a question, and only on a phone. */
+@media (max-width: 639px) {
+  .main[data-stage="bonus"] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; }
+  .main[data-stage="bonus"] > .teams, .main[data-stage="bonus"] .team { display: contents; }
+  .main[data-stage="bonus"] > .statusline { grid-column: 1 / -1; grid-row: 1; }
+  .main[data-stage="bonus"] > .picker { grid-column: 1 / -1; grid-row: 2; }
+  .main[data-stage="bonus"] .team:first-child > * { grid-column: 1; }
+  .main[data-stage="bonus"] .team:last-child > * { grid-column: 2; }
+  .main[data-stage="bonus"] .tname { grid-row: 3; }
+  .main[data-stage="bonus"] .score { grid-row: 4; margin-top: 4px; }
+  .main[data-stage="bonus"] > .bar { grid-column: 1 / -1; grid-row: 5; }
+  .main[data-stage="bonus"] .seat { margin-top: 4px; }
+  .main[data-stage="bonus"] .seat:nth-of-type(1) { grid-row: 6; margin-top: 8px; }
+  .main[data-stage="bonus"] .seat:nth-of-type(2) { grid-row: 7; }
+  .main[data-stage="bonus"] .seat:nth-of-type(3) { grid-row: 8; }
+  .main[data-stage="bonus"] .seat:nth-of-type(4) { grid-row: 9; }
+  /* A session's grid is one block of its own below the bonus panel, in its team's column; its places lay out inside it. */
+  .main[data-stage="bonus"] .pgrid { grid-row: 6; margin-top: 8px; }
+  .main[data-stage="bonus"] .pgrid .seat { grid-row: auto; margin-top: 0; }
+  .main[data-stage="bonus"] > .banners { grid-column: 1 / -1; grid-row: 10; }
+  /* Three or four teams: the same move for the 2 x 2 block. Names and scores of teams 1 and 2, then of 3 and 4, the
+     bonus panel, then the places of 1 and 2 and of 3 and 4. Team 3 is the third block, so the first two rules beat
+     :last-child above when there are three. */
+  .main[data-stage="bonus"][data-teams] .team:nth-child(odd) > * { grid-column: 1; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(even) > * { grid-column: 2; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .tname { grid-row: 5; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .score { grid-row: 6; }
+  .main[data-stage="bonus"][data-teams] > .bar { grid-row: 7; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(-n+2) .pgrid { grid-row: 8; }
+  .main[data-stage="bonus"][data-teams] .team:nth-child(n+3) .pgrid { grid-row: 9; }
+}
+/* Teams 3 and 4's Lose turn: under the left and right ones, so each sits on its team's side. */
+#others2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px; }
+#others2 > #lose-fourth { grid-column: 2; }
+.teams > .team:nth-child(n+3) { margin-top: 4px; }
+@media (max-width: 639px) {
+  #others2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+  #others2 > #lose-fourth { grid-column: 3; }
+}
+/* A phone: the result buttons have 6 px at each side, so "Power 15" is one line in an 83 px
+   button; the Dead row is 1fr 2fr 1fr, so Dead, used every few questions, is the big target, and Lose turn, used rarely, the
+   small one (84, 168 and 84 px on a 375 px phone). From 640 px Dead already has a row of its own. */
+@media (max-width: 639px) {
+  #results > .btn { padding: 0 6px; }
+  #others { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 4px; }
+}
+/* Key hints: the seat numbers, J K L and the key printed on each button show whenever there is a
+   mouse, whatever the width, and never on a touch screen or with the single-key shortcuts off. */
+@media (hover: none), (pointer: coarse) { .seat .key, .part .kh, .kk { display: none; } }
+.keysoff .seat .key, .keysoff .part .kh, .keysoff .kk { display: none; }
+.kk { color: var(--muted); font-size: 12px; font-weight: normal; margin-left: 6px; }
+.btn:disabled .kk, .seat:disabled .key { color: inherit; }
+.statusline { height: 38px; margin: 0 0 6px; font-size: 14px; line-height: 1.35; color: var(--muted); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.statusline.err { color: var(--bad); }
+.picker { margin-bottom: 8px; min-height: 48px; display: flex; }
+.picker .chips { flex: 1; }
+.picker .chip { flex: 1 1 0; }
+.chip:disabled { color: var(--offfg); background: var(--off); border-color: #cccccc; cursor: default; }
+.chip.on:disabled { background: #777777; border-color: #777777; color: #ffffff; }
+.picker select { min-height: 48px; }
+/* The trivia row: Format, Next clue and End quarter in one 48 px row on a phone; from 640 px,
+   at the top of the right column, the Format box across it and the two buttons under it. */
+.picker.trivia { display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; gap: 4px; }
+@media (max-width: 639px) { .picker.trivia { margin-bottom: 4px; } }
+.picker.trivia .btn { min-width: 0; padding: 0 6px; }
+@media (min-width: 640px) {
+  .picker.trivia { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .picker.trivia select { grid-column: 1 / -1; }
+}
+.tname .tn { overflow: hidden; text-overflow: ellipsis; display: block; }
+.bar .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 20px; }
+.bar .row > .btn { overflow: hidden; min-width: 0; }
+.btn.two { display: grid; align-content: center; justify-items: center; padding: 2px 6px; line-height: 1.15; }
+.btn .sub { display: block; max-width: 100%; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.part { grid-template-columns: 64px 1fr 1fr; }
+.part.bounce { grid-template-columns: 56px 1fr 1fr 52px 52px; }
+.part.head { font-size: 13px; color: var(--muted); }
+.part.head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.part .btn { padding: 0 4px; }
+.part .lab small, .kh { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.bonushead { margin: 0; font-size: 14px; line-height: 19px; height: 38px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.banners { display: grid; gap: 8px; margin-top: 10px; }
+.banner { border: 1px solid var(--line); padding: 8px 10px; display: grid; gap: 6px; min-width: 0; }
+.banner p { margin: 0; overflow-wrap: anywhere; }
+.banner.warn { border-color: var(--bad); }
+/* The score line to read out: all of it, wrapped, 20 px bold in a 1 px box that one tap
+   selects; Copy is a full-width button under it. */
+.scoreline { border: 1px solid var(--line); padding: 6px 8px; font: bold 20px/26px Arial, Helvetica, sans-serif; overflow-wrap: anywhere; min-width: 0; -webkit-user-select: all; user-select: all; }
+.copybtn { width: 100%; }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; margin: 0; }
+.legend dt { font-weight: bold; white-space: nowrap; }
+.legend dd { margin: 0; color: var(--muted); }
+.legend .off { color: var(--offfg); }
+/* Recent questions: a box of its own that scrolls inside, so the page never grows past the window
+   mid-match, and the scoring screen keeps a scroll bar's gutter, so a scroll bar coming or going never moves a button. Each
+   row is two lines in 48 px: "Q5   50 : 50" in bold, then what happened, wrapped. */
+html:has(#app[data-screen="score"]) { scrollbar-gutter: stable; }
+.recentbox { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.recent { display: grid; gap: 4px; align-content: start; max-height: max(160px, calc(100vh - 480px)); overflow-y: auto; }
+.rc { display: grid; grid-template-columns: minmax(0, 1fr); text-align: left; align-content: center; padding: 4px 8px; min-height: 48px; }
+.rc .rcline { display: flex; justify-content: space-between; gap: 8px; font-weight: bold; line-height: 18px; }
+.rc .run { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc .what { font-size: 13px; line-height: 17px; overflow-wrap: anywhere; }
+.rc .flag { color: var(--bad); font-size: 12px; }
+
+/* The clock. The scoring screen has a fixed slot for it: one box, 48 px tall, in every state (a button under a
+   countdown, plain text without one or after the match has ended, whatever it says), so no button moves when the match
+   ends, is undone, or has its rules edited. From 640 px wide it sits in the top bar, between the title and Undo, Redo
+   and Menu. On a phone the title row has no room for it, and a row of its own would push the longest scoring pages
+   (University Challenge's bonus, Consensus's Streak) past the screen, so there it leaves the top bar's flow and sits on the
+   row of the last-event line, at the right: 124 px wide, 48 px tall, with the line cut short beside it (its 6 px gap under the
+   title row is the top bar's 1 px border and 8 px margin, so the slot and the line start at the same height). */
+.top.scoretop { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title acts"; align-items: center; }
+.scoretop .toptitle { grid-area: title; min-width: 0; }
+.scoretop .acts { grid-area: acts; }
+.clockslot { display: grid; place-items: center; margin: 0; height: 48px; padding: 0 8px; border: 1px solid var(--line); background: var(--bg); font: bold 18px/1.2 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.clockslot { background: var(--btn); }
+/* Without a countdown the slot is only a reading, so it is plain 18 px text with no box, which no one takes for a button.
+   It keeps its 48 px, so nothing moves when a countdown starts. */
+div.clockslot { border: 0; font-size: 18px; }
+@media (max-width: 639px) {
+  .top.scoretop { position: relative; }
+  .scoretop .clockslot { position: absolute; right: 0; top: calc(100% + 9px); width: 124px; }
+  .scoretop + .score-layout .statusline { height: 48px; padding: 5px 132px 5px 0; }
+}
+@media (min-width: 640px) {
+  .top.scoretop { grid-template-columns: minmax(0, 1fr) 150px auto; grid-template-areas: "title clock acts"; }
+  .scoretop .clockslot { grid-area: clock; }
+  .scoretop button.clockslot { font-size: 20px; }
+}
+/* The banner at 0:00, the timeout box, the halftime box and the screen-lock line: a layer fixed to the bottom of the screen,
+   over the page and not in it, so no button moves when one appears. The layer lets taps through; only its boxes take them. Below the dialogs (10). */
+.timelayer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 6px; max-width: 900px; margin: 0 auto; padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.timebox { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; background: var(--bg); border: 2px solid var(--fg); }
+.timebox .timetext { flex: 1 1 0; min-width: 0; font-weight: bold; overflow-wrap: anywhere; }
+.timebox .timeleft { flex: none; font: bold 28px/1 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }
+.timebox .btn { flex: none; min-width: 80px; }
+/* The screen-lock line: in this layer, so it is always on screen and
+   nothing moves; one line and its button, Keep awake or Hide. */
+.timebox.wakebox { border-width: 1px; }
+/* The halftime box: the title with its Close at the top, then the score line, Copy and a backup. */
+.timebox.halfbox { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 6px; padding: 6px 10px 10px; }
+.halfbox .halfhead { display: flex; align-items: center; gap: 8px; }
+.halfbox .halfhead b { flex: 1 1 0; min-width: 0; font-size: 18px; }
+.halfbox p { margin: 0; }
+.halfbox .btn { min-width: 0; }
+/* From 640 px the layer keeps to the team block's column, so a box never covers a button in the
+   right-hand column: the layer's columns copy the scoring screen's, its first one the team block. From 1100 px the screen
+   also has the side column (300 px and a 12 px gap) and the two blocks share what is left. */
+@media (min-width: 640px) {
+  .timelayer { grid-template-columns: minmax(0, 1fr) calc(clamp(300px, 40%, 320px) + 16px); column-gap: 0; }
+  .timelayer > * { grid-column: 1; }
+}
+@media (min-width: 1100px) {
+  .timelayer { max-width: 1200px; grid-template-columns: minmax(0, 1fr) calc(clamp(300px, (100% - 312px) * 0.4, 320px) + 328px); }
+}
+
+/* Update notice: shown above Home, Past matches, Setup and the scoresheet when a new version is waiting;
+   never above the scoring screen (it would move the buttons; there it is one line in the menu) or the room
+   board. Plain black border, not the red of a warning: nothing is wrong. */
+.update { border: 1px solid var(--fg); padding: 8px; margin-top: 8px; display: grid; gap: 6px; overflow-wrap: anywhere; }
+.updateline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.updateline span { overflow-wrap: anywhere; }
+
+/* Room board: black on white, very large tabular numerals, no colour. The score is sized from the
+   screen so that four characters (a minus sign and three digits) fit in half the width on a phone and a
+   projector alike; a team name takes two lines at most (a box of two lines plus its 3 px rule, which border-box
+   counts in the height), so nothing under it moves. */
+#app[data-screen="board"] { max-width: none; padding-block: 0; }
+.board [hidden] { display: none !important; }
+.board { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 8px; padding-block: 12px; }
+.board .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.board-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.unofficial { border: 1px solid var(--line); color: var(--muted); padding: 0 6px; font-size: 13px; }
+.board-q { font-size: clamp(22px, 5vw, 64px); font-weight: bold; text-align: right; overflow-wrap: anywhere; }
+.board-main { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.board-phase { font-size: clamp(18px, 3.4vw, 44px); min-height: 1.3em; overflow-wrap: anywhere; }
+.board-teams { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-content: center; align-items: center; }
+.board-team { min-width: 0; display: grid; gap: 8px; text-align: center; }
+.board { --nm: clamp(20px, 4.2vw, 64px); }
+.board-name { font-size: var(--nm); font-weight: bold; line-height: 1.15; height: calc(var(--nm) * 2.3 + 3px); border-bottom: 3px solid var(--fg); overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.board-score { font-size: min(17vw, 34vh); font-weight: bold; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.board-last { font-size: clamp(18px, 3vw, 40px); min-height: 1.35em; overflow-wrap: anywhere; }
+.board-wait { flex: 1; display: grid; align-content: center; gap: 8px; text-align: center; }
+.board-waiting { font-size: clamp(24px, 5vw, 64px); font-weight: bold; margin: 0; }
+.board-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.board-acts .btn { min-width: 120px; }
+/* Long names and an upright screen. On a landscape screen a name over 28 characters is 0.75 of
+   the size, so two lines hold about 50 characters; its box keeps the usual height, so both scores stay level. An upright screen
+   (a phone held up) has the two teams one above the other, each the full width, and the score at min(30vw, 17vh). */
+@media (orientation: landscape) { .board-name.long { font-size: calc(var(--nm) * 0.75); } }
+@media (orientation: portrait) {
+  .board-teams { grid-template-columns: minmax(0, 1fr); }
+  .board-score { font-size: min(30vw, 17vh); }
+}
+
+/* The scoresheet is wide, so on a big screen it may use more than the usual column. */
+#app[data-screen="sheet"] { max-width: 1700px; }
+
+/* Print: the scoresheet screen only. A4 landscape, everything but the sheet hidden, a row never
+   split across pages, the column headings repeated on each page, and the stats on a page of their own.
+   Plain black on white, like the saved scoresheet file (files.js SHEET_CSS), which these rules match. */
+@page { size: A4 landscape; margin: 10mm; }
+/* A wide session's list for paper: not on screen; in print it replaces the grid. */
+.printonly { display: none; }
+@media print {
+  .printonly { display: block !important; }
+  html, body { background: #fff; color: #000; }
+  #status, .noprint, .dialog { display: none !important; }
+  .shell, #app { max-width: none; margin: 0; padding: 0; }
+  .sheetview .sheet { display: block; font: 10pt/1.3 Arial, Helvetica, sans-serif; }
+  .sheetview .sheet .sheet-title { font-size: 15pt; margin: 0 0 1mm; }
+  .sheetview .sheet h2 { font-size: 11pt; margin: 6mm 0 1mm; }
+  .sheetview .sheet p { margin: 1mm 0; font-size: 8.5pt; color: #000; }
+  .sheetview .sheet .wide { overflow: visible; }
+  .sheetview .sheet.listmode .cyclewrap { display: block !important; }   /* the list is for a narrow window; paper has the grid */
+  .sheetview .sheet .cycles thead th, .sheetview .sheet .stats th, .sheetview .sheet .stats td { position: static; }
+  .sheetview .sheet.listmode > .key { display: block !important; }
+  .sheetview .sheet table { width: 100%; margin: 2mm 0; font-size: 8.5pt; }
+  .sheetview .sheet th, .sheetview .sheet td { padding: 0.8mm 1.5mm; border: 1px solid #000; font-size: 8.5pt; white-space: normal; vertical-align: top; text-align: left; background: none; color: #000; }
+  .sheetview .sheet th { background: #e6e6e6; }
+  .sheetview .sheet .num, .sheetview .sheet .time { text-align: right; white-space: nowrap; }
+  .sheetview .sheet td.seat, .sheetview .sheet th.seat { text-align: center; white-space: nowrap; min-width: 0; }
+  .sheetview .sheet th.seat { max-width: 20mm; white-space: normal; background: #e6e6e6; }
+  .sheetview .sheet td.set { font-size: 7.5pt; min-width: 0; }
+  .sheetview .sheet td.notes { min-width: 0; }
+  .sheetview .sheet tr { break-inside: avoid; page-break-inside: avoid; }
+  .sheetview .sheet thead { display: table-header-group; }
+  .sheetview .sheet tr.after-end td { color: #444; font-style: italic; }
+  .sheetview .sheet tr.marker td { background: #e6e6e6; font-weight: bold; }
+  .sheetview .sheet .cycles tr.cycle td:first-child, .sheetview .sheet .cycles thead th:first-child { position: static; }
+  .sheetview .sheet .rowbtn { border: 0; background: none; min-width: 0; min-height: 0; padding: 0; font: inherit; }
+  .sheetview .sheet .stats { break-before: page; page-break-before: always; }
+}
+</style>
+<script>if (location.hash === '#board') document.documentElement.dataset.start = 'board';</script>
+</head>
+<body>
+<div id="status" class="shell" role="status" aria-live="polite"></div>
+<main id="app" class="shell">
+<div class="top"><div><h1 tabindex="-1">Skor</h1><p class="tagline">Quiz match scorer</p></div></div>
+<p class="hint about" id="about">A free live scorer for quizbowl, University Challenge and other buzzer quizzes. No sign-in, and it works offline once opened.</p>
+</main>
+<noscript><p class="shell">Skor needs JavaScript. Turn it on for this site and reload.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

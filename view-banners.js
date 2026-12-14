@@ -1,6 +1,6 @@
 // What the scoring screen shows over its page or below its buttons: the clock's slot in the top bar, the fixed layer at the
-// bottom of the screen (the banner at 0:00, the timeout box, the halftime box and, from 1.9.0, the screen-lock line), the phase
-// banners, and the score line to read out. Moved out of view-score.js for version 1.6.0.
+// bottom of the screen (the banner at 0:00, the timeout box, the halftime box and the screen-lock line), the phase
+// banners, and the score line to read out.
 // The clock's figures are what clock.js works out from the record at api.now(), and the one 1 s ticker only repaints their
 // text; it never redraws the screen.
 
@@ -32,7 +32,7 @@ export const backupButton = (api, id = 'backup-now') => h('button', { type: 'but
 export function checkLine(match, d, cycleId = null) {
   const done = cycleId ? d.cycles.find(x => x.id === cycleId) : d.cycles.filter(x => x.closed).at(-1);
   const running = done ? done.running : match.teams.map(() => 0);
-  // Every team, left to right then the blocks under (1.24.0): "Edinburgh A 60, Glasgow 55, Kelpie A 40 after 12".
+  // Every team, left to right then the blocks under: "Edinburgh A 60, Glasgow 55, Kelpie A 40 after 12".
   return `${leftRight(match).map(team => `${teamName(match, team)} ${fmt(running[team])}`).join(', ')} after ${done ? done.number : 0}`;
 }
 
@@ -81,7 +81,7 @@ const timeUi = { closed: new Set(), seen: new Set(), rung: new Set(), gong: new 
 // The gong plays once per period, when the time left first reaches 0: a period that is already over when the page
 // first looks at it (a reload) makes no sound, and an undo that puts time back does not make it ring twice.
 function watchGong(match, count) {
-  if (count === null || isSession(match)) return;   // 1.23.0: a session reads the whole packet, so 0:00 is silent
+  if (count === null || isSession(match)) return;   // a session reads the whole packet, so 0:00 is silent
   const key = `${match.id}|${count.period}`;
   const seen = timeUi.gong.get(key);
   if (count.left > 0) {
@@ -98,7 +98,7 @@ const bannerWords = (match, count) => {
 };
 
 // The banner at 0:00, or null: nothing ends by itself, so it stays until it is closed, or Halftime (the next
-// period begins) or Time called is pressed, and does not come back for that period. None in a buzzer session (1.23.0): it
+// period begins) or Time called is pressed, and does not come back for that period. None in a buzzer session: it
 // reads every question in the packet whatever the clock says, so the clock only shows the time.
 function bannerBox(match, d, now) {
   const count = countdownState(match, now);
@@ -283,11 +283,11 @@ export function banners(c, endMatch) {
         h('button', { type: 'button', class: 'btn', onclick: () => api.go('home') }, 'Home'))));
   } else {
     if (open.stage === 'awaitingEnd') {
-      // Level means two or more teams share the top score (1.24.0: with three or four teams, only those play sudden death).
+      // Level means two or more teams share the top score (with three or four teams, only those play sudden death).
       const top = topTeams(d.scores);
       const tie = top.length >= 2;
       const many = match.teams.length > 2;
-      // 1.23.0: under the 'offer' rule (a buzzer session's), a tie may stand or go to sudden death, the scorer's choice.
+      // Under the 'offer' rule (a buzzer session's), a tie may stand or go to sudden death, the scorer's choice.
       const offer = tie && rules.overtime === 'offer';
       const words = offer && many ? `${namesAnd(match, top)} are level at the top. End it as a tie, or play sudden death between them: the first score that puts one ahead wins.`
         : offer ? 'The scores are level. End it as a tie, or play sudden death: the first score that breaks the tie wins.'

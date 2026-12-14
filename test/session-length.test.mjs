@@ -1,11 +1,11 @@
-// Skor 1.23.0: a buzzer session's length comes from the packet, a tie at its end stands with Sudden death offered, and a
+// A buzzer session's length comes from the packet, a tie at its end stands with Sudden death offered, and a
 // session's clock never prompts (session.js sessionRules, engine.js 'offer').
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rulesFromPreset } from '../presets.js';
-import { newMatch, applyAction, derive } from '../engine.js';
-import { sessionRules } from '../session.js';
-import { startRules, rulesSummary } from '../view-setup.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { sessionRules } from '../docs/session.js';
+import { startRules, rulesSummary } from '../docs/view-setup.js';
 
 const TEAMS = [{ name: 'Pippa', seats: ['Ann'] }, { name: 'Nell', seats: ['Bob'] }];
 const forSession = (presetId, tossups) => sessionRules(rulesFromPreset(presetId), rulesFromPreset(presetId), tossups);

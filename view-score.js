@@ -96,7 +96,7 @@ function onKey(event) {
   else c.act(command.action);
 }
 
-// The reading pane follows you (1.21.0): a part marked Got or Missed for the first time, by a click or J, K or L,
+// The reading pane follows you: a part marked Got or Missed for the first time, by a click or J, K or L,
 // slides the reading pane just far enough to show the next unmarked part, when the part rows are in the pane and that part is
 // out of sight (view-pane.js showPart). A change of mark, an unmark, Undo and All got never slide. After a slide, scoring taps
 // wait 350 ms as after a stage change, so a quick second click cannot land on a button that has just moved; keys never wait.
@@ -173,11 +173,11 @@ function renderMain(root, state, api) {
       h('div', { class: 'bar', id: 'bar' }, d.open.stage === 'bonus' ? bonusPanel(c) : starterBar(c)),
       banners(c, endMatchFlow)),
     h('aside', { class: 'side' }, legend(c, keysAreOn()), recentList(c)));
-  // Packet mode (1.14.0): the reading pane on the left of the scoring layout, in a wide window only.
+  // Packet mode: the reading pane on the left of the scoring layout, in a wide window only.
   const pane = paneActive(c.match);
   root.toggleAttribute?.('data-packet', pane);
   root.append(topBar(c), pane ? h('div', { class: 'packet-layout' }, renderPane(c, askNumber, partRow), layout) : layout);
-  if (pane) settlePane();   // 1.21.0: the pane keeps its place through a redraw while it shows the same question
+  if (pane) settlePane();   // the pane keeps its place through a redraw while it shows the same question
 }
 
 // ---- Top bar ---------------------------------------------------------------------------------
@@ -258,7 +258,7 @@ function picker(c) {
   return null;
 }
 
-// A Split: tick one or two seats from each team, then OK. Asks again until the choice fits. In a buzzer session (1.15.0)
+// A Split: tick one or two seats from each team, then OK. Asks again until the choice fits. In a buzzer session
 // the list is the team's shown places and Other, and any number may be ticked, at least one a team.
 export const SPLIT_WORDS = {
   game: { ask: 'Tick one or two players from each team for this set. Only they may buzz.', again: 'Tick one or two players from each team.' },
@@ -333,7 +333,7 @@ const FORMAT_LINE = {
   split: 'Split: only the seats that are on this set may buzz',
 };
 
-// A session's Jailbreak line (1.15.0): how many named players each team has out, and what frees a team, so the scorer can call it.
+// A session's Jailbreak line: how many named players each team has out, and what frees a team, so the scorer can call it.
 export function sessionJailLine(match, open) {
   const out = team => (open.jailed?.[team] ?? []).filter(Boolean).length;
   const rule = sessionBreakOf(match.rules) === 'all' ? 'all named free' : 'four frees';   // short: the line is one line wide
@@ -354,7 +354,7 @@ const promptLine = text => h('p', { class: 'hint', id: 'prompt' }, text || ' ')
 const kk = key => h('span', { class: 'kk', 'aria-hidden': 'true' }, key);
 const RESULT_KEYS = { power: 'P', ten: 'C', neg: 'N', wrong: 'W' };
 
-// `side` is left or right; with three or four teams (1.24.0) also third and fourth, the blocks under them, on Option+[ and Option+].
+// `side` is left or right; with three or four teams also third and fourth, the blocks under them, on Option+[ and Option+].
 const LOSE_KEYS = { left: '[', right: ']', third: '⌥[', fourth: '⌥]' };
 function lostTurnButton(c, team, side) {
   const { match, d } = c;
@@ -387,7 +387,7 @@ function streakRows(c, { starter, sel, who, stuck }) {
 
 const markerWhere = at => (at === 'power' ? ' (the marker is in power)' : at === 'ten' ? ' (the marker is past the power mark)' : '');
 
-// Packet mode (1.22.0): with the marker in power, 10 is grey; past the power mark, Power is (packet-match.js checkPowerWord).
+// Packet mode: with the marker in power, 10 is grey; past the power mark, Power is (packet-match.js checkPowerWord).
 // A move of the marker redraws nothing, so the listener sets the two buttons and the prompt in place. `judged` is whether the
 // marker decides it (a power mark, a starter open, a seat chosen). Gives the side of the power mark the marker is on now, or null.
 function watchMarker(c, judged, who) {
@@ -429,7 +429,7 @@ function resultRows(c, { starter, sel, who, stuck }) {
   ];
 }
 
-// Dead (or Streak over) between the two teams' Lose turn; teams 3 and 4 (1.24.0) have theirs under their own side's, in a row of
+// Dead (or Streak over) between the two teams' Lose turn; teams 3 and 4 have theirs under their own side's, in a row of
 // their own.
 function lostTurnRows(c, { starter, streak }) {
   const [leftTeam, rightTeam, thirdTeam, fourthTeam] = leftRight(c.match);
@@ -459,8 +459,8 @@ function starterBar(c) {
 // ---- Bonus panel -----------------------------------------------------------------------------
 
 // One part's row: its label and its Got and Missed (and, with bounce-backs, the other team's). Drawn in the bonus panel and,
-// in packet mode with no bounce-backs, under the part in the reading pane too (1.20.0); index.html shows one
-// of the two by the window's size (the pane's from 1200 x 640 since 1.21.0, packet-match.js PARTS_IN_PANE_MEDIA). `inPane`: the label is the key hint and any status only.
+// in packet mode with no bounce-backs, under the part in the reading pane too; index.html shows one
+// of the two by the window's size (the pane's from 1200 x 640, packet-match.js PARTS_IN_PANE_MEDIA). `inPane`: the label is the key hint and any status only.
 const PART_KEY_HINTS = ['J', 'K', 'L'];
 function partRow(c, index, { inPane = false, paned = false } = {}) {
   const { match, d } = c;
@@ -468,7 +468,7 @@ function partRow(c, index, { inPane = false, paned = false } = {}) {
   const part = bonus.parts[index];
   const bounce = match.rules.bonus.bounce != null;
   const ctrl = teamName(match, bonus.team);
-  const other = bounce ? teamName(match, 1 - bonus.team) : '';   // bounce-backs: two teams only (1.24.0)
+  const other = bounce ? teamName(match, 1 - bonus.team) : '';   // bounce-backs: two teams only
   const mark = (side, result, on) => c.tap(() => c.act({ type: 'part', index, side, result: on ? null : result }, {}));
   const button = (side, result, on, label, text, disabled = false) => h('button', {
     type: 'button', class: `btn ${result === 'got' ? 'got' : 'miss'}${on ? ' on' : ''}`, 'data-part': index, 'data-side': side, 'data-mark': result,
@@ -490,7 +490,7 @@ function bonusPanel(c) {
   const { rules } = match;
   const bounce = rules.bonus.bounce != null;
   const ctrl = teamName(match, bonus.team);
-  const other = bounce ? teamName(match, 1 - bonus.team) : '';   // bounce-backs: two teams only (1.24.0)
+  const other = bounce ? teamName(match, 1 - bonus.team) : '';   // bounce-backs: two teams only
   const held = bonus.heldKind ? `Held ${bonus.heldKind} bonus. ` : '';
   const paned = paneActive(match) && partsInPane(rules);   // the pane draws these rows too; index.html picks one by size
 

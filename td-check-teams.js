@@ -75,7 +75,7 @@ function strayTeams(games, rowOfFold) {
 function matchStray(stray, tournament, registered) {
   const found = tournament ? suggestTeam(stray.name, stray.players, registered) : { team: null, tie: null, matched: [] };
   const yellowFruit = tournament ? yellowFruitTeam(stray.name, registered) : null;
-  // No registered team shares a player with it, though it lists players: it is a team the file does not have (1.19.0), so
+  // No registered team shares a player with it, though it lists players: it is a team the file does not have, so
   // it stays its own row, not filed under the team YellowFruit picks, which would blame that team for its players.
   const unknown = Boolean(tournament) && stray.players.length > 0 && !found.team && !found.tie;
   // With no players listed, the grid takes the team YellowFruit will (a misspelt name in a game with no players listed).
@@ -140,7 +140,7 @@ function rosterMisses(games, gameRows, rows) {
       const row = rows[rowIndex];
       if (!row.registered || !row.roster.length) continue;
       for (const player of side.players) {
-        // The same name only as YellowFruit takes it as one: lowercase (1.19.0). "Zoe Lee" for "Zoë Lee" is not.
+        // The same name only as YellowFruit takes it as one: lowercase. "Zoe Lee" for "Zoë Lee" is not.
         if (row.roster.some(name => lower(name) === lower(player))) continue;
         const key = `${rowIndex}\u0000${lower(player)}`;
         if (!misses.has(key)) misses.set(key, { name: player, team: row.name, roster: row.roster, games: new Set() });
@@ -181,7 +181,7 @@ function playerItem(stray) {
 // ---- Each game's two rows --------------------------------------------------------------------------------------------------------
 
 // Each game's two rows. A game with one team on both sides whose players show which team the other side is gets that
-// side moved to that team (1.19.0), so the grid does not blame the right team for a missing game; the game's own item
+// side moved to that team, so the grid does not blame the right team for a missing game; the game's own item
 // says to change the name. `gameRows` maps a game's path to [row, row]; `selfGames` holds the games with one team on both
 // sides: path -> { side, team } (team: the registered team the side's players belong to, or null).
 export function gameRowsOf(games, { rowOf, rowOfTeam }, tournament, registered) {

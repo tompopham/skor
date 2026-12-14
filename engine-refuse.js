@@ -71,7 +71,7 @@ export function checkCarried(match, entry, team, seat) {
 }
 
 // Split seats: for each team one or two of its seats, all filled in the cycle at `index`, so a short team can
-// play. In a buzzer session (1.15.0) any number of a team's places, at least one, Other among them if
+// play. In a buzzer session any number of a team's places, at least one, Other among them if
 // ticked. Returns them as a sorted copy.
 export function checkSplitSeats(match, eligible, index) {
   const most = isSession(match) ? seatCount(match) : 2;
@@ -147,7 +147,7 @@ export function checkInRegulation(phase) {
   if (phase.regulationOver) throw new RefusedError('regulation-over', 'regulation is over');
 }
 
-// Sudden death between the teams level at the top (1.24.0): the others are out of it. Only with more than two teams, where
+// Sudden death between the teams level at the top: the others are out of it. Only with more than two teams, where
 // derive() names the teams in its overtime phase.
 export function checkInTiebreak(match, phase, team) {
   const among = phase.overtime?.teams;

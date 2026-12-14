@@ -1,15 +1,15 @@
-// Protests and thrown-out questions (v2 5.1, 5.2). Every expected number below is worked by hand from the
-// steps beside it. The first nine tests are the plan's; each of the controller's rulings then has a test of
-// its own, named for what it pins down.
+// Protests and thrown-out questions. Every expected number below is worked by hand from the
+// steps beside it. The first nine tests are the main cases; each rule after them has a section
+// of its own, named for what it pins down.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_TEAMS, parseStep, testRules } from './helpers.mjs';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { parseBackup, loadMatch, matchKey } from '../storage.js';
-import { createHistory } from '../history.js';
-import { flagText } from '../view-common.js';
-import { PROTEST_STATUSES, STATUS_WORDS, protestText } from '../protests.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { parseBackup, loadMatch, matchKey } from '../docs/storage.js';
+import { createHistory } from '../docs/history.js';
+import { flagText } from '../docs/view-common.js';
+import { PROTEST_STATUSES, STATUS_WORDS, protestText } from '../docs/protests.js';
 
 // Team A has four starters (s0 to s3) and one bench player (b0); team B has four starters and no bench.
 const TEAMS = [
@@ -51,7 +51,7 @@ const dead = count => Array(count).fill('dead');
 const codeOf = job => { try { job(); } catch (e) { if (e instanceof RefusedError) return e.code; throw e; } return undefined; };
 const row = (d, team, id) => d.stats.players[team].find(p => p.id === id);
 
-// ---- The plan's nine ------------------------------------------------------------------------
+// ---- The main nine ------------------------------------------------------------------------
 
 test('a protest never changes the score', () => {
   // Q1: A1 ten and all three parts (40 to A). Q2: B1 neg (-5 to B), still open.
@@ -234,7 +234,7 @@ test('protestText is the exact block, in the left team first order', () => {
   assert.equal(protestText(named, derive(named), 'c14', 0).split('\n')[3], 'Protest by Zoë 🙂 (عائشة)');
 });
 
-// ---- Ruling 2: the new actions never touch the clock ----------------------------------------
+// ---- The new actions never touch the clock ----------------------------------------
 
 test('protests and throw-outs never start or stop the clock or stamp a time, and work after the end', () => {
   // The first entry starts the clock at 1000; Q1 closes at 2000.
@@ -266,7 +266,7 @@ test('protests and throw-outs never start or stop the clock or stamp a time, and
   assert.deepEqual(match.cycles.map(c => c.closedAt), [8000, 8000]);
 });
 
-// ---- Ruling 3: protest checks ---------------------------------------------------------------
+// ---- Protest checks ---------------------------------------------------------------
 
 test("a protest is checked exactly: a bad team, player, part, points, status or text is refused 'bad-protest'", () => {
   const match = game('ukqb', ['A1 ten', 'all']);
@@ -303,7 +303,7 @@ test("a protest is checked exactly: a bad team, player, part, points, status or 
   assert.equal(run(game('ukqb', ['dead']), protest('c1', { team: 1, player: null, part: 3, points: 5 })).cycles[0].protests.length, 1);
 });
 
-// ---- Ruling 4: throw-out checks -------------------------------------------------------------
+// ---- Throw-out checks -------------------------------------------------------------
 
 test('a throw-out is checked: its arguments, then what there is to throw out', () => {
   const match = game('ukqb', ['A1 ten', 'parts 1 0']);          // Q1: A1 ten, an open set
@@ -352,7 +352,7 @@ test('a throw-out is checked: its arguments, then what there is to throw out', (
   assert.equal(code(game('ukqb', ['A1 neg', 'B1 ten', 'none']), 'c1', 'tossup', { keepTeam: 1 }), 'kept-buzz-correct');
 });
 
-// ---- Ruling 5: what a tossup throw-out moves and keeps --------------------------------------
+// ---- What a tossup throw-out moves and keeps --------------------------------------
 
 test('a tossup throw-out moves twelve fields into original and blanks them, keeping the format, seats and starter type', () => {
   // Under UC: a music starter, A1 neg, B1 ten, the bonus typed as number 7 and marked got, missed, got.
@@ -498,7 +498,7 @@ test('a tossup throw-out keeps noBonus exactly as it was, whatever set it', () =
   assert.deepEqual(derive(match).scores, [10, 0]);
 });
 
-// ---- Ruling 6: what a bonus throw-out moves -------------------------------------------------
+// ---- What a bonus throw-out moves -------------------------------------------------
 
 test('a bonus throw-out moves the set into original and opens a bare set of the same size to the same team', () => {
   const withSet = game('ukqb', ['B1 ten', 'parts 0 1']);   // B1 ten, so the set is B's: part 1 missed, part 2 got
@@ -520,7 +520,7 @@ test('a bonus throw-out moves the set into original and opens a bare set of the 
   assert.equal(derive(numbered).cycles[0].bonusNumber, 5);
 });
 
-// ---- Ruling 7: the bounds -------------------------------------------------------------------
+// ---- The bounds -------------------------------------------------------------------
 
 test('replacementBounds: the floor is the points before the part, the ceiling adds that part and every later one', () => {
   const bounds = (presetId, steps, badPart) => derive(game(presetId, [...steps, throwOut('c1', 'bonus', { badPart })])).cycles[0].replacementBounds;
@@ -551,7 +551,7 @@ test('replacementBounds: the floor is the points before the part, the ceiling ad
   assert.deepEqual(derive(run(bonusOut, 'all')).scores, [40, 0]);
 });
 
-// ---- Ruling 8: replacement-missing ----------------------------------------------------------
+// ---- Replacement-missing ----------------------------------------------------------
 
 test("'replacement-missing' is for a thrown-out cycle that is not closed and not the open one", () => {
   const flags = match => derive(match).cycles.map(c => c.flags);
@@ -577,7 +577,7 @@ test("'replacement-missing' is for a thrown-out cycle that is not closed and not
   assert.deepEqual(flags(match), [['replacement-missing'], []]);
 });
 
-// ---- Ruling 9: a bonus that was read stays used ---------------------------------------------
+// ---- A bonus that was read stays used ---------------------------------------------
 
 test('a thrown-out tossup keeps its bonus number used, and a bonus throw-out uses up none', () => {
   const numbers = match => derive(match).cycles.map(c => c.bonusNumber);
@@ -607,7 +607,7 @@ test('a thrown-out tossup keeps its bonus number used, and a bonus throw-out use
   assert.deepEqual(numbers(pairedAnswered), [1, 2]);
 });
 
-// ---- Ruling 10: nothing loses a thrown-out record -------------------------------------------
+// ---- Nothing loses a thrown-out record -------------------------------------------
 
 test("the editor's Save keeps a cycle's protests and thrown-out record, whatever it is given", () => {
   let match = game('ukqb', ['A1 ten', 'all', 'B1 ten', 'all']);
@@ -654,7 +654,7 @@ test('End match, Time called and End quarter keep an open cycle that has a prote
   assert.deepEqual(quarter.markers, [{ type: 'quarter', afterCycleId: 'c1' }]);
 });
 
-// ---- Ruling 11: times after a throw-out -----------------------------------------------------
+// ---- Times after a throw-out -----------------------------------------------------
 
 test('a reopened cycle keeps its times, and the replacement closing it takes the later close', () => {
   let match = runAt(game('ukqb'), 1000, 'dead');               // Q1 opens and closes at 1000
@@ -674,7 +674,7 @@ test('a reopened cycle keeps its times, and the replacement closing it takes the
   assert.deepEqual([bonus.cycles[0].openedAt, bonus.cycles[0].closedAt], [1000, 4000]);
 });
 
-// ---- Ruling 12: line-up ids -----------------------------------------------------------------
+// ---- Line-up ids -----------------------------------------------------------------
 
 test("a protest names a line-up id, and a kept buzz stays credited to whoever sat in that seat in that cycle", () => {
   const match = game('ukqb', ['A1 ten', 'all']);
@@ -696,7 +696,7 @@ test("a protest names a line-up id, and a kept buzz stays credited to whoever sa
   assert.deepEqual(derive(lineup).scores, [-10, 0]);
 });
 
-// ---- Ruling 13: storage defaults ------------------------------------------------------------
+// ---- Storage defaults ------------------------------------------------------------
 
 test('a cycle read from an old record gets empty protests and thrownOut; what is there is left alone', () => {
   const old = JSON.parse(JSON.stringify(game('ukqb', ['A1 ten', 'all', 'dead'])));
@@ -737,7 +737,7 @@ test('a cycle read from an old record gets empty protests and thrownOut; what is
   });
 });
 
-// ---- Ruling 14: protestText, the edges ------------------------------------------------------
+// ---- ProtestText, the edges ------------------------------------------------------
 
 test('protestText: the lines that come and go, the statuses and the cycle that has no bonus number', () => {
   const lines = (match, cycleId, index) => protestText(match, derive(match), cycleId, index).split('\n');

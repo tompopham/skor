@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { importClosure, preloadLinks, PAGES } from './preload-graph.mjs';
 
-const SITE = new URL('../', import.meta.url);
+const SITE = new URL('../docs/', import.meta.url);
 
 for (const [page, entry] of Object.entries(PAGES)) {
   test(`${page} preloads exactly the modules ${entry} reaches`, () => {

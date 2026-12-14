@@ -5,9 +5,9 @@
 // for ten million of something cannot hang the tab.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBackup, loadMatch, saveMatch, LIMITS } from '../storage.js';
-import { derive } from '../engine.js';
-import { matchLink, readLink } from '../link.js';
+import { parseBackup, loadMatch, saveMatch, LIMITS } from '../docs/storage.js';
+import { derive } from '../docs/engine.js';
+import { matchLink, readLink } from '../docs/link.js';
 import { play } from './helpers.mjs';
 
 const TEAMS = [

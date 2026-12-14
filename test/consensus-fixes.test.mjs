@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rulesFromPreset } from '../presets.js';
+import { rulesFromPreset } from '../docs/presets.js';
 import { play, refused } from './helpers.mjs';
 
-// test/consensus-fixes.test.mjs: two Consensus faults found on 13 Dec 2026 (Skor 1.26.0), written before the fixes.
+// test/consensus-fixes.test.mjs: two Consensus faults found on 13 Dec 2026, written before the fixes.
 // Fault 1: Team A has three players, Team B four. A's three answer and are out; B's four answer and
 // break out. A stayed out for good (the Brick rule). Fault 2: in a Jackpot A1 and B1 both missed clue 1 (40) and Skor
 // had nothing left to do but tell the scorer to press Dead, which ended the question instead of going on to clue 2 (30).

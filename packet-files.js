@@ -1,4 +1,4 @@
-// Packet mode's files out (Skor 1.14.0), no screen code: Save packet file (the packet for the buzzpoints.org
+// Packet mode's files out, no screen code: Save packet file (the packet for the buzzpoints.org
 // upload, named for its round) and Buzz points (CSV), one row per buzz for clue study. The QBJ file's packet-mode fields
 // are in qbj.js. Pure functions of the match record, so the tests run them in Node; the scoresheet hands the text to
 // offerFile.
@@ -14,7 +14,7 @@ import { teamName } from './util.js';
 // the end), and must find the game's round there. With no round typed the game is round 0 on the site, so the packet is too.
 export const packetFileName = match => `Round_${qbjRound(match) ?? 0}.json`;
 
-// A question's metadata line in the file (1.22.0). buzzpoints.org reads the line as "<writer, category>": everything after
+// A question's metadata line in the file. buzzpoints.org reads the line as "<writer, category>": everything after
 // the first comma is the category, and with no comma the whole line is (buzzpoints-multi api/_lib/aggregate.ts metaFields
 // and legacyCategory, read 4 Dec 2026), so qbreader's broken " - undefined" came out as the category "- undefined". A
 // qbreader packet's label goes in as "<qbreader, Social Science - Linguistics>", and one saved before 1.22.0 is repaired

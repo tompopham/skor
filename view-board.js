@@ -5,10 +5,10 @@
 // It only listens. Asking and answering go over a BroadcastChannel named 'skor': the board says
 // { kind: 'hello' } when it opens, and the scorer answers, and then says it again after every change, with
 // { kind: 'state', match } (app.js). If no answer comes within 2 s the board says "Waiting for the scorer". When the scorer's
-// page closes or reloads it says { kind: 'gone' } (version 1.9.0), and the board says these are the
+// page closes or reloads it says { kind: 'gone' }, and the board says these are the
 // last scores until it hears from a scorer again.
 // The board never saves or changes anything; what it reads from the device is the "hide player names" setting, which
-// the scorer's menu sets, and from 1.10.0 Win %'s ratings file and its "Show on the room board" tick (view-win.js).
+// the scorer's menu sets, and Win %'s ratings file and its "Show on the room board" tick (view-win.js).
 
 import { derive } from './engine.js';
 import { loadSettings, KEYS } from './storage.js';
@@ -22,7 +22,7 @@ const WAIT_MS = 2000;
 
 // ---- What the board says ---------------------------------------------------------------------
 
-// A message from another tab is only trusted as far as the board needs: two teams (up to four in a session, 1.24.0) and a list of cycles.
+// A message from another tab is only trusted as far as the board needs: two teams (up to four in a session) and a list of cycles.
 export const looksLikeMatch = match => match !== null && typeof match === 'object'
   && Array.isArray(match.teams) && match.teams.length >= 2 && match.teams.length <= 4 && Array.isArray(match.cycles)
   && match.rules !== null && typeof match.rules === 'object' && Array.isArray(match.markers);
@@ -133,7 +133,7 @@ function paint() {
     });
     view.last.textContent = board.gone ? model.gone : model.last;
   }
-  const win = boardWinText(board.match);   // win % (1.10.0): a line under the scores with the file and the board tick, else none
+  const win = boardWinText(board.match);   // win %: a line under the scores with the file and the board tick, else none
   view.win.hidden = win === null;
   view.win.textContent = win ?? '';
   view.main.hidden = !model;
@@ -198,7 +198,7 @@ export function renderBoard(root, state, api) {
   const phase = h('div', { class: 'board-phase', id: 'board-phase', 'aria-live': 'polite' });
   const last = h('div', { class: 'board-last', id: 'board-last', 'aria-live': 'polite' });
   const win = h('div', { class: 'board-win', id: 'board-win', 'aria-live': 'polite', hidden: true });
-  // Four places, the 2 x 2 of the scoring screen; the third and fourth show only for a session with that many teams (1.24.0).
+  // Four places, the 2 x 2 of the scoring screen; the third and fourth show only for a session with that many teams.
   const teams = h('div', { class: 'board-teams' }, side(0), side(1), side(2), side(3));
   const main = h('div', { class: 'board-main', id: 'board-main', hidden: true }, phase, teams, win, last);
   const wait = h('div', { class: 'board-wait', id: 'board-wait', hidden: true },

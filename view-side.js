@@ -65,7 +65,7 @@ function describe(match, cycle, dc, lineup) {
 // The last ten questions, newest first: { id, q: 'Q5', run: '50 : −5' (left team first, a colon so a minus sign reads
 // clearly), what, flags }.
 export function recentRows(match, d) {
-  const order = leftRight(match);   // every team, left first (1.24.0: "50 : −5 : 10" with three)
+  const order = leftRight(match);   // every team, left first ("50 : −5 : 10" with three)
   const lineups = lineupsOf(match);
   return d.cycles.slice(-10).reverse().map(dc => ({
     id: dc.id, q: `Q${dc.number}`, run: order.map(team => fmt(dc.running[team])).join(' : '),

@@ -2,11 +2,11 @@
 // The sheet is the same page the "Save scoresheet" file holds: toScoresheetHTML builds it and
 // this screen takes its tables as they are, so what is on the screen, on paper and in the saved file can
 // never disagree. Each cycle row opens the cycle editor. Everything leaves the page through offerFile.
-// From version 1.6.0: the sheet comes first, with the file actions behind one
+// The sheet comes first, with the file actions behind one
 // Print or save button; where the question grid is wider than the window it shows as a list built from the same match
 // (files.js sheetRows), while print and the saved file keep the grid; and after the editor the edited row is brought back.
-// From 1.7.0: Send match is the sixth file action, and Past matches tags a copy a sent match replaced.
-// From 1.11.0: Save QBJ file is the seventh (view-qbj.js); a trivia match has a line in its place.
+// Send match is the sixth file action, and Past matches tags a copy a sent match replaced.
+// Save QBJ file is the seventh (view-qbj.js); a trivia match has a line in its place.
 
 import { matchPacket, unmarkedCount } from './packet-match.js';
 import { packetFileName, packetFileText, buzzPointsCsv, buzzPointsFileName } from './packet-files.js';
@@ -327,7 +327,7 @@ function fileActions(state, api, say) {
     ['send', 'Send match', () => api.sendMatch()],
     // Added last, so no earlier button moves. A trivia match gets the reason in its place, not a button.
     canSaveQbj(state.match) ? ['qbj', 'Save QBJ file', () => qbjDialog(state, api)] : ['qbj', qbjReason(state.match), null],
-    // Packet mode (1.14.0): the packet for the buzzpoints.org upload, and the buzz points for clue study.
+    // Packet mode: the packet for the buzzpoints.org upload, and the buzz points for clue study.
     ...(matchPacket(state.match) ? [
       ['packet', 'Save packet file', saveNamed(packetFileName, 'application/json', m => packetFileText(m))],
       ['buzzcsv', 'Save buzz points (CSV)', saveNamed(buzzPointsFileName, 'text/csv;charset=utf-8', buzzPointsCsv)],
@@ -368,7 +368,7 @@ export function renderSheet(root, state, api) {
   const note = late.length === 0 ? null : h('p', { class: 'afternote noprint', id: 'after-note' },
     `${late.join(', ')} ${late.length === 1 ? 'comes' : 'come'} after the end of the match. ${late.length === 1 ? 'It is' : 'They are'} listed and marked on the sheet, and not counted in the scores or the statistics.`);
 
-  // Packet mode (1.14.0): the buzzes with no word, which a question's editor can still mark.
+  // Packet mode: the buzzes with no word, which a question's editor can still mark.
   const unmarkedLine = (m, derived) => {
     const n = unmarkedCount(m, derived);
     return n === 0 ? null : h('p', { class: 'hint noprint', id: 'unmarked' }, `Buzz points not marked: ${n}. Open a question to mark its words.`);

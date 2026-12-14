@@ -1,13 +1,13 @@
-// Time in the engine (v2 3.1, 3.2): the clock record, the cycle stamps, timeouts, and clock.js, which
+// Time in the engine: the clock record, the cycle stamps, timeouts, and clock.js, which
 // works the countdown and the lengths out from the record alone. Times are in milliseconds and every
 // expected number below is worked by hand from the steps beside it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_TEAMS, parseStep, testRules } from './helpers.mjs';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { parseBackup, loadMatch, saveMatch, matchKey } from '../storage.js';
-import { clockRunning, elapsed, played, countdownState, timeoutsUsed, timeSummary, formatLength, defaultClockRules } from '../clock.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { parseBackup, loadMatch, saveMatch, matchKey } from '../docs/storage.js';
+import { clockRunning, elapsed, played, countdownState, timeoutsUsed, timeSummary, formatLength, defaultClockRules } from '../docs/clock.js';
 
 // A match created at `now`; `tweak` may change a copy of the preset's rules first.
 function fresh(presetId, now = 0, tweak = () => {}) {

@@ -18,7 +18,7 @@ const NO_STARTER_TYPES = { on: false, musicNeg: 0, pictureNeg: 0 };
 // Challenge's 26:00 game is from broadcasts (the gong at about 26 minutes), unverified for the trials.
 // Neither Consensus nor GradWrite has a game clock or a timeout limit (checked 16/10/2026).
 //
-// `trivia.sessionBreak` (1.15.0) applies only in a buzzer session, where the rulebooks' four on the buzzers become up to 10
+// `trivia.sessionBreak` applies only in a buzzer session, where the rulebooks' four on the buzzers become up to 10
 // named players and Other: 'four' frees a team once four named players are out, 'all' once every named player sitting is.
 // Both rulebooks free a team once all four players are out and cap a team at four on the buzzers (Consensus Rules Summary
 // 2026-27, Gameplay; GradWrite Gameplay Rules, Team Composition), so this is a choice made in this app, not a rulebook rule.
@@ -120,7 +120,7 @@ export const PRESETS = [
   {
     presetId: 'uc',
     name: 'University Challenge',
-    source: 'BBC episodes, Jul 2023 to Aug 2026 (research 3.2): the neg rule, music and picture, 3 x 5, held sets, the gong and the tiebreak. No power and no bounce-backs: every score change in 108 games was +10, -5 or +5 to the starter team, and every final score fits (score check, 18/10/2026). Paired numbering is Skor\'s own scoresheet choice, not a UC rule',
+    source: 'BBC episodes, Jul 2023 to Aug 2026, checked 18/10/2026: the neg rule, music and picture, 3 x 5, held sets, the gong and the tiebreak. No power and no bounce-backs: every score change in 108 games was +10, -5 or +5 to the starter team, and every final score fits. Paired numbering is Skor\'s own scoresheet choice, not a UC rule',
     verified: true,
     tossup: { ten: 10, power: null, neg: -5, secondNeg: 0 },
     starterTypes: { on: true, musicNeg: 0, pictureNeg: 0 },

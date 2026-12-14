@@ -1,8 +1,8 @@
 // Script runner for the engine tests. A test names a preset and a list of step strings; play()
 // builds a match, sends each step through applyAction and returns the record and derive() of it.
 // refused() plays the steps, tries one more, and returns its refusal code (undefined if accepted).
-import { rulesFromPreset } from '../presets.js';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
 
 // Two full teams; a seat's name is its step label, so lastEvent reads "Q1: A1, power".
 export const DEFAULT_TEAMS = [
@@ -101,7 +101,7 @@ export const CUT_PRESETS = {
     lightningAfter: null, overtime: 'suddenDeath', atTime: 'finishCycle', etLabel: false, trivia: null,
   },
   sc: {
-    presetId: 'sc', name: "Schools' Challenge", source: 'Secondary sources only (research 3.3)', verified: false,
+    presetId: 'sc', name: "Schools' Challenge", source: 'Secondary sources only', verified: false,
     tossup: { ten: 10, power: null, neg: 0, secondNeg: 0 },
     starterTypes: { ...NO_STARTER_TYPES },
     bonus: { parts: 3, partValue: 10, passRest: false, bounce: 'same', reward: 10, numbering: 'paired', heldSets: false },

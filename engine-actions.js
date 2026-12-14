@@ -61,7 +61,7 @@ function buzz(match, { team, seat, result, word = null }, open, entry, phase, no
     entered.word = word;
     const read = tossupNumbers(match).cycles[match.cycles.indexOf(cycle)]?.read;   // the tossup this cycle reads (null after the end)
     if (read != null) entered.wordTossup = read;
-    checkPowerWord(match, result, word, read);          // 1.22.0: no 10 in power, no power after the mark
+    checkPowerWord(match, result, word, read);          // no 10 in power, no power after the mark
   }
   checkBuzz(match, cycle, entered);
   checkCarried(match, entry, team, seat);
@@ -74,7 +74,7 @@ function buzz(match, { team, seat, result, word = null }, open, entry, phase, no
   if (CORRECT.includes(result) && parts > 0 && !cycle.noBonus) cycle.bonus = bareSet(parts);
 }
 
-// Jackpot (1.26.0): when nobody can answer the clue being read, the reader goes on to the next clue (the
+// Jackpot: when nobody can answer the clue being read, the reader goes on to the next clue (the
 // rules: each team may buzz on every part until it has made two buzzes), so the scorer need not press Next clue and is never
 // left with only Dead, which ends the whole question. It moves on only while some team still has a buzz left; once every
 // team has used both, the cycle is closed already. At the last clue isClosed ends the question.
@@ -185,7 +185,7 @@ function part(match, { index, side, result }, open) {
   if (!PART_SIDES.includes(side) || !PART_RESULTS.includes(result) || !Number.isInteger(index) || index < 0) {
     throw new RefusedError('bad-action', "a part mark needs a part index, a side of 'ctrl' or 'other' and a result of got, missed or null");
   }
-  if (result === 'got') checkBonusRead(match, open.bonus.number);   // 1.25.0: a packet's placeholder bonus scores nothing
+  if (result === 'got') checkBonusRead(match, open.bonus.number);   // a packet's placeholder bonus scores nothing
   checkPartCount(index + 1, bonus.parts.length);
   const entry = bonus.parts[index];
   if (side === 'other') {
@@ -307,7 +307,7 @@ function timeCalled(match, { allowBuzz = false }, open, entry, phase, now) {
   match.markers.push({ type: 'timeCalled', afterCycleId: at?.id ?? null });
 }
 
-// Sudden death (1.23.0), under the 'offer' overtime rule only: regulation is over with the scores level, so the match waits to
+// Sudden death, under the 'offer' overtime rule only: regulation is over with the scores level, so the match waits to
 // be ended as a tie; this plays sudden death instead. A marker after the last question; once only, and not after the end.
 function suddenDeath(match, _action, open, _entry, phase, _now, derived) {
   checkNotEnded(phase);
@@ -434,7 +434,7 @@ const FLOW_ACTIONS = { halftime, timeCalled, endMatch, endQuarter, suddenDeath }
 const CLOCK_ACTIONS = { clock: setClock, timeout: callTimeout };
 const LINEUP_ACTIONS = { sub, addBench, deleteSub, move: movePlayer, addPlayer };   // move and addPlayer: sessions only (session.js)
 const PROTEST_ACTIONS = { protest: addProtest, protestStatus: setProtestStatus, throwOut };   // untimed like the edits
-const EDIT_ACTIONS = { replaceCycle, deleteCycle, insertCycle, note, setRules, word: markWord };   // word: packet mode, 1.14.0
+const EDIT_ACTIONS = { replaceCycle, deleteCycle, insertCycle, note, setRules, word: markWord };   // word: packet mode
 
 const ACTIONS = { ...STARTER_ACTIONS, ...BONUS_ACTIONS, ...FLOW_ACTIONS, ...CLOCK_ACTIONS, ...LINEUP_ACTIONS, ...PROTEST_ACTIONS, ...EDIT_ACTIONS };
 
@@ -471,7 +471,7 @@ export function applyAction(match, action, now) {
   if (!handler) throw new RefusedError('unknown-action', `there is no action called ${type}`);
   const { derived, entry } = analyse(match);
   checkInPlay(type, derived);
-  // Every version shares the one packet (packet mode, 1.14.0): nothing changes it, and copying its 50 KB for each of 200 undo
+  // Every version shares the one packet (packet mode): nothing changes it, and copying its 50 KB for each of 200 undo
   // versions would waste memory. The key keeps its place in the record.
   const next = match.packet === undefined ? structuredClone(match) : Object.assign(structuredClone({ ...match, packet: null }), { packet: match.packet });
   const live = Object.hasOwn(STARTER_ACTIONS, type) || Object.hasOwn(BONUS_ACTIONS, type);

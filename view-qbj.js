@@ -1,4 +1,4 @@
-// Save QBJ file (Skor 1.11.0), the seventh of the scoresheet's Print or save actions: the
+// Save QBJ file, the seventh of the scoresheet's Print or save actions: the
 // dialog that names the file, says what it is for and what to watch, and hands the file over inside its own button's tap
 // (iPhone Safari's rule), as Send match does. The file itself is made in qbj.js.
 
@@ -13,7 +13,7 @@ export const QBJ_TWICE = 'buzzpoints.org counts every game uploaded, so one uplo
 export const QBJ_NO_ROUND = 'No round was typed, so the file has none inside. YellowFruit takes it only from the round’s own Import button (Games, the round); buzzpoints.org reads the first number in the file name as the round, so put the round at the start, as R03.';
 
 // The dialog's lines for a match, for the page and the tests: whether it has ended, the file name, and the round note.
-// `packetRound` (1.16.0) is there only when Round and the packet's number differ.
+// `packetRound` is there only when Round and the packet's number differ.
 export function qbjWords(match, d = derive(match)) {
   const packetRound = roundPacketWarning(match.details?.round, matchPacket(match)?.ref);
   return {

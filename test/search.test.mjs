@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 // names only the home page of a domain, never a folder (Google Search Central, "Site names").
 const DOMAIN = 'skorquiz.com';
 const LIVE = `https://${DOMAIN}/`;
-const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+const read = name => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
 
 test('index.html names the live address as its canonical address', () => {
   assert.match(read('index.html'), new RegExp(`<link rel="canonical" href="${LIVE}">`));

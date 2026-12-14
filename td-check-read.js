@@ -91,7 +91,7 @@ export function readGame(path, text) {
   };
 }
 
-// What YellowFruit 4.0.18 adds up from a game file for its standings (1.16.0; read in its code 22 and 23 Nov
+// What YellowFruit 4.0.18 adds up from a game file for its standings (read in its code 22 and 23 Nov
 // 2026: StatSummaries.ts PoolTeamStats.addMatchTeam, MatchTeam.ts, MatchPlayer.ts and FileParsing.ts parseMatchTeam), so the
 // TD check page's standings match its screen. For each side, in the file's order: points, the file's own `points` if it has
 // them (Skor and MODAQ write none), else tossup points (each answer's value times its number, over every player) plus

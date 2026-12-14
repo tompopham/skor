@@ -1,4 +1,4 @@
-// The TD check page's last step, Standings and afternoon brackets (Skor 1.16.0): shown once the tournament
+// The TD check page's last step, Standings and afternoon brackets: shown once the tournament
 // file has an afternoon of slots and game files are read. It ranks each pool by the TD's tie rule, puts the ties across a
 // bracket line first, asks the TD to choose where teams are level on both, fills the afternoon's places, lets the TD swap
 // two teams, and hands out the afternoon link, the tournament file with the afternoon filled, the standings as text,

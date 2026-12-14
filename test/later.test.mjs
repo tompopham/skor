@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { derive } from '../engine.js';
-import { sittingNow } from '../keys.js';
-import { wakeBox } from '../view-banners.js';
-import { outColumns, inChoices } from '../view-swap.js';
-import { throwOutStart, partChoices } from '../view-protest.js';
-import { teamsFromDraft, nextBox, alikeWarning, formatSwitchAsks } from '../view-setup.js';
-import { deadHelp } from '../view-editor.js';
-import { goneLine, longName, boardModel } from '../view-board.js';
-import { rulesFromPreset } from '../presets.js';
+import { derive } from '../docs/engine.js';
+import { sittingNow } from '../docs/keys.js';
+import { wakeBox } from '../docs/view-banners.js';
+import { outColumns, inChoices } from '../docs/view-swap.js';
+import { throwOutStart, partChoices } from '../docs/view-protest.js';
+import { teamsFromDraft, nextBox, alikeWarning, formatSwitchAsks } from '../docs/view-setup.js';
+import { deadHelp } from '../docs/view-editor.js';
+import { goneLine, longName, boardModel } from '../docs/view-board.js';
+import { rulesFromPreset } from '../docs/presets.js';
 import { play } from './helpers.mjs';
 
-// Skor 1.9.0: the "Later" round of screen layout changes (numbered 16 to 21 and 23 below).
+// Screen layout changes, one section each below.
 // One test per change where the change has logic outside the page, or a number the CSS must hold; the
 // rest is held by the page checks. Every width below is worked by hand from Arial's advance widths (units per
 // 1,000 em: P 667, o 556, w 722, e 556, r 333, space 278, digits 556) and the phone sizes the review measured.
@@ -37,10 +37,10 @@ function mediaBlock(css, query) {
 }
 const arial = (units, size) => units.reduce((sum, u) => sum + u, 0) / 1000 * size;
 
-// ---- Change 16: scoring screen small fixes --------------------------------------------------------
+// ---- Scoring screen small fixes --------------------------------------------------------
 
-test('change 16: on a phone "Power 15" fits one line, Dead is twice a Lose turn, and the clock without a countdown is plain text', async () => {
-  const html = await read('../index.html');
+test('on a phone "Power 15" fits one line, Dead is twice a Lose turn, and the clock without a countdown is plain text', async () => {
+  const html = await read('../docs/index.html');
   const phone = mediaBlock(html, '(max-width: 639px)');
   assert.match(phone, /#results > \.btn \{ padding: 0 6px; \}/);
   assert.match(phone, /#others \{ display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 2fr\) minmax\(0, 1fr\); gap: 4px; \}/);
@@ -58,9 +58,9 @@ test('change 16: on a phone "Power 15" fits one line, Dead is twice a Lose turn,
   assert.match(html, /\.scoretop button\.clockslot \{ font-size: 20px; \}/);
 });
 
-// ---- Changes 16 part 4 and 23: the screen-lock line, in the fixed strip ------
+// ---- The screen-lock line, in the fixed strip ------
 
-test('changes 16 and 23: one line in the fixed strip says the screen may sleep, with Keep awake, then Hide that lasts', () => {
+test('one line in the fixed strip says the screen may sleep, with Keep awake, then Hide that lasts', () => {
   assert.equal(wakeBox('on', false), null);
   assert.equal(wakeBox('pending', false), null);
   assert.deepEqual(wakeBox('lost', false), { id: 'wake-box', text: 'Screen may sleep', button: 'Keep awake', act: 'ask' });
@@ -69,16 +69,16 @@ test('changes 16 and 23: one line in the fixed strip says the screen may sleep, 
   assert.equal(wakeBox('hint', true), null);   // hidden for the rest of the match
 });
 
-// ---- Change 17: every dialog, the same small rules ----------------------------------------------
+// ---- Every dialog, the same small rules ----------------------------------------------
 
-test('change 17: scrolling inside a dialog never scrolls the page behind it', async () => {
-  const html = await read('../index.html');
+test('scrolling inside a dialog never scrolls the page behind it', async () => {
+  const html = await read('../docs/index.html');
   assert.match(html, /\.dialog, \.dialog \.card \{ overscroll-behavior: contain; \}/);
 });
 
-// ---- Change 18: Swap, Protest and Throw out, fewer and flatter steps ------------
+// ---- Swap, Protest and Throw out, fewer and flatter steps ------------
 
-test('change 18: Swap asks who goes out with both teams as columns in screen order, then who comes in', () => {
+test('Swap asks who goes out with both teams as columns in screen order, then who comes in', () => {
   const { match, d } = play('ukqb', ['A1 ten', 'all'], { teams: TEAMS });
   const seats = sittingNow(match, d);
   assert.deepEqual(outColumns(match, seats).map(column => [column.name, column.seats.map(s => s.label)]), [
@@ -104,7 +104,7 @@ test('change 18: Swap asks who goes out with both teams as columns in screen ord
   assert.equal(inChoices(match, 1, 3, seats).choices.find(c => c.value === 'empty').disabled, true);
 });
 
-test('change 18: Throw out with no bonus skips the tossup-or-bonus card, and the part choice is one row of short labels', async () => {
+test('Throw out with no bonus skips the tossup-or-bonus card, and the part choice is one row of short labels', async () => {
   // Q1 dead with nothing entered: nothing stands for either team, so one card asks "Throw out the tossup on Q1?".
   let { match } = play('ukqb', ['dead']);
   assert.equal(throwOutStart(match, match.cycles[0]), 'confirm');
@@ -117,15 +117,15 @@ test('change 18: Throw out with no bonus skips the tossup-or-bonus card, and the
   assert.deepEqual(partChoices(3).map(b => b.label), ['Tossup', 'Bonus 1', 'Bonus 2', 'Bonus 3']);
   // "Bonus 1" is 58.70 px of 16 px Arial (B 667, o 556, n 556, u 556, s 500, space 278, 1 556): four buttons share a 375 px phone's
   // card, 375 - 2 x 16 - 2 - 2 x 10 = 321 px, less three 6 px gaps: 75.75 px each, 61.75 inside the border and 6 px padding. The
-  // padding is index.html's; at 12 px (1.8.0's) there would be 49.75, too little.
+  // padding is index.html's; at 12 px there would be 49.75, too little.
   const bonus1 = arial([667, 556, 556, 556, 500, 278, 556], 16);
   assert.equal(bonus1.toFixed(2), '58.70');
   assert.ok((321 - 18) / 4 - 2 - 12 > bonus1);
   assert.ok((321 - 18) / 4 - 2 - 24 < bonus1);
-  assert.match(await read('../index.html'), /\.stack \.rowof \.btn \{ text-align: center; padding: 0 6px;/);
+  assert.match(await read('../docs/index.html'), /\.stack \.rowof \.btn \{ text-align: center; padding: 0 6px;/);
 });
 
-// ---- Change 19: New match small fixes -------------------------------------
+// ---- New match small fixes -------------------------------------
 
 const draftOf = () => ({
   presetId: 'ukqb', rules: rulesFromPreset('ukqb'),
@@ -136,7 +136,7 @@ const draftOf = () => ({
   details: {}, open: { details: false, bench: [false, false] },
 });
 
-test('change 19: no captain is recorded, Enter walks the name boxes in order and stops at the last', () => {
+test('no captain is recorded, Enter walks the name boxes in order and stops at the last', () => {
   const draft = draftOf();
   assert.deepEqual(teamsFromDraft(draft).map(team => team.captain), [null, null]);
   // A match saved before 1.9.0 with a captain still loads and scores: the record keeps it, nothing reads it.
@@ -152,7 +152,7 @@ test('change 19: no captain is recorded, Enter walks the name boxes in order and
   assert.equal(nextBox(draft, 'format'), null);
 });
 
-test('change 19: the near-duplicate warning is one short line, and switching format asks only when the rules were edited', () => {
+test('the near-duplicate warning is one short line, and switching format asks only when the rules were edited', () => {
   assert.equal(alikeWarning(['Smith', 'Smyth', '', '']), 'Seats 1 and 2 look alike');
   assert.equal(alikeWarning(['Smith', 'Jones', 'Patel', 'Smyth']), 'Seats 1 and 4 look alike');
   assert.equal(alikeWarning(['Smith', 'Smyth', 'Patel', 'Patil']), 'Seats 1 and 2 look alike; so do 3 and 4');
@@ -166,10 +166,10 @@ test('change 19: the near-duplicate warning is one short line, and switching for
   assert.equal(formatSwitchAsks(draft), false);
 });
 
-// ---- Change 20: the question editor -----------------------------------------------------------------
+// ---- The question editor -----------------------------------------------------------------
 
-test('change 20: starter and bonus side by side only from 900 x 700, and the Dead hint only while Dead is ticked', async () => {
-  const source = await read('../view-editor.js');
+test('starter and bonus side by side only from 900 x 700, and the Dead hint only while Dead is ticked', async () => {
+  const source = await read('../docs/view-editor.js');
   assert.match(source, /@media \(min-width: 900px\) and \(min-height: 700px\)/);
   // How tall the two columns are at 1440 x 800 is measured by the page checks (a University Challenge Starter ends at 687 px).
   assert.equal(deadHelp({ dead: false, buzzes: [] }), null);
@@ -178,9 +178,9 @@ test('change 20: starter and bonus side by side only from 900 x 700, and the Dea
   assert.equal(deadHelp({ dead: true, buzzes: [{ team: 0, seat: 0, result: 'neg' }] }).error, true);
 });
 
-// ---- Change 21: the room board ------------------------------------------------------------------------
+// ---- The room board ------------------------------------------------------------------------
 
-test('change 21: long names are marked, and a closed scorer page says these are the last scores', async () => {
+test('long names are marked, and a closed scorer page says these are the last scores', async () => {
   assert.equal(longName('Oxford Brookes University Trivia Society Second Team'), true);   // 52 characters
   assert.equal(longName('University of Edinburgh QS A'), false);   // 28: the limit
   assert.equal(longName('University of Edinburgh QS AB'), true);   // 29
@@ -192,9 +192,9 @@ test('change 21: long names are marked, and a closed scorer page says these are 
   assert.equal(goneLine(open, derive(open)), "The scorer's page closed or reloaded. These are the last scores, during Q2.");
   const none = play('ukqb', []).match;
   assert.equal(goneLine(none, derive(none)), "The scorer's page closed or reloaded. These are the last scores.");
-  // An upright phone stacks the teams with the score at min(30vw, 17vh): 390 x 664 gives min(117, 112.88) = 112.88 px, against
-  // 1.8.0's 66.3 px; 375 x 812 gives min(112.5, 138.04) = 112.5 px.
-  const html = await read('../index.html');
+  // An upright phone stacks the teams with the score at min(30vw, 17vh): 390 x 664 gives min(117, 112.88) = 112.88 px;
+  // 375 x 812 gives min(112.5, 138.04) = 112.5 px.
+  const html = await read('../docs/index.html');
   const upright = mediaBlock(html, '(orientation: portrait)');
   assert.match(upright, /\.board-teams \{ grid-template-columns: minmax\(0, 1fr\); \}/);
   assert.match(upright, /\.board-score \{ font-size: min\(30vw, 17vh\); \}/);

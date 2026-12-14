@@ -1,10 +1,10 @@
-// The round-vs-packet warning (Skor 1.16.0): in packet mode, a Round that is a number
+// The round-vs-packet warning: in packet mode, a Round that is a number
 // and a packet whose number differs give one line, at Start and in the Save QBJ dialog, with Change Round to the packet's.
 // It never blocks, and says nothing when the packet has no number.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { packetNumberOf, roundPacketWarning, packetForMatch } from '../packet-match.js';
-import { newMatch, applyAction } from '../engine.js';
+import { packetNumberOf, roundPacketWarning, packetForMatch } from '../docs/packet-match.js';
+import { newMatch, applyAction } from '../docs/engine.js';
 import { parseStep, testRules } from './helpers.mjs';
 
 test("the packet's number: qbreader's number first, then a number named in the file name, then 3.6's rule", () => {
@@ -42,7 +42,7 @@ const match = round => {
 };
 
 test('the Save QBJ dialog carries the warning only when Round and the packet differ', async () => {
-  const { qbjWords } = await import('../view-qbj.js');
+  const { qbjWords } = await import('../docs/view-qbj.js');
   assert.deepEqual(qbjWords(match('4')).packetRound, { round: 4, packet: 5, text: 'Round 4, but this is packet 5. Round 4 usually reads packet 4.', change: 'Change Round to 5' });
   assert.equal('packetRound' in qbjWords(match('5')), false);
   assert.equal('packetRound' in qbjWords(match('')), false);

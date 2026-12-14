@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SESSION_PRESETS, GAME_LABEL, SESSION_LABEL, sessionOffered, sessionOn, shownSeats, addSeatBox, sessionSeats, sessionRoster,
-} from '../view-setup-session.js';
-import { teamsFromDraft, sessionTeamsFromDraft } from '../view-setup.js';
-import { PRESETS, rulesFromPreset } from '../presets.js';
-import { rosterSeats, fillPlan, roundProblem } from '../tournament.js';
-import { newMatch, applyAction, derive } from '../engine.js';
+} from '../docs/view-setup-session.js';
+import { teamsFromDraft, sessionTeamsFromDraft } from '../docs/view-setup.js';
+import { PRESETS, rulesFromPreset } from '../docs/presets.js';
+import { rosterSeats, fillPlan, roundProblem } from '../docs/tournament.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
 
 const draft = (presetId = 'ukqb', session = true, a = ['', '', '', ''], b = ['', '', '', '']) => ({
   presetId, session, rules: rulesFromPreset(presetId),

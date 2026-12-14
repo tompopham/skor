@@ -1,17 +1,17 @@
-// Skor 1.12.0: a buzzer session's stats, printed scoresheet and files: grid columns only for
+// A buzzer session's stats, printed scoresheet and files: grid columns only for
 // players who had a place, Other's pp20 blank, the move and arrival lines, the halftime row (sessions only), no QBJ file,
 // and the awkward names in all 20 places through stats, sheet, CSV, file names, a Send match link, the board and Home.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, applyAction, derive } from '../engine.js';
-import { rulesFromPreset } from '../presets.js';
-import { toCSV, toScoresheetHTML, swapLines, sheetRows, fileName, resultLine } from '../files.js';
-import { canSaveQbj, qbjReason, QBJ_SESSION, QBJ_TRIVIA, toQbj } from '../qbj.js';
-import { matchLink, readLink } from '../link.js';
-import { parseBackup } from '../storage.js';
-import { boardModel } from '../view-board.js';
-import { recentRows } from '../view-side.js';
-import { sentWords } from '../view-send.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { toCSV, toScoresheetHTML, swapLines, sheetRows, fileName, resultLine } from '../docs/files.js';
+import { canSaveQbj, qbjReason, QBJ_SESSION, QBJ_TRIVIA, toQbj } from '../docs/qbj.js';
+import { matchLink, readLink } from '../docs/link.js';
+import { parseBackup } from '../docs/storage.js';
+import { boardModel } from '../docs/view-board.js';
+import { recentRows } from '../docs/view-side.js';
+import { sentWords } from '../docs/view-send.js';
 
 let clock = 1_800_000_000_000;
 const act = (match, ...actions) => actions.flat().reduce((m, action) => applyAction(m, action, (clock += 15000)), match);
@@ -83,7 +83,7 @@ test('the grid has a column for each player who had a place, under their own nam
   assert.deepEqual([...headRow2(loneHtml).matchAll(/<th class="seat"><bdi>([^<]*)<\/bdi><\/th>/g)].map(x => x[1]), ['Other', 'Other']);
 });
 
-test('moves and arrivals read as the spec words, on the sheet, the list, the CSV and the editor\'s wording', () => {
+test('moves and arrivals read in the same words on the sheet, the list, the CSV and the editor\'s wording', () => {
   const m = played();
   const lines = swapLines(m);
   assert.deepEqual(lines.map(l => l.text), ['Bob moved from Pippa to Nell after Q3.', 'Mei joined Pippa after Q3.']);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive, ruleChangeDiff, RefusedError } from '../engine.js';
+import { applyAction, derive, ruleChangeDiff, RefusedError } from '../docs/engine.js';
 import { play } from './helpers.mjs';
 
 test('editing cycle 3 of 20 keeps cycles 4 to 20 and reworks scores', () => {
@@ -64,7 +64,6 @@ test('a tie ended by hand with no overtime played has no overtime phase', () => 
   assert.equal(d.phase.regulationOver, true);                 // regulation ended where the match did
   assert.deepEqual(play('ukqb', [...Array(20).fill('dead'), 'dead', 'end']).d.phase.overtime, { mode: 'suddenDeath', index: 1 });
 });
-// R20 still holds: a starter that already has a buzz in when time is called waits for the one allowed buzz.
 test('a starter with a buzz in when time is called still waits for the allowed buzz', () => {
   const { d } = play('uc', ['A1 neg', 'time allow']);
   assert.equal(d.cycles[0].closed, false); assert.equal(d.open.afterTimeBuzz, true);
@@ -162,8 +161,8 @@ test('replaceCycle fills in missing fields, drops unknown ones and keeps format 
     id: 'c1', type: 'normal', format: 'normal', clue: 0, streak: [], eligible: null,
     buzzes: [{ team: 0, seat: 1, result: 'neg' }], lostTurn: [], dead: false, noBonus: false, bonus: null,
     bonusNumberOverride: null, allowAfterTime: null, note: '',
-    openedAt: 1, closedAt: 1,                                  // the replaced cycle's own times (v2 3.1)
-    protests: [], thrownOut: [],                               // the cycle's own lists, kept by Save (v2 5)
+    openedAt: 1, closedAt: 1,                                  // the replaced cycle's own times
+    protests: [], thrownOut: [],                               // the cycle's own lists, kept by Save
   });
   assert.deepEqual(derive(next).scores, [-5, 0]);
   const trivia = play('consensus', ['format jackpot', 'clue', 'dead']).match;
@@ -212,8 +211,8 @@ test('insert: a dead cycle with the next id before the one named, and the open c
     id: 'c3', type: 'normal', format: 'normal', clue: 0, streak: [], eligible: null,
     buzzes: [], lostTurn: [], dead: true, noBonus: false, bonus: null,
     bonusNumberOverride: null, allowAfterTime: null, note: '',
-    openedAt: null, closedAt: null,                            // an inserted cycle has no times (v2 3.1)
-    protests: [], thrownOut: [],                               // and no protests or thrown-out questions (v2 5)
+    openedAt: null, closedAt: null,                            // an inserted cycle has no times
+    protests: [], thrownOut: [],                               // and no protests or thrown-out questions
   });
   const d = derive(next);
   assert.equal(d.open.stage, 'bonus'); assert.equal(d.open.cycleId, 'c2'); assert.deepEqual(d.scores, [40, 10]);

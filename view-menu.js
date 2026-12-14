@@ -1,6 +1,6 @@
 // The scoring screen's menu in two levels. Menu holds the eleven
 // buttons used mid-match, in three groups; More holds the other eleven (Send match last, on a row of its own;
-// Win % under the keys, from 1.10.0). Each panel has a fixed header with its title and
+// Win % under the keys). Each panel has a fixed header with its title and
 // Close (and, on More, a Menu button back). A greyed button keeps its label and says why on a second line, and a
 // Timeout names its team in full on its second line, so two long names never read the same. The two settings in More
 // switch in place and show their state, without closing the panel. menuModel() is pure, for the tests; showMenu()
@@ -48,7 +48,7 @@ function menuGroups(match, state, updateReady) {
       { value: 'halftime', label: 'Halftime (score check)', full: true, ...why(!halftimeOk, halftimeWhy) }),
     group('Players and questions',
       { value: 'subs', label: 'Swap players', full: true, ...why(!swapReady, 'between questions only') },
-      ...(isSession(match) ? [{ value: 'players', label: 'Players', full: true, ...why(!swapReady, 'between questions only') }] : []),   // 1.12.0: a session's Players screen
+      ...(isSession(match) ? [{ value: 'players', label: 'Players', full: true, ...why(!swapReady, 'between questions only') }] : []),   // a session's Players screen
       { value: 'protest', label: 'Protest', ...why(!aim, 'no question yet') },
       { value: 'throwout', label: 'Throw out', ...why(!aim, 'no question yet') }),
     group('Match',
@@ -121,7 +121,7 @@ export async function showMenu(api, model, onToggle) {
       back: panel === 'more' ? { label: 'Menu', value: 'back' } : null,
       body: finish => [update, panelBody(groups, finish, toggled)],
     });
-    if (choice === 'win') { await api.winDialog(); return 'cancel'; }   // Win % (1.10.0): its own dialog, then the screen redraws
+    if (choice === 'win') { await api.winDialog(); return 'cancel'; }   // Win %: its own dialog, then the screen redraws
     if (choice === 'more') panel = 'more';
     else if (choice === 'back') panel = 'menu';
     else return choice;

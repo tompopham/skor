@@ -42,10 +42,10 @@ const CSS = `
 }
 `;
 
-// The buzzer-session Jailbreak rule's choices (1.15.0, engine.js cycleEntries).
+// The buzzer-session Jailbreak rule's choices (engine.js cycleEntries).
 const SESSION_BREAK_CHOICES = [['four', 'Four named players are out'], ['all', 'Every named player is out']];
 
-// ---- Rule inputs (moved from view-setup.js for version 1.6.0) -------------------------------------
+// ---- Rule inputs -------------------------------------
 
 const getAt = (object, path) => path.split('.').reduce((o, key) => o?.[key], object);
 function setAt(object, path, value) {
@@ -189,8 +189,8 @@ function clockFields(rules) {
 
 // Every value of the rules as an input, plus the trivia
 // values for Consensus and GradWrite. Edits go straight into `rules`.
-// `session` (1.15.0) adds the buzzer-session Jailbreak rule to the trivia group; a game never shows it.
-// `teams` (1.24.0): with three or four, a line says how the negs and bounce-backs work then.
+// `session` adds the buzzer-session Jailbreak rule to the trivia group; a game never shows it.
+// `teams`: with three or four, a line says how the negs and bounce-backs work then.
 function rulesPanel(rules, { session = false, teams = 2 } = {}) {
   const panels = [];
 

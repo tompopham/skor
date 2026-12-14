@@ -1,4 +1,4 @@
-// The Players screen of a buzzer session (Skor 1.12.0), from the scoring screen's Menu and built the way the
+// The Players screen of a buzzer session, from the scoring screen's Menu and built the way the
 // swap screen is (view-swap.js): a card that stays open, so several changes can be made one after another, closed by Close,
 // Cancel or the back button with nothing more recorded. It lists each team's named players in the order the grid shows them.
 // Tap a player for "Move to <other team>" or "Take off"; "Add player" under each team asks for a name. Every change is one
@@ -27,7 +27,7 @@ export function playerColumns(match, seats) {
   }));
 }
 
-// The second card for one player: its title and its actions. With three or four teams (1.24.0) a Move to for each other team,
+// The second card for one player: its title and its actions. With three or four teams a Move to for each other team,
 // in screen order, whose value names it ("move:2").
 export function personChoices(match, team, seat, seats) {
   const moves = match.teams.length === 2 ? [{ value: 'move', label: `Move to ${teamName(match, 1 - team)}` }]

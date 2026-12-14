@@ -1,4 +1,4 @@
-// The schedule (Skor 1.16.0): the table a TD pastes on the TD check page, its fault lines, the
+// The schedule: the table a TD pastes on the TD check page, its fault lines, the
 // tournament file with the schedule in QBJ's phases (slots in `card`, a String in QBJ 2.1.1), the kept copy on Setup, and
 // the Round and Room pickers' logic. Teapot Trophy 8 is made up: 8 teams, 2 pools of 4 for 3 rounds, then a top
 // and a bottom bracket of 4 for 3 rounds. Its names are the awkward ones 7.9 asks for.
@@ -8,11 +8,11 @@ import {
   readScheduleTable, scheduleSummary, slotsText, splitLine, roundNumber, roomName, withSchedule, readTournamentFile, scheduleFromData,
   scheduleFileName, scheduleTable, roundChoices, roomChoices, scheduledGame, pickGame, offScheduleLine, nextPlace, nextPick, NOT_FILLED,
   pickerPlan, withoutPicked,
-} from '../schedule.js';
-import { tableAfterLoad } from '../td-schedule.js';
-import { readTournament } from '../td-check.js';
-import { readSavedTournament, saveTournamentFile } from '../tournament.js';
-import { loadTournamentText } from '../storage.js';
+} from '../docs/schedule.js';
+import { tableAfterLoad } from '../docs/td-schedule.js';
+import { readTournament } from '../docs/td-check.js';
+import { readSavedTournament, saveTournamentFile } from '../docs/tournament.js';
+import { loadTournamentText } from '../docs/storage.js';
 
 const POOL_A = ['Kelpie A', 'Puffin', "O'Brien Hall", "Zoë's Quiz Club"];
 const POOL_B = ['Kelpie B', 'Thistle 🦔', 'النخبة', 'a, b'];

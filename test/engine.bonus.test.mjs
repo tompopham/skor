@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive } from '../engine.js';
+import { applyAction, derive } from '../docs/engine.js';
 import { play, refused } from './helpers.mjs';
 
 test('set closes when every part has a result', () => {
@@ -127,7 +127,7 @@ test('UC: changing the starter type during the bonus moves the held set', () => 
 test('the override changes only its own cycle\'s number', () => {
   const { d } = play('ukqb', ['A1 ten', 'bonusno 7', 'all', 'B1 ten']);
   assert.deepEqual(d.scores, [40, 10]); assert.equal(d.cycles[0].bonusNumber, 7);
-  assert.equal(d.open.bonus.number, 1);   // v2 2.1: the lowest number not yet played (1.0.4 gave 2, counting bonuses played)
+  assert.equal(d.open.bonus.number, 1);   // the lowest number not yet played (1.0.4 gave 2, counting bonuses played)
   assert.equal(play('ukqb', ['dead']).d.cycles[0].bonusNumber, null);
 });
 

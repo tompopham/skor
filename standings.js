@@ -1,4 +1,4 @@
-// Standings and the afternoon brackets (Skor 1.16.0). No screen code here, so the tests run it. At lunch the
+// Standings and the afternoon brackets. No screen code here, so the tests run it. At lunch the
 // TD check page adds up the morning's game files (td-check.js readGame and gameStats), ranks each pool by the TD's rule, and
 // fills the afternoon's slots from the pools' order ("A1" is pool A's 1st), so the TD can make the afternoon link.
 //

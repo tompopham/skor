@@ -1,6 +1,6 @@
 // Protests and thrown-out questions. The record holds only facts: on each cycle,
-// `protests` ({ team, player, part, points, status, text, givenAnswer?, answerLine?, at }; the two answers from 1.13.0, kept
-// only when typed, so a protest without them is the record 1.12.0 made) and `thrownOut` ({ part, at, note, keepTeam,
+// `protests` ({ team, player, part, points, status, text, givenAnswer?, answerLine?, at }; the two answers kept
+// only when typed, so a protest without them reads as an older record does) and `thrownOut` ({ part, at, note, keepTeam,
 // badPart, original }). A protest never changes a score: the scorer fixes the question with Edit, and
 // nothing here works out whether a protest matters. A throw-out moves what was entered into `original` and
 // blanks the cycle for the replacement, which is scored on the same line.
@@ -27,7 +27,7 @@ const MOVED = ['type', 'format', 'clue', 'streak', 'eligible', 'buzzes', 'lostTu
 // A protest as the record keeps it, without its time. The team is 0 or 1, the player null or a line-up id of one of
 // that team's named players, the part 'tossup' or a bonus part number the rules' sets have, the points a whole
 // number from 0 up. A missing status reads 'open', a missing text '' and a missing player null. The answer given and
-// the answer line (1.13.0, both optional: ACF H.3 and NAQT J.9 ask only that a protest explain itself) must be text, and
+// the answer line (both optional: ACF H.3 and NAQT J.9 ask only that a protest explain itself) must be text, and
 // are kept only when they hold more than spaces.
 function checkedProtest(match, given) {
   const bad = detail => new RefusedError('bad-protest', detail);
@@ -150,8 +150,8 @@ export const readBonuses = cycle => (cycle.thrownOut ?? []).flatMap(({ part, ori
 // ---- Copy for Discord -----------------------------------------------------------------------
 
 // The block one protest puts on the clipboard: the competition and round, the teams (the left team
-// first), the question, who protested, the answer given, the answer line and the explanation (each only when typed; the
-// explanation was "Reason:" until 1.13.0), the points at stake, the status and the score after that question.
+// first), the question, who protested, the answer given, the answer line and the explanation (each only when typed),
+// the points at stake, the status and the score after that question.
 // Names go in as typed (a blank team name reads "Team A" or "Team B", as everywhere on the page). '' when the
 // cycle or the protest is not there.
 export function protestText(match, derived, cycleId, index) {

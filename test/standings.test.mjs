@@ -1,4 +1,4 @@
-// Standings and the afternoon brackets (Skor 1.16.0). The known answer is Teapot Trophy 8's
+// Standings and the afternoon brackets. The known answer is Teapot Trophy 8's
 // morning, played through Skor's engine and written by its QBJ export (teapot-morning.mjs), with the standings worked by
 // hand for each rule. The rest are made-up game
 // files for each rule of the step: YellowFruit 4.0.18's sums, ties, choices, swaps, missing and extra games.
@@ -6,14 +6,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   standings, standingsText, ruleLines, afternoonGrid, gamesText, goesText, ppbText, p20Text, recordText, ordinal, YF_DIFFERS, CARRY_OVER,
-} from '../standings.js';
-import { readGame, readTournament, gameStats } from '../td-check.js';
-import { readScheduleTable } from '../schedule.js';
-import { afternoonPayload } from '../schedule-link.js';
-import { scorerBase, missingQuestion } from '../td-standings.js';
-import { scheduleFileName, withSchedule, readTournamentFile, pickGame } from '../schedule.js';
-import { overtimeIncludesBonuses } from '../standings.js';
-import { loadTdRule, saveTdRule } from '../storage.js';
+} from '../docs/standings.js';
+import { readGame, readTournament, gameStats } from '../docs/td-check.js';
+import { readScheduleTable } from '../docs/schedule.js';
+import { afternoonPayload } from '../docs/schedule-link.js';
+import { scorerBase, missingQuestion } from '../docs/td-standings.js';
+import { scheduleFileName, withSchedule, readTournamentFile, pickGame } from '../docs/schedule.js';
+import { overtimeIncludesBonuses } from '../docs/standings.js';
+import { loadTdRule, saveTdRule } from '../docs/storage.js';
 import { TOURNAMENT, TABLE, POOL_A, POOL_B, playMorning } from './teapot-morning.mjs';
 
 const text = value => (Array.isArray(value.line) ? value.line : [value.line]).map(part => (typeof part === 'string' ? part : part.b)).join('');
@@ -378,7 +378,7 @@ test('the tournament file saved with the afternoon filled reads back: slots kept
 });
 
 test("a link round numbered as one of the phone's morning rounds is left out: the morning is kept", async () => {
-  const { mergeAfternoon } = await import('../schedule.js');
+  const { mergeAfternoon } = await import('../docs/schedule.js');
   const morning = SCHEDULE.rounds[0];
   const merged = mergeAfternoon(SCHEDULE, { rounds: [{ round: 1, games: [{ room: 'Room 1', sides: [{ team: 'X' }, { team: 'Y' }] }] }] });
   assert.deepEqual(merged.rounds[0], morning);

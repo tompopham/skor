@@ -1,23 +1,23 @@
-// Skor 1.24.0: three or four teams on the screens and in the files: setup, keys, Players, the score
+// Three or four teams on the screens and in the files: setup, keys, Players, the score
 // lines, the scoresheet, CSV, file names, backups, links and the room board; awkward names through all of them; and a replay of
 // Fri 4 Dec 2026 (three one-person teams, a 24-tossup packet, a tie at the end, sudden death between the two leaders).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rulesFromPreset } from '../presets.js';
-import { newMatch, applyAction, derive } from '../engine.js';
-import { sessionRules, screenPlaces } from '../session.js';
-import { teamCount, setTeamCount, teamsSummary, teamCountOffered, otherNameProblem, blankTeam } from '../view-setup-session.js';
-import { sessionTeamsFromDraft, teamsFromDraft, nextBox } from '../view-setup.js';
-import { keyToCommand, sessionSeatOfKey, sittingNow } from '../keys.js';
-import { placeCells } from '../view-session-grid.js';
-import { personChoices, playerColumns } from '../view-players.js';
-import { toCSV, toScoresheetHTML, sheetRows, fileName, resultLine } from '../files.js';
-import { matchLink, readLink } from '../link.js';
-import { parseBackup } from '../storage.js';
-import { boardModel, looksLikeMatch } from '../view-board.js';
-import { recentRows } from '../view-side.js';
-import { checkLine } from '../view-banners.js';
-import { namesAnd, leftRight } from '../view-common.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { sessionRules, screenPlaces } from '../docs/session.js';
+import { teamCount, setTeamCount, teamsSummary, teamCountOffered, otherNameProblem, blankTeam } from '../docs/view-setup-session.js';
+import { sessionTeamsFromDraft, teamsFromDraft, nextBox } from '../docs/view-setup.js';
+import { keyToCommand, sessionSeatOfKey, sittingNow } from '../docs/keys.js';
+import { placeCells } from '../docs/view-session-grid.js';
+import { personChoices, playerColumns } from '../docs/view-players.js';
+import { toCSV, toScoresheetHTML, sheetRows, fileName, resultLine } from '../docs/files.js';
+import { matchLink, readLink } from '../docs/link.js';
+import { parseBackup } from '../docs/storage.js';
+import { boardModel, looksLikeMatch } from '../docs/view-board.js';
+import { recentRows } from '../docs/view-side.js';
+import { checkLine } from '../docs/view-banners.js';
+import { namesAnd, leftRight } from '../docs/view-common.js';
 
 const forSession = (id, tossups) => sessionRules(rulesFromPreset(id), rulesFromPreset(id), tossups);
 const make = (names, { id = 'ukqb', tossups = 20, seats = n => [n] } = {}) => newMatch({

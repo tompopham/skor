@@ -33,5 +33,5 @@ export const isSession = match => match?.session === true;
 // The places a team has: 4 in a game, 11 in a session. Every seat loop in engine.js, lineup.js and app.js runs to this.
 export const seatCount = match => (isSession(match) ? SESSION_PLACES : GAME_SEATS);
 
-// A move's receiving team (1.24.0): `toTeam` with more than two teams; with two, the other team, so older markers read as before.
+// A move's receiving team: `toTeam` with more than two teams; with two, the other team, so older markers read as before.
 export const moveTo = marker => (Number.isInteger(marker?.toTeam) ? marker.toTeam : 1 - marker.team);

@@ -1,13 +1,13 @@
-// Consensus and GradWrite as buzzer sessions (Skor 1.15.0). Both rulebooks cap a team at four on
+// Consensus and GradWrite as buzzer sessions. Both rulebooks cap a team at four on
 // the buzzers, so the two rules written for four players needed a call: in a session Other (several people) never goes to jail,
 // a team breaks out when four of its named players are out (or, with sessionBreak 'all', when every named player sitting is),
 // a team of fewer than four named players keeps the short-team rule (Brick or No Advantage), and a Split set takes any number of
 // a team's players, Other among them if ticked. Jackpot, Double Jump and Streak are team or first-buzzer rules and are unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { OTHER_PLACE, OTHER_ID, SESSION_PLACES, sessionBreakOf } from '../session.js';
-import { rulesFromPreset } from '../presets.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { OTHER_PLACE, OTHER_ID, SESSION_PLACES, sessionBreakOf } from '../docs/session.js';
+import { rulesFromPreset } from '../docs/presets.js';
 
 let clock = 1_800_000_000_000;
 const act = (match, ...actions) => actions.flat().reduce((m, action) => applyAction(m, action, (clock += 15000)), match);
@@ -183,12 +183,12 @@ test('Double Jump in a session: only the team that got the first may answer the 
   assert.equal(refusal(m, buzz(0, 5)), null);
 });
 
-// ---- The screens' pure parts (1.15.0) ----------------------------------------------------------------
+// ---- The screens' pure parts ----------------------------------------------------------------
 
-import { SPLIT_WORDS, splitFits, sessionJailLine } from '../view-score.js';
-import { detailFields, detailsForMatch, SESSION_DETAIL } from '../view-setup.js';
-import { ruleChangeLines, rulesDiffer } from '../view-rules.js';
-import { toScoresheetHTML } from '../files.js';
+import { SPLIT_WORDS, splitFits, sessionJailLine } from '../docs/view-score.js';
+import { detailFields, detailsForMatch, SESSION_DETAIL } from '../docs/view-setup.js';
+import { ruleChangeLines, rulesDiffer } from '../docs/view-rules.js';
+import { toScoresheetHTML } from '../docs/files.js';
 
 test('the Split question: a session takes any number a team, at least one; a game one or two', () => {
   assert.equal(splitFits([[0, 1, 2, 10], [3]], true), true);
@@ -234,7 +234,7 @@ test('Edit rules: the session Jailbreak rule reads in words, and a record withou
   assert.deepEqual(ruleChangeLines(old, after), ['In this session a team breaks jail when: Four named players are out to Every named player is out']);
 });
 
-import { PRESETS } from '../presets.js';
+import { PRESETS } from '../docs/presets.js';
 
 test('every format\'s session has Other on both teams from the start, even with no names typed, and Other can answer', () => {
   for (const { presetId } of PRESETS) {

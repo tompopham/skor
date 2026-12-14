@@ -89,7 +89,7 @@ function unclearItem({ name, said, placed, at, beyond, round }) {
 function folderItem({ name, path, round, groups, real, because, at }, folderNames) {
   const target = folderNames.get(real);
   const right = groups.get(real).map(label => (label === 'the file name' ? 'its file name' : 'the round inside it'));
-  // A file name that says another round too (all three places disagree) is part of the same fix (1.19.0).
+  // A file name that says another round too (all three places disagree) is part of the same fix.
   const nameRound = round.fileName;
   const nameWrong = has(nameRound) && nameRound !== real;
   return item('folder', 'Game in the wrong folder', `Fix: Move it to ${target ? `the "${target}" folder` : `a round ${real} folder`}${nameWrong ? ` and change the round in its file name to ${real}` : ''}.`,
@@ -142,7 +142,7 @@ export function wrongRoundItems(games, { rows, gameRows, first, scheduled }) {
 }
 
 // A game YellowFruit's main Import cannot place, or will refuse, is put in the grid in the round its item worked out,
-// since that is where the TD will import it (1.19.0); the others stay where YellowFruit will put them. Gives path -> round.
+// since that is where the TD will import it; the others stay where YellowFruit will put them. Gives path -> round.
 export function importRounds(rounds) {
   const moveTo = new Map();
   for (const entry of rounds) {
@@ -155,7 +155,7 @@ export function importRounds(rounds) {
 
 // A game all of whose places agree on a round can still be in the wrong one: MODAQ not advanced to the next round gives
 // a team two games in one round and none in the next. When exactly one game, moved to exactly one round, clears the
-// doubles of both its teams and fills a gap for each, it is probably that game (1.19.0). `layout` is what layoutGames gave
+// doubles of both its teams and fills a gap for each, it is probably that game. `layout` is what layoutGames gave
 // for the round YellowFruit will use; `rounds` the round items so far (a game with one is left out).
 export function movedItems({ placed, cells }, rounds, { rows, exact, gridRounds, gridRows }) {
   const candidates = movedCandidates({ placed, cells }, rounds, { exact, gridRounds, gridRows });

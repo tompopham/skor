@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
-import { VERSION } from '../version.js';
+import { VERSION } from '../docs/version.js';
 
-const SITE = new URL('../', import.meta.url);
+const SITE = new URL('../docs/', import.meta.url);
 
 test('sw.js version matches version.js', async () => {
-  const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+  const sw = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8');
   assert.match(sw, new RegExp(`const VERSION = '${VERSION.replace(/\./g, '\\.')}'`));
 });
 
@@ -22,7 +22,7 @@ test('sw.js keeps a copy of every file in site/, so the scorer opens with no sig
   const kept = new Set(await precached());
   // sw.js itself is fetched by the browser, never from its own cache. Hidden files (.DS_Store) are not site files.
   // CNAME is read by GitHub, not by the page, and GitHub does not serve it (see the test below).
-  const onDisk = (await readdir(SITE)).filter(name => !name.startsWith('.') && name !== 'sw.js' && name !== 'CNAME' && !['CHANGELOG.md', 'eslint.config.mjs', 'package.json', 'LICENSE', 'test', 'node_modules', 'package-lock.json'].includes(name));
+  const onDisk = (await readdir(SITE)).filter(name => !name.startsWith('.') && name !== 'sw.js' && name !== 'CNAME');
   const missing = onDisk.filter(name => !kept.has(name));
   assert.deepEqual(missing, [], 'a site file that sw.js does not keep would be missing offline');
 });

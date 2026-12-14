@@ -23,7 +23,7 @@ export const FORMATS = {
   unrevealedSet: 'Unrevealed Set', mystery: 'Mystery', linkedSet: 'Linked Set',
 };
 
-// Teams (1.24.0): a game has two; a buzzer session two to four. Every per-team list (scores, points, entries)
+// Teams: a game has two; a buzzer session two to four. Every per-team list (scores, points, entries)
 // has one entry a team, so a two-team record reads exactly as before.
 const MAX_TEAMS = 4;
 export const teamsOf = match => match.teams.map((_, t) => t);
@@ -51,7 +51,7 @@ export function teamOut(cycle, team, format) {
   return buzzCount(cycle, team) > 0 || (format === 'streak' && cycle.streak.some(s => s.team === team));
 }
 // Whether a team is kept out of a cycle by earlier ones: in jail, or locked out of a Double Jump.
-// In a session (1.15.0) a team whose ticked Split players have all left is kept out too (its Split list is empty).
+// In a session a team whose ticked Split players have all left is kept out too (its Split list is empty).
 export const shutOut = (entry, team) => entry.lockedOut[team] || entry.jailedOut[team]
   || (entry.format === 'split' && Array.isArray(entry.eligible?.[team]) && entry.eligible[team].length === 0);
 // A cycle plays a bonus when its starter was answered correctly and a set was opened for it.
@@ -78,7 +78,7 @@ const withDefaultRules = rules => ({
 });
 
 // `session` true starts a buzzer session, marked `session: true`; a game has no such field.
-// A game has two teams; a session two to four (1.24.0): more than two are refused for a game, and above two
+// A game has two teams; a session two to four: more than two are refused for a game, and above two
 // the rules lose any bounce-backs.
 // `packet` (packet mode) is copied in as { ref, tossups, bonuses }; with none the record has no such field.
 export function newMatch({ rules, teams, details = {}, display = {}, id, now, session = false, packet = null }) {
@@ -87,7 +87,7 @@ export function newMatch({ rules, teams, details = {}, display = {}, id, now, se
     id, createdAt: now, changedAt: now, rev: 0, nextCycleNo: 1,
     ...(session === true ? { session: true } : {}),
     rules: withDefaultRules(rules),
-    details: { competition: '', venue: '', round: '', room: '', reader: '', scorer: '', ...details },   // room: 1.11.0
+    details: { competition: '', venue: '', round: '', room: '', reader: '', scorer: '', ...details },
     teams: Array.from({ length: count }, (_, t) => copyTeam(teams?.[t], session === true)),
     display: { leftTeam: 0, seatOrder: 'asc', ...display },
     cycles: [],
@@ -122,5 +122,5 @@ export function addCycle(match) {
   return cycle;
 }
 
-// The teams level at the top of `score` (1.24.0): with two teams, both when level. Sudden death is played by these alone.
+// The teams level at the top of `score`: with two teams, both when level. Sudden death is played by these alone.
 export const topTeams = score => { const top = Math.max(...score); return score.flatMap((points, t) => (points === top ? [t] : [])); };

@@ -1,5 +1,5 @@
-// The afternoon link (Skor 1.16.0): the afternoon's rounds in a "#s1." link the TD posts in Discord, read
-// back on a scorer's phone and put into the kept tournament file. These tests hold the link to the spec: it reads back to
+// The afternoon link: the afternoon's rounds in a "#s1." link the TD posts in Discord, read
+// back on a scorer's phone and put into the kept tournament file. These tests hold the link to its promises: it reads back to
 // the very afternoon sent, awkward names and all; a 40-team afternoon stays under 1,900 characters (so the test fails if
 // the format grows); a link cut short, damaged, from a newer Skor or holding something else says what to do; and Use this
 // schedule keeps the morning and the rosters, fills the afternoon's teams and records when the link was made.
@@ -9,12 +9,12 @@ import { deflateRawSync } from 'node:zlib';
 import {
   isScheduleLink, afternoonPayload, scheduleLink, afternoonFrom, readScheduleLink, madeAt, afternoonLines, useQuestion, LINK_LIMIT,
   SCHEDULE_DAMAGED, SCHEDULE_NEWER, NOT_A_SCHEDULE, TOO_LONG, NOT_PLACED, NO_AFTERNOON,
-} from '../schedule-link.js';
-import { isMatchLink, toBase64Url } from '../link.js';
-import { readScheduleTable, withSchedule, pickGame, mergeAfternoon } from '../schedule.js';
-import { readTournament } from '../td-check.js';
-import { readSavedTournament, saveTournamentFile, keepAfternoon } from '../tournament.js';
-import { loadTournamentText } from '../storage.js';
+} from '../docs/schedule-link.js';
+import { isMatchLink, toBase64Url } from '../docs/link.js';
+import { readScheduleTable, withSchedule, pickGame, mergeAfternoon } from '../docs/schedule.js';
+import { readTournament } from '../docs/td-check.js';
+import { readSavedTournament, saveTournamentFile, keepAfternoon } from '../docs/tournament.js';
+import { loadTournamentText } from '../docs/storage.js';
 
 const BASE = 'https://tompopham.github.io/skor/';
 const MADE = new Date(2026, 10, 22, 13, 52).toISOString();   // 13:52 on the phone's own clock

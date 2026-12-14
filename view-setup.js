@@ -7,15 +7,15 @@
 // with Rules and Details beside it and a one-line summary under it, then the two team cards with no labels (the seat
 // number in a gutter), then Match details (shown only when opened), and Start in a bar held at the bottom. Rules opens the
 // Rules screen (view-rules.js), which edits the draft's rules and comes back here.
-// Version 1.9.0: no Captain buttons (a saved match still carries
+// No Captain buttons (a saved match still carries
 // captain: null), Enter in a name box moves to the next one and never starts the match, switching format after the rules were
 // edited asks first, and two names that look alike get one short line under seat 4 and a heavier border.
-// Version 1.11.0: Match details gain Room and the tournament file's Load and Remove; with a file
+// Match details gain Room and the tournament file's Load and Remove; with a file
 // loaded, a team name box offers the registered teams and fills the seats from the one picked (view-tournament.js), a
 // name not in the file is marked, and Start needs the round as a whole number.
-// Version 1.12.0: a choice under the format, Game or Buzzer session (view-setup-session.js). In a session each
+// A choice under the format, Game or Buzzer session (view-setup-session.js). In a session each
 // team shows 4 name boxes and Add player (up to 10), no Bench, and Start needs no round and builds the session record.
-// Version 1.14.0: in a window at least 1024 px wide, a quizbowl format gains Packet beside Rules and Details,
+// In a window at least 1024 px wide, a quizbowl format gains Packet beside Rules and Details,
 // which opens the packet choice (view-packet.js); Start copies the chosen packet into the match.
 
 import { PRESETS, DEFAULT_PRESET_ID, rulesFromPreset, presetUnverified } from './presets.js';
@@ -38,7 +38,7 @@ const SIDE = ['A', 'B', 'C', 'D'];
 const DETAIL_FIELDS = [
   ['competition', 'Competition'], ['venue', 'Venue'], ['round', 'Round'], ['room', 'Room'], ['reader', 'Reader'], ['scorer', 'Scorer'],
 ];
-// A buzzer session also asks which packet is being read (1.15.0),
+// A buzzer session also asks which packet is being read,
 // so each question's subject can be looked up later from its number. Free text, as "GradWrite Spring 2026, pack 11".
 // A game never shows it and its record never has the field; a packet loaded in Packet names itself and needs nothing typed.
 export const SESSION_DETAIL = ['packet', 'Packet played (set and number)'];
@@ -54,12 +54,12 @@ function freshDraft() {
     teams: [0, 1].map(() => ({ name: '', seats: ['', '', '', ''], bench: ['', ''] })),
     details: { competition: '', venue: '', round: '', room: '', reader: '', scorer: '' },
     open: { details: false, bench: [false, false], packet: false },
-    session: false,   // 1.12.0: a buzzer session (view-setup-session.js); false is a game
-    packetId: null,   // 1.14.0: the packet chosen for the match, by its id on this device (view-packet.js)
+    session: false,   // a buzzer session (view-setup-session.js); false is a game
+    packetId: null,   // the packet chosen for the match, by its id on this device (view-packet.js)
   };
 }
 
-// ---- Near-duplicate names (research 9, recommendation 19) -----------------------------------
+// ---- Near-duplicate names -----------------------------------
 
 // The number of single-letter changes (add, drop, swap) between two words.
 export function editDistance(a, b) {
@@ -124,7 +124,7 @@ export const formatSwitchAsks = draft => rulesDiffer(draft.rules, rulesFromPrese
 
 // ---- The screen ----------------------------------------------------------------------------
 
-// presetUnverified moved to presets.js in 1.6.0 (view-rules.js needs it too); it is passed on from here for the tests.
+// presetUnverified is in presets.js (view-rules.js needs it too); it is passed on from here for the tests.
 export { presetUnverified };
 
 // One line that says what a set of rules plays like, shown under the Format dropdown, e.g.
@@ -183,11 +183,11 @@ function formatSelect(draft, onPick) {
 // A team card: no labels over the boxes. Row 0 is the team name, in bold, and the Bench button; rows 1 to 4
 // are the seats, each with its number in a narrow gutter (it stays in view after a name is typed). The Bench button shows how
 // many bench names are typed, and opens the bench boxes under the seats. `changed` is told when the boxes Enter walks change.
-// `offLine` (1.16.0): the card's "Not the scheduled game" line and the function that redraws it, or null with no schedule.
+// `offLine`: the card's "Not the scheduled game" line and the function that redraws it, or null with no schedule.
 function teamCard(draft, t, rosterId, changed, now, offLine = null) {
   const team = draft.teams[t];
-  const session = sessionOn(draft);   // 1.12.0: up to 10 name boxes and no bench
-  // With three or four teams (1.24.0) the cards are Team A to Team D, laid out as the scoring screen's 2 x 2 block.
+  const session = sessionOn(draft);   // up to 10 name boxes and no bench
+  // With three or four teams the cards are Team A to Team D, laid out as the scoring screen's 2 x 2 block.
   const label = teamCount(draft) > 2 ? `Team ${SIDE[t]}` : `${t === 0 ? 'Left' : 'Right'} team`;
   const warning = h('p', { class: 'msg', id: `team${t}-alike` });
   const seatBoxes = [];
@@ -198,7 +198,7 @@ function teamCard(draft, t, rosterId, changed, now, offLine = null) {
     seatBoxes.forEach((box, seat) => box.classList.toggle('alike', alike.has(seat)));
   };
   const gutter = text => h('span', { class: 'gut', 'aria-hidden': 'true' }, text);
-  const marks = ratingMarks();   // win % (1.10.0): "not rated" beside a name the ratings file does not know; nothing with no file
+  const marks = ratingMarks();   // win %: "not rated" beside a name the ratings file does not know; nothing with no file
 
   const name = h('input', {
     id: `team${t}-name`, class: 'tbold', maxlength: 60, placeholder: `Team ${SIDE[t]}`, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
@@ -274,7 +274,7 @@ function teamCard(draft, t, rosterId, changed, now, offLine = null) {
     if (draft.open.bench[t]) benchBlock.querySelector('input')?.focus();
   });
 
-  // With a tournament file (1.11.0): the name box offers its teams, and picking one fills the seats and the bench in place,
+  // With a tournament file: the name box offers its teams, and picking one fills the seats and the bench in place,
   // so a phone keeps its keyboard. Every box is told, so the near-duplicate line and the "not rated" marks follow.
   const fill = (seats, bench) => {
     if (session) {
@@ -334,7 +334,7 @@ const detailsContent = (draft, now, api, redraw) => h('div', { class: 'inner' },
   return h('label', { class: 'f' }, h('span', {}, text), input);
 })), tournamentRow(now, api, redraw));
 
-// A fresh draft after a match starts in the same room in the next round of the schedule (1.16.0): Round,
+// A fresh draft after a match starts in the same room in the next round of the schedule: Round,
 // Room and the two teams, whose players the cards then fill. Only with a schedule, after a game (not a session) changed in
 // the last 12 hours; anything that cannot be read leaves the draft as it is.
 function preselected(draft, now, at) {
@@ -354,7 +354,7 @@ function preselected(draft, now, at) {
 
 // What Start makes of the draft: blank team names become Team A and Team B, and a team with no
 // names typed gets seats A1 to A4 (B1 to B4), as the bare-bones page did. The bench is the names typed in its
-// boxes, trimmed, with the empty boxes left out. No captain is asked for since 1.9.0, so none is recorded.
+// boxes, trimmed, with the empty boxes left out. No captain is asked for, so none is recorded.
 export function teamsFromDraft(draft) {
   return draft.teams.slice(0, 2).map((team, t) => {
     const seats = team.seats.slice(0, START_BOXES).map(name => name.trim());
@@ -368,13 +368,13 @@ export function teamsFromDraft(draft) {
   });
 }
 
-// A buzzer session's teams (1.12.0): the named players typed, up to 10, with no bench and no A1 to A4 for an empty team
+// A buzzer session's teams: the named players typed, up to 10, with no bench and no A1 to A4 for an empty team
 // (everyone then plays on Other). Used when sessionOn(draft).
 export function sessionTeamsFromDraft(draft) {
   return draft.teams.slice(0, teamCount(draft)).map((team, t) => ({ name: team.name.trim() || `Team ${SIDE[t]}`, seats: sessionSeats(team), bench: [], captain: null }));
 }
 
-// Forget names (1.13.0), on New match; the tournament file is kept. The saved list holds every name of
+// Forget names, on New match; the tournament file is kept. The saved list holds every name of
 // every match started on this device, newest first, so a practice's names need not stay on the scorer's laptop. The button counts
 // them; the box that asks first says what stays.
 export const forgetLabel = count => (count === 0 ? 'No saved names' : `Forget saved names (${count})`);
@@ -400,7 +400,7 @@ function forgetRow(api, now, redraw) {
   return h('div', { class: 'forgetrow', id: 'forget-row' }, button, msg);
 }
 
-// The rules a match starts with (1.23.0): a buzzer session takes its length from the chosen packet (session.js sessionRules);
+// The rules a match starts with: a buzzer session takes its length from the chosen packet (session.js sessionRules);
 // a game starts with the rules as they stand. Also what the summary line describes, so it says what Start will do.
 export function startRules(draft) {
   if (!sessionOn(draft)) return draft.rules;
@@ -421,7 +421,7 @@ function formatChoice(draft, api, summary, redraw) {
       if (choice !== 'switch') { format.value = draft.presetId; return; }
     }
     const offered = sessionOffered(draft.presetId);
-    const before = teamCount(draft);   // 1.24.0: a format without 3 or 4 teams draws two cards again
+    const before = teamCount(draft);   // a format without 3 or 4 teams draws two cards again
     const packets = packetAllowed(draft.rules);
     draft.presetId = id;
     draft.rules = rulesFromPreset(id);
@@ -433,7 +433,7 @@ function formatChoice(draft, api, summary, redraw) {
   return format;
 }
 
-// Round 4 with packet 5 chosen (1.16.0): one line above Start, which never blocks, and a button that changes Round as typing
+// Round 4 with packet 5 chosen: one line above Start, which never blocks, and a button that changes Round as typing
 // would. `show` draws it again from the draft, as the Round box changes; it is drawn once here.
 function packetRoundLine(draft) {
   const node = h('div', { class: 'packetround', id: 'packet-round', role: 'status' });
@@ -460,7 +460,7 @@ export function renderSetup(root, state, api) {
   if (state.ui.sub?.kind === 'rules') { renderRulesScreen(root, state, api); return; }
 
   const rosterId = 'roster-names';
-  // The schedule (1.16.0): Round and Room pickers above the team cards, and under each card a line when its team is not
+  // The schedule: Round and Room pickers above the team cards, and under each card a line when its team is not
   // one of the scheduled game's. Not in a buzzer session, which has no round (7.4).
   const schedule = sessionOn(draft) ? null : now.tournament?.schedule ?? null;
   const offLines = [0, 1].map(t => {
@@ -577,5 +577,5 @@ export function renderSetup(root, state, api) {
   root.append(
     h('div', { class: 'top setuptop' }, h('h1', { tabindex: '-1' }, 'New match'),
       h('div', { class: 'fmt' }, format, rulesButton, detailsButton, packetButton), h('div', { class: 'acts' }, back)),
-    form, roster, ...[teamList(now)].filter(Boolean));   // no tournament file: no team list (append would write "null", 1.11.0 to 1.12.0)
+    form, roster, ...[teamList(now)].filter(Boolean));   // no tournament file: no team list (append would write "null")
 }

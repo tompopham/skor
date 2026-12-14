@@ -25,7 +25,7 @@ export function seatLabel({ team, place, name, out = false, points = 0 }) {
 // A match still being played: one that is there and has not ended. Home offers Resume only for such a match, and Past
 // matches tags only it "In progress".
 export const isLive = match => Boolean(match) && !derive(match).phase.ended;
-// "Team A and Team B", "Team A, Team B and Team C": some teams' names in screen order (1.24.0, three or four teams).
+// "Team A and Team B", "Team A, Team B and Team C": some teams' names in screen order (three or four teams).
 export function namesAnd(match, teams) {
   return joinAnd(leftRight(match).filter(team => teams.includes(team)).map(team => teamName(match, team)));
 }

@@ -1,4 +1,4 @@
-// QBJ export (Skor 1.11.0): one bare QB Schema Match per
+// QBJ export: one bare QB Schema Match per
 // game, in the shape MODAQ exports, which YellowFruit 4 imports (File, QBJ Schema, Import Games Only), buzzpoints.org
 // takes as an upload, and NAQT gets inside the TD's YellowFruit file. Pure functions of the match record and derive()'s
 // result, so the tests run them in Node; the scoresheet's Save QBJ file hands the text to offerFile.
@@ -9,7 +9,7 @@
 // never points; one match_questions entry per tossup read, dead ones too, with each buzz's points as Skor scored them (a
 // wrong answer after the end is 0: the site does not re-score); overtime counted apart, since YellowFruit refuses 21
 // tossups in a 20-tossup game otherwise; _round as a number. Lineups carry the `reason` the schema requires (MODAQ leaves
-// it out; neither reader reads lineups). Packet mode (1.14.0) adds buzz_position.word_index on each buzz with a
+// it out; neither reader reads lineups). Packet mode adds buzz_position.word_index on each buzz with a
 // word, `packets` (the packet's name), and the tossup numbers of packet-match.js (a typed number, a throw-out's replacement).
 
 import { derive } from './engine.js';
@@ -22,7 +22,7 @@ import { leftRight, pad, teamName } from './util.js';
 export const QBJ_TRIVIA = 'QBJ files cannot hold trivia formats';
 
 // Consensus and GradWrite (trivia rules) have jackpots, streaks and quarters a QBJ file has no field for.
-// A buzzer session (1.12.0) has up to 10 players a team, which a QBJ file cannot hold: no file, and this line in the button's place.
+// A buzzer session has up to 10 players a team, which a QBJ file cannot hold: no file, and this line in the button's place.
 export const QBJ_SESSION = 'No QBJ file from a buzzer session: QBJ allows 4 players a team.';
 export const canSaveQbj = match => !match.rules?.trivia && !isSession(match);
 // The line that stands in the QBJ button's place when there is no file, or null when there is one.
@@ -101,7 +101,7 @@ function thrownNotes(dc, cycle, numbers, acc) {
 }
 
 // Protests in MODAQ's words, by the tossup or bonus actually read; then Skor's own status line for each, the answer given and
-// the answer line (1.13.0, on a line of Skor's own after the status lines: MODAQ's note uses the reason only, its QBJ.ts, so it
+// the answer line (on a line of Skor's own after the status lines: MODAQ's note uses the reason only, its QBJ.ts, so it
 // is kept word for word), and the notes on the cycle's throw-outs and the cycle itself.
 function protestNotes(dc, cycle, read, env, acc) {
   const protests = cycle.protests ?? [];

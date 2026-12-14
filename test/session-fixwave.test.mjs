@@ -1,14 +1,14 @@
-// Skor 1.12.0 final-review fix wave: a moved player cannot sit on both teams; deleting an arrival never strands a buzz;
+// Buzzer-session fixes: a moved player cannot sit on both teams; deleting an arrival never strands a buzz;
 // session wording (Place, the minus key, no Win % in the Menu).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { rulesFromPreset } from '../presets.js';
-import { inChoices, outColumns } from '../view-swap.js';
-import { sittingNow } from '../keys.js';
-import { menuModel } from '../view-menu.js';
-import { refusalText } from '../view-common.js';
-import { legendRows } from '../view-side.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { inChoices, outColumns } from '../docs/view-swap.js';
+import { sittingNow } from '../docs/keys.js';
+import { menuModel } from '../docs/view-menu.js';
+import { refusalText } from '../docs/view-common.js';
+import { legendRows } from '../docs/view-side.js';
 
 let clock = 1_800_000_000_000;
 const act = (match, ...actions) => actions.flat().reduce((m, a) => applyAction(m, a, (clock += 15000)), match);

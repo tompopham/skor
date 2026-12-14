@@ -1,5 +1,5 @@
-// Swap players, from the scoring screen's menu: moved out of view-score.js for version 1.9.0, which made it two cards
-// instead of three. The first card asks who goes out, with both
+// Swap players, from the scoring screen's menu, in two cards.
+// The first card asks who goes out, with both
 // teams' seats as two columns in the order the scoring screen shows them; the second asks who comes in (a bench player or a
 // starter who is not sitting, the seat left empty, or a new name typed in, which joins the bench). Cancel or the back button on
 // any card ends it with nothing recorded. A new name is added to the bench and swapped in as one version, so one Undo takes both

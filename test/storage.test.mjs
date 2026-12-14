@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {
   saveMatch, loadMatch, listMatches, listMatchesReport, deleteMatch, setCurrent, getCurrent, loadRoster, saveRoster,
   loadSettings, saveSettings, parseBackup, mergeDecision, detectForeignChange,
-} from '../storage.js';
-import { derive, applyAction } from '../engine.js';
-import { PRESETS } from '../presets.js';
+} from '../docs/storage.js';
+import { derive, applyAction } from '../docs/engine.js';
+import { PRESETS } from '../docs/presets.js';
 import { play } from './helpers.mjs';
 
 // test/storage.test.mjs
@@ -89,7 +89,7 @@ test('a match with no id is not saved', () => {
   assert.equal(saveMatch({ ...match, id: '' }, store).ok, false); assert.equal(saveMatch(null, store).ok, false);
   assert.deepEqual(store.keys(), []);
 });
-test('the keys are the ones the spec names', () => {
+test('the storage keys are the listed ones', () => {
   const store = memoryStore(); const { match } = play('ukqb', ['A1 ten']);
   saveMatch(match, store); setCurrent(match.id, store); saveRoster(['Ann'], store); saveSettings({ a: 1 }, store);
   assert.deepEqual(store.keys().sort(),
@@ -127,7 +127,7 @@ test('a corrupt or unfamiliar entry gives null or an empty list, never an error'
   assert.equal(loadMatch('missing', store), null);
   store.setItem('scorer.index', 'not json'); assert.deepEqual(listMatches(store), []);
   store.setItem('scorer.index', '{"a":1}'); assert.deepEqual(listMatches(store), []);
-  // v2 2.2: an index entry needs its record (z has one now; without it the entry is dropped), and the junk beside it is ignored.
+  // An index entry needs its record (z has one now; without it the entry is dropped), and the junk beside it is ignored.
   const { match } = play('ukqb', []);
   store.setItem('scorer.match.z', JSON.stringify({ ...match, id: 'z' }));
   store.setItem('scorer.index', '[1,null,{"id":"z","createdAt":1,"changedAt":1,"teams":["a","b"],"scores":[0,0],"preset":"p"}]');
@@ -308,10 +308,10 @@ test('the default store lists its keys from localStorage.length and key(i)', () 
   }
 });
 
-// Skor 1.13.0, Forget names (on New match, the tournament file is kept):
+// Forget names (on New match, the tournament file is kept):
 // forgetRoster removes the saved name list and nothing else on the device.
 test('forgetRoster removes only the saved names', async () => {
-  const { forgetRoster } = await import('../storage.js');
+  const { forgetRoster } = await import('../docs/storage.js');
   const store = memoryStore(); const { match } = play('ukqb', ['A1 ten']);
   saveMatch(match, store); setCurrent(match.id, store); saveRoster(['Ann', 'Bo'], store); saveSettings({ a: 1 }, store);
   store.setItem('scorer.tournament', '{"t":1}'); store.setItem('scorer.ratings', '{"r":1}');

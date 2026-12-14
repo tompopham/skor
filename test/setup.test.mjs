@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { editDistance, nearDuplicateSeats, presetUnverified, rulesSummary } from '../view-setup.js';
-import { PRESETS, rulesFromPreset } from '../presets.js';
+import { editDistance, nearDuplicateSeats, presetUnverified, rulesSummary } from '../docs/view-setup.js';
+import { PRESETS, rulesFromPreset } from '../docs/presets.js';
 
 // The Format list tags a preset "Unverified" when its source says so. University Challenge's last three
 // rules (no power, no bounce-backs) were checked by score arithmetic on 108 BBC episodes on 18/10/2026,
@@ -18,7 +18,7 @@ test('a preset whose source says unverified, or verified: false, is tagged', () 
   assert.deepEqual(PRESETS.filter(presetUnverified).map(p => p.presetId), []);
 });
 
-// Setup warns when two seats on one team are named almost the same (research 9, recommendation 19):
+// Setup warns when two seats on one team are named almost the same:
 // both longer than 3 letters and no more than 2 changes apart, ignoring capitals. These are the names a
 // real room types, so the check has to cope with accents, other scripts, emoji and punctuation.
 
@@ -118,9 +118,9 @@ test('an unverified preset says so at the end of its line', () => {
   assert.equal(rulesSummary({ ...rulesFromPreset('consensus'), source: 'X: unverified' }), `${SUMMARIES.consensus} \u00b7 Unverified`);
 });
 
-// Skor 1.13.0, Forget names: the button's label and the words of the box that asks first.
+// Forget names: the button's label and the words of the box that asks first.
 test('Forget names: the label counts the names, and the box says what stays', async () => {
-  const { forgetLabel, forgetBody } = await import('../view-setup.js');
+  const { forgetLabel, forgetBody } = await import('../docs/view-setup.js');
   assert.equal(forgetLabel(0), 'No saved names');
   assert.equal(forgetLabel(1), 'Forget saved names (1)');
   assert.equal(forgetLabel(23), 'Forget saved names (23)');

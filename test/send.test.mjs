@@ -1,21 +1,21 @@
 // Send match: a whole match carried in a link's # part. The link is the saved record as JSON, raw
-// deflate, then base64url, after "#m1.". These tests hold the link to the spec: it reads back to the very record sent, in
+// deflate, then base64url, after "#m1.". These tests hold the link to its promises: it reads back to the very record sent, in
 // every format and for the oldest record Skor still opens; it stays short; a link cut short or damaged, or from a newer
 // Skor, says what to do; and the words of the receive screen and its same-match choices.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
-import { newMatch, applyAction, derive } from '../engine.js';
-import { rulesFromPreset, PRESETS } from '../presets.js';
-import { parseBackup, mergeDecision } from '../storage.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { rulesFromPreset, PRESETS } from '../docs/presets.js';
+import { parseBackup, mergeDecision } from '../docs/storage.js';
 import { parseStep, DEFAULT_TEAMS } from './helpers.mjs';
 import {
   matchLink, readLink, isMatchLink, linkBase, sentRecord, LINK_DAMAGED, LINK_NEWER,
-} from '../link.js';
-import { sentWords, clashWords, keptCopy, keptTag } from '../view-send.js';
-import { toScoresheetHTML } from '../files.js';
-import { menuModel } from '../view-menu.js';
+} from '../docs/link.js';
+import { sentWords, clashWords, keptCopy, keptTag } from '../docs/view-send.js';
+import { toScoresheetHTML } from '../docs/files.js';
+import { menuModel } from '../docs/view-menu.js';
 
 const BASE = 'https://tompopham.github.io/skor/';
 const START = Date.UTC(2026, 10, 7, 14, 0, 0);
@@ -129,7 +129,7 @@ test('a link that opens into far more than any match (5 million characters) is r
 // hand: an early measure kept 1,658 bytes of a 10,493-character 20-starter University
 // Challenge record (16%) and 1,416 bytes of a 9,865-character 20-tossup UK quizbowl one (14%). So about 37 + 2,211 = 2,248
 // characters for UC and 37 + 1,888 = 1,925 for quizbowl. (A first try at one part in six, before looking, gave 2,300 and
-// 2,170: right for UC, 15% long for quizbowl.) The spec's ceiling for the 24-starter UC match is 2,500.
+// 2,170: right for UC, 15% long for quizbowl.) The ceiling for the 24-starter UC match is 2,500.
 
 const ucSteps = starters => {
   const steps = [];

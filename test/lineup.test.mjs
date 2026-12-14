@@ -1,14 +1,14 @@
-// Substitutions (v2 4.1 to 4.3): the bench, swap markers, who sits where, the swap windows and the
+// Substitutions: the bench, swap markers, who sits where, the swap windows and the
 // per-player stats by line-up. Every expected number below is worked by hand from the steps beside it.
-// The first twelve tests are the plan's; the rest cover the rulings and the edges around them.
+// The first twelve tests are the main cases; the rest cover the rules and the edges around them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_TEAMS, parseStep, testRules } from './helpers.mjs';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { parseBackup } from '../storage.js';
-import { createHistory } from '../history.js';
-import { playersOf, lineupAt, playerName, swapWindow } from '../lineup.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { parseBackup } from '../docs/storage.js';
+import { createHistory } from '../docs/history.js';
+import { playersOf, lineupAt, playerName, swapWindow } from '../docs/lineup.js';
 
 // Team A: four starters (seats 0 to 3 are s0 to s3) and one bench player (b0). Team B is helpers.mjs's.
 const teamA = (extra = {}) => ({ name: 'Team A', seats: ['Adams', 'Baker', 'Clarke', 'Smith'], bench: ['Jones'], captain: null, ...extra });
@@ -38,7 +38,7 @@ const codeOf = job => errorOf(job)?.code;
 const row = (d, team, id) => d.stats.players[team].find(p => p.id === id);
 const heard = (d, team) => Object.fromEntries(d.stats.players[team].map(p => [p.id, p.heard]));
 
-// ---- The plan's twelve --------------------------------------------------------------------------
+// ---- The main twelve --------------------------------------------------------------------------
 
 test('a swap at halftime splits tossups heard 10 and 10', () => {
   const match = game('ukqb', [...dead(10), sub(0, 3, 'b0'), ...dead(10)]);
@@ -410,7 +410,7 @@ test('team stats still add up to the players when a bench player scores', () => 
 
 test('deleting a swap that would seat a player twice is refused', () => {
   // Jones in for Smith (seat 4) after Q2; then Smith, now on the bench, into seat 2 after Q4. Deleting the first swap
-  // would leave Smith in seat 4 (nothing took him out) and in seat 2 from Q5: one player in two seats (v2 4.2).
+  // would leave Smith in seat 4 (nothing took him out) and in seat 2 from Q5: one player in two seats.
   const chain = ['dead', 'dead', sub(0, 3, 'b0', { confirmed: true }), 'dead', 'dead', sub(0, 1, 's3', { confirmed: true })];
   const match = game('ukqb', [...chain, 'dead']);
   const first = match.markers.findIndex(m => m.type === 'sub');

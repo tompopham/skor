@@ -220,7 +220,7 @@ export function loadRoster(store = defaultStore()) {
   return Array.isArray(names) ? names.filter(name => typeof name === 'string') : [];
 }
 
-// Forget names (1.13.0): removes the saved name list, and nothing else (matches, settings, the ratings and tournament files stay).
+// Forget names: removes the saved name list, and nothing else (matches, settings, the ratings and tournament files stay).
 export function forgetRoster(store = defaultStore()) {
   return attempt(() => store.removeItem(KEYS.roster));
 }
@@ -408,7 +408,7 @@ function fillProtestDefaults(match) {
   }
 }
 
-// Packet mode (1.14.0): a match's packet that does not read as a packet (a damaged or hand-edited file) is dropped, so the match
+// Packet mode: a match's packet that does not read as a packet (a damaged or hand-edited file) is dropped, so the match
 // opens and scores as buzzer mode with its words kept, never breaking a screen. A record with no packet is left alone.
 // A sound packet is kept as readPacket cleans it (a bonus with no values gets the usual ten for each part), so the pane
 // never meets a raw bonus it cannot read.
@@ -578,7 +578,7 @@ export function parseBackup(text) {
   if (tooBig) return damaged(tooBig);
   if (typeof match.id !== 'string' || match.id === '') return unreadable('That backup has no match id.');
   if (!isObject(match.rules)) return unreadable('That backup has no rules.');
-  // A game has two teams; a buzzer session two to four (1.24.0).
+  // A game has two teams; a buzzer session two to four.
   const teamsOk = Array.isArray(match.teams) && match.teams.every(isObject)
     && (match.teams.length === 2 || (match.session === true && match.teams.length >= 2 && match.teams.length <= 4));
   if (!teamsOk) return unreadable(match.session === true ? 'That backup does not have two to four teams.' : 'That backup does not have two teams.');
@@ -619,7 +619,7 @@ export function detectForeignChange(lastSavedRev, storedMatch) {
   return Number.isFinite(stored) && Number.isFinite(lastSavedRev) && stored > lastSavedRev;
 }
 
-// The TD check page's tie rule (1.16.0), kept on the device so the TD picks it once. Null when none is kept
+// The TD check page's tie rule, kept on the device so the TD picks it once. Null when none is kept
 // or the store cannot be read; saving says whether it stuck, and the page works the same either way.
 export function loadTdRule(store = defaultStore()) {
   try { return store.getItem(KEYS.tdRule); } catch { return null; }

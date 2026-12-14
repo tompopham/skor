@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive, RefusedError } from '../engine.js';
+import { applyAction, derive, RefusedError } from '../docs/engine.js';
 import { play, refused } from './helpers.mjs';
 
 // Team A plays short: seat 4 is empty.
@@ -65,8 +65,8 @@ test('a new cycle has every field of the Cycle shape, with the trivia defaults',
     id: 'c2', type: 'normal', format: 'normal', clue: 0, streak: [], eligible: null,
     buzzes: [{ team: 0, seat: 0, result: 'neg' }], lostTurn: [], dead: false, noBonus: false, bonus: null,
     bonusNumberOverride: null, allowAfterTime: null, note: '',
-    openedAt: 2, closedAt: null,                               // opened by the second step (v2 3.1)
-    protests: [], thrownOut: [],                               // none yet (v2 5)
+    openedAt: 2, closedAt: null,                               // opened by the second step
+    protests: [], thrownOut: [],                               // none yet
   });
 });
 test('a correct buzz opens a bare bonus with one empty entry per part', () => {

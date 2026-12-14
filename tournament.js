@@ -1,4 +1,4 @@
-// The tournament file on Setup (Skor 1.11.0): a QBJ registration or tournament file, the one the
+// The tournament file on Setup: a QBJ registration or tournament file, the one the
 // TD makes at quizbowlreader.com/createTournamentFile.html (MODAQ links it) or in YellowFruit, read by the TD check page's
 // own reader (td-check.js readTournament: the three shapes MODAQ reads, $ref followed). It is kept as its text under
 // scorer.tournament until removed, and read again each time Setup draws, so a damaged copy is ignored with a message. No
@@ -15,7 +15,7 @@ const ROUND_NEEDED = 'Type the round as a whole number from 1 to 999 in Match de
 const GAME_FILE = 'This is a game file, not the tournament file. Games are checked on the TD check page (Home, TD check page).';
 
 // The saved file, read: null when none is saved (or the store cannot be read), { ok: false, error } when it is damaged,
-// otherwise readTournament's { ok: true, name, teams }, with `schedule` when the file holds one (1.16.0, schedule.js).
+// otherwise readTournament's { ok: true, name, teams }, with `schedule` when the file holds one (schedule.js).
 export function readSavedTournament(store) {
   const text = loadTournamentText(store);
   if (text === null) return null;
@@ -35,7 +35,7 @@ function linkMadeIn(text) {
   }
 }
 
-// The kept copy's text: the name, the teams and players, and the schedule (1.16.0) when there is one, as QBJ phases under
+// The kept copy's text: the name, the teams and players, and the schedule when there is one, as QBJ phases under
 // `_skor_schedule`, with ids on the teams, which its matches name. `linkMade` is the afternoon link's time, when one was used.
 function keptText({ name, teams, schedule, linkMade }) {
   const ids = new Map();
@@ -48,7 +48,7 @@ function keptText({ name, teams, schedule, linkMade }) {
 
 // Reads a file the person chose and keeps it only if it is a tournament file: { ok: true, tournament } or { ok: false, error }.
 // Only its name, teams and players are kept, as a small tournament file of the same shape: a whole-tournament export with
-// its games can run to megabytes, room the device's saved matches need. A schedule (1.16.0) is kept too, as its rounds,
+// its games can run to megabytes, room the device's saved matches need. A schedule is kept too, as its rounds,
 // rooms, teams and slots with no scores; the teams then get ids, which its matches name.
 export function saveTournamentFile(text, store) {
   const read = readTournamentFile(text);
@@ -88,7 +88,7 @@ export function findTeam(tournament, name) {
 
 // MODAQ's rule for a picked team: its first four players in the seats, the rest on the bench. Names are tidied as a name box
 // shows them (spaces round them and line breaks go), so the boxes can be compared with the roster afterwards.
-// `size` is the boxes a card has: 4, or 10 in a buzzer session (1.12.0), where the rest are not seated.
+// `size` is the boxes a card has: 4, or 10 in a buzzer session, where the rest are not seated.
 export function rosterSeats(team, size = 4) {
   const players = (team.players ?? []).map(name => String(name ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean);
   return { seats: Array.from({ length: size }, (_, seat) => players[seat] ?? ''), bench: players.slice(size) };
@@ -97,7 +97,7 @@ export function rosterSeats(team, size = 4) {
 // What picking `team` does to a team card that holds `card` ({ seats, bench }): 'none' when it is the team already filled
 // in; 'fill' at once when every box is empty, or when the boxes still hold exactly the team filled in before (`previous`),
 // so typing "Oxford B" past "Oxford" refills; otherwise 'ask', since names typed by hand are never replaced unasked. A team
-// with no players (a tournament file kept from an afternoon link with names only, 1.16.0) is 'none': there is nothing to put in.
+// with no players (a tournament file kept from an afternoon link with names only) is 'none': there is nothing to put in.
 export function fillPlan(card, team, previous, size = 4) {
   if (!team?.players?.length) return 'none';
   const seats = Array.from({ length: Math.max(size, card.seats.length) }, (_, i) => card.seats[i] ?? '');

@@ -8,8 +8,8 @@
 // points per bonus, Kelpie A on points per 20 and on head-to-head), and O'Brien Hall and Zoë's Quiz Club both 1-2 (Zoë's
 // ahead only on head-to-head); in pool B, Thistle 🦔 and النخبة are both 1-1 across the line between the Top and Bottom
 // brackets, because their round 3 game has no file, and the rules disagree on which goes up. Worked by hand.
-import { newMatch, applyAction, derive } from '../engine.js';
-import { toQbj, qbjFileName } from '../qbj.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { toQbj, qbjFileName } from '../docs/qbj.js';
 import { parseStep, testRules } from './helpers.mjs';
 
 export const NAME = 'Teapot Trophy 8';

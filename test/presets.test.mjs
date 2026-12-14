@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, DEFAULT_PRESET_ID, rulesFromPreset } from '../presets.js';
+import { PRESETS, DEFAULT_PRESET_ID, rulesFromPreset } from '../docs/presets.js';
 
 test('default is UK quizbowl, listed first', () => {
   assert.equal(DEFAULT_PRESET_ID, 'ukqb'); assert.equal(PRESETS[0].presetId, 'ukqb');
 });
-test('values match the spec table', () => {
+test('values match the rulebooks', () => {
   const r = id => rulesFromPreset(id);
   assert.deepEqual(r('ukqb').tossup, { ten: 10, power: 15, neg: -5, secondNeg: 0 });
   assert.equal(r('acf').tossup.power, null);
@@ -18,7 +18,7 @@ test('values match the spec table', () => {
   assert.equal(r('naqt-college').bonus.numbering, 'paired');
   assert.equal(r('ukqb').trivia, null); assert.equal(r('uc').trivia, null);
 });
-test('trivia presets (spec 5.1)', () => {
+test('trivia presets', () => {
   const c = rulesFromPreset('consensus'), g = rulesFromPreset('gradwrite');
   for (const t of [c, g]) {
     assert.deepEqual(t.tossup, { ten: 10, power: null, neg: 0, secondNeg: 0 });
@@ -28,7 +28,7 @@ test('trivia presets (spec 5.1)', () => {
   assert.deepEqual(g.trivia.jackpot, [30, 25, 15, 10]); assert.equal(g.trivia.streak, null); assert.equal(g.trivia.shortJail, 'noAdvantage');
   assert.deepEqual(PRESETS.slice(-2).map(p => p.presetId), ['consensus', 'gradwrite']);
 });
-// Checked against the rulebooks on 16/10/2026 (spec 5.1). Consensus games can end level: the
+// Checked against the rulebooks on 16/10/2026. Consensus games can end level: the
 // 2025-26 results list 4 drawn games in 219, so a tie stands. GradWrite's rules say nothing on ties.
 test('trivia presets: overtime, as checked on 16/10/2026', () => {
   assert.equal(rulesFromPreset('consensus').overtime, 'none');
@@ -80,10 +80,10 @@ test('every preset has every field of the Rules shape', () => {
   }
 });
 
-// Time (v2 3.1): each preset's countdown, timeout allowance and the rulebook clause behind the limit.
+// Time: each preset's countdown, timeout allowance and the rulebook clause behind the limit.
 // PACE's values were read from its Gameplay Rules, effective 1 February 2026: C.8 allows one timeout
 // of up to thirty seconds a team, and C.2 plays twenty cycles with no game clock.
-test('every preset has a clock group with the values of the spec table (v2 3.1)', () => {
+test('every preset has a clock group with the values the rulebooks give', () => {
   const clock = id => rulesFromPreset(id).clock;
   const want = (countdown, timeoutsPerTeam, source) => ({ countdown, timeoutSeconds: 30, timeoutsPerTeam, source });
   assert.deepEqual(clock('ukqb'), want(null, 1, 'ACF C.8'));
@@ -102,12 +102,12 @@ test('rulesFromPreset copies the clock group too', () => {
   assert.equal(rulesFromPreset('naqt-college').clock.timeoutsPerTeam, 1);
 });
 
-// Substitutions (v2 4.1): when a swap is allowed, and the clause behind it. ACF C.12, NAQT D.4 and PACE C.13
+// Substitutions: when a swap is allowed, and the clause behind it. ACF C.12, NAQT D.4 and PACE C.13
 // are from the rulebooks: ACF allows swaps at halftime and before overtime; NAQT adds the time after a
 // timeout; PACE (Gameplay Rules, effective 1 February 2026, C.13) allows them at halftime, or after regulation
 // if and only if the scores are level, and never during a timeout. University Challenge has none that has been
 // seen on TV. Consensus and GradWrite swap between quarters.
-test('every preset has a subs group with the values of the spec table (v2 4.1)', () => {
+test('every preset has a subs group with the values the rulebooks give', () => {
   const subs = id => rulesFromPreset(id).subs;
   assert.deepEqual(subs('ukqb'), { windows: ['halftime', 'beforeOvertime'], source: 'ACF C.12' });
   assert.deepEqual(subs('acf'), { windows: ['halftime', 'beforeOvertime'], source: 'ACF C.12' });

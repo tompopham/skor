@@ -36,7 +36,7 @@ export const teamWords = match => ((match?.teams?.length ?? 2) === 2 ? 'team 0 o
 export const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'ABCD'[team]}`;
 // A buzz that got the tossup.
 export const isCorrect = buzz => buzz.result === 'power' || buzz.result === 'ten';
-// The teams in screen order: the left team, the right team, then (a session of three or four teams, 1.24.0) teams 3 and 4.
+// The teams in screen order: the left team, the right team, then (a session of three or four teams) teams 3 and 4.
 export const leftRight = match => [...(match.display?.leftTeam === 1 ? [1, 0] : [0, 1]), ...match.teams.slice(2).map((_, k) => k + 2)];
 // The warning for a typed bonus number that was already played: `question` is the Q number that first played it.
 export const repeatText = (number, question) => `Bonus ${number} was already played at Q${question}`;

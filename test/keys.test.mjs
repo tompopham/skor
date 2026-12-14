@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAction, derive } from '../engine.js';
-import { keyToCommand, tapGuard } from '../keys.js';
+import { applyAction, derive } from '../docs/engine.js';
+import { keyToCommand, tapGuard } from '../docs/keys.js';
 import { play } from './helpers.mjs';
 
 // test/keys.test.mjs

@@ -52,7 +52,7 @@ export function fromBase64Url(text) {
 }
 
 // Runs bytes through a compression or decompression stream and joins what comes out, stopping past `limit` bytes.
-// Shared with schedule-link.js (the afternoon link, 1.16.0).
+// Shared with schedule-link.js (the afternoon link).
 export async function pipe(bytes, stream, limit = Infinity) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
   const chunks = [];

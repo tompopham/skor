@@ -23,7 +23,7 @@ function buzzPoints(buzz, position, cycle, rules, format, n = 2) {
     case 'power': return tossup.power ?? tossup.ten;   // a power kept after powers are switched off counts as 10
     case 'ten': return tossup.ten;
     // Only the first buzz of the cycle is fined; a lost turn is not a buzz. With more than two teams
-    // (1.24.0) every buzz but the last team's is fined: the first n - 1 buzzes.
+    // every buzz but the last team's is fined: the first n - 1 buzzes.
     case 'neg': return position < n - 1 ? firstNeg(cycle, rules) : tossup.secondNeg;
     default: return 0;                                  // 'wrong': after the question ended
   }
@@ -53,7 +53,7 @@ function bonusPoints(cycle, rules, n = 2) {
 //   included, so a number typed ahead is skipped later and the gap before it is filled first. A typed
 //   number that was already played is kept (it is what was read); `repeatOf` is then the question
 //   number of the cycle that first played it, and null otherwise.
-// - Paired, in a packet match (1.25.0): a set pairs with the tossup its question reads, as packet-match.js reads it: the
+// - Paired, in a packet match: a set pairs with the tossup its question reads, as packet-match.js reads it: the
 //   number typed with Change, else the lowest not yet read. Tossup 17 reads bonus 17, and the question after it goes back
 //   to the lowest unread pair, as the Change box says. A tossup thrown out is replaced by the next number but takes no set
 //   (the pairing is by place, as before), a hand-typed bonus number still wins, and a match with no typed number, which is
@@ -136,7 +136,7 @@ function freeChangedSeats(ctx, jail, lineups, index) {
   }
 }
 
-// The Split list of a cycle: its own (a copy), or for the next question the one carried on. In a session (1.15.0) a ticked
+// The Split list of a cycle: its own (a copy), or for the next question the one carried on. In a session a ticked
 // place stays on the set only while the same player sits there: one who leaves comes off it, and whoever arrives in that
 // place is not on it.
 function splitSeats(ctx, cycle, before, lineups, index) {
@@ -213,13 +213,13 @@ function entryAt(ctx, walk, lineups, cycle, index) {
 // A run of jailbreak cycles is one Jailbreak. A correct answerer is jailed from the next cycle on.
 // After each cycle, a team with every named seat jailed breaks jail (all freed, its count up 1)
 // when it has four named seats; a short team never does under Brick, and under No Advantage only
-// while it has broken fewer times than the other team (Consensus's default since 1.26.0, as GradWrite's always was). Four-seat teams are checked first, so a
+// while it has broken fewer times than the other team (the default for Consensus and GradWrite). Four-seat teams are checked first, so a
 // short team can break in the same cycle as its opponents. Any other format ends the Jailbreak.
 // A quarter marker ends all carrying on: the first cycle of a quarter carries nothing from the
 // one before, so it plays as normal, nobody is jailed and nobody is locked out.
 // Jail is per seat and the seats are the line-up's (`lineups` from lineupsOf): a seat whose player
 // changed since the cycle before starts out of jail, and "every named seat" is every seat filled in that cycle.
-// In a buzzer session (1.15.0) only the named places 0 to 9 go to jail: Other is several
+// In a buzzer session only the named places 0 to 9 go to jail: Other is several
 // people, so it is never jailed and its team is never wholly out. The rules' sessionBreak says when a team breaks out:
 // 'four' (the default) when four of its named players are out, as in a game, with a team of fewer than four named players
 // under the short-team rule above; 'all' when every named player sitting is out, however many that is.

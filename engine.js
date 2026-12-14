@@ -14,9 +14,9 @@
 // Protests and thrown-out questions are recorded here (the two lists on each cycle, the actions, the
 // flag and the bonus numbering) and worked out in protests.js, which does not import this file: RefusedError, bareSet
 // and cycleIndex are in record.js, below both.
-// Buzzer sessions (1.12.0) live in session.js: the 11 places a team (seatCount), and the move and Add player
+// Buzzer sessions live in session.js: the 11 places a team (seatCount), and the move and Add player
 // actions, which the reducer lists with the swaps. A game has no `session` field, so nothing here changes for one.
-// Packet mode (1.14.0) lives in packet-match.js: the packet a match keeps (`packet`, copied in by newMatch),
+// Packet mode lives in packet-match.js: the packet a match keeps (`packet`, copied in by newMatch),
 // a buzz's `word`, a cycle's `tossupNumberOverride`, and the 'word' and 'tossupNumber' actions, which the reducer lists. A match
 // with no packet has none of these fields, so nothing here changes for one.
 

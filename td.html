@@ -51,7 +51,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* The TD check page (Skor 1.8.0). The same plain look as index.html, whose base rules are copied here:
+/* The TD check page. The same plain look as index.html, whose base rules are copied here:
    black on white, grey square buttons, Arial, bordered tables, no colour, no rounded corners or shadows. */
 :root { --bg: #ffffff; --fg: #000000; --muted: #555555; --line: #999999; --btn: #eeeeee; --off: #f6f6f6; --offfg: #767676; --bad: #b00000; color-scheme: light; }
 * { box-sizing: border-box; }
@@ -70,7 +70,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .top h1 { font-size: 18px; margin: 0; }
 .top .tagline { color: var(--muted); font-size: 13px; margin: 0; }
 .hint { color: var(--muted); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
-/* The "Made by" line (1.19.2, as on Home since 1.19.1): the link keeps the grey of the words around it, underlined. */
+/* The "Made by" line, as on Home: the link keeps the grey of the words around it, underlined. */
 .credit { margin: 16px 0 8px; }
 .credit a { color: inherit; }
 .msg { color: var(--bad); font-size: 14px; margin: 0; overflow-wrap: anywhere; }
@@ -78,7 +78,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .about { max-width: 640px; margin: 0 0 12px; }
 .step, .job { border: 1px solid var(--line); padding: 10px; display: grid; gap: 8px; margin-bottom: 8px; min-width: 0; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-/* Add a schedule (1.16.0): 16 px in the box, so an iPhone does not zoom in on it. */
+/* Add a schedule: 16 px in the box, so an iPhone does not zoom in on it. */
 .sched { display: grid; gap: 8px; min-width: 0; }
 .sched .f { font-weight: bold; font-size: 14px; }
 #schedule-text { font-size: 16px; min-height: 160px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
@@ -91,7 +91,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .report ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .report li { overflow-wrap: anywhere; }
 .report .files li { font-size: 14px; }
-/* The report's words (1.17.0, readability fixes): lines no wider than about 70 characters; each problem in the same shape,
+/* The report's words: lines no wider than about 70 characters; each problem in the same shape,
    the problem in bold, the fix on its own line, then the file and what YellowFruit will do in smaller grey text. */
 .report .sum, .report .items, #nothing-else, #names-none, .report .key, #grid-showing, #bye-line { max-width: 70ch; }
 .report .count { font-size: 16px; font-weight: bold; margin: 0; overflow-wrap: anywhere; }
@@ -123,7 +123,7 @@ thead th { background: var(--btn); }
   .grid th, .grid td { padding: 4px; }
   .grid td.game, .grid td.double { min-width: 4.5em; max-width: 9em; }
 }
-/* Standings and afternoon brackets (1.16.0). One column that never grows past the page: a select is as wide as its longest
+/* Standings and afternoon brackets. One column that never grows past the page: a select is as wide as its longest
    choice, and a table scrolls inside its own box. */
 #standings { grid-template-columns: minmax(0, 1fr); }
 .pick { width: 100%; }

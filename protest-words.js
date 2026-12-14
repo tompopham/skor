@@ -27,7 +27,7 @@ export const boundsWords = bounds => (bounds ? `Replacement bonus: floor ${bound
 export const allProtests = match => match.cycles.flatMap(cycle => (cycle.protests ?? []).map((protest, index) => ({ cycleId: cycle.id, index, protest })));
 
 // A protest's line: "Q14 tossup: Team A (Smith), 10 points at stake. Open. The reason", with " (Smith)" left out
-// when no player is named and the reason when there is none. From 1.13.0 a protest with an answer given or an answer line adds
+// when no player is named and the reason when there is none. A protest with an answer given or an answer line adds
 // "Answer given: X." and "Answer line: Y." after the status, and its reason is then labelled "Explanation: ", so it cannot be read as
 // part of the answer line; a protest with neither (every one saved before 1.13.0) prints exactly as before. [] when the cycle or
 // the protest is not there.

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const SITE = new URL('../', import.meta.url);
+const SITE = new URL('../docs/', import.meta.url);
 const SCREEN = /^(dom\.js|app\.js|td\.js|td-schedule\.js|td-standings\.js|view-[\w-]+\.js)$/;
 
 async function importsOf(file) {

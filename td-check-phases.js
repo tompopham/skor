@@ -3,7 +3,7 @@
 
 export const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-// THE FINISHED-TEAM RULE (1.19.0), open to change. With no
+// THE FINISHED-TEAM RULE, open to change. With no
 // schedule, a team that has no game after its last game in a later phase (the afternoon) is taken as knocked out or done,
 // not as missing a game. Never in the first phase (a missing last-round game in the morning pools must be caught), and
 // never with a schedule (the schedule decides). To change the rule, change this one function.
@@ -13,7 +13,7 @@ export function teamIsFinished({ phase, round, lastRound }) {
 
 // ---- Where a phase starts ----------------------------------------------------------------------------------------------------
 
-// The rounds where a new phase starts, from each round's games as pairs of rows (1.19.0). A phase is a stretch
+// The rounds where a new phase starts, from each round's games as pairs of rows. A phase is a stretch
 // of rounds whose games keep the same pools. A new one starts at the first round whose games either
 //  (a) join two groups of teams that had played apart until then, each of three or more teams and unchanged in the round
 //      before (two small groups joined in round 2 of a round robin are not it: the second round always joins the first
@@ -111,7 +111,7 @@ export const topIn = (phase, i) => {
   return i;
 };
 
-// What each phase knows (1.19.0), from the games filed (`placed`: { round, rows: [a, b] }) and the grid's rows: `starts`,
+// What each phase knows, from the games filed (`placed`: { round, rows: [a, b] }) and the grid's rows: `starts`,
 // the round each phase starts in; `phaseOf(round)`, the index of the phase a round falls in; and for each phase `parent`
 // (the groups of rows its games join), `has` (rows with a game in it), `met` (pairs that have played), `played` (group
 // -> rounds it played), `last` (row -> its last round), `size` (group -> teams) and `known` (group -> every team is registered).

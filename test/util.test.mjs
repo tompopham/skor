@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MINUS, fmt, fold, isCorrect, isObject, isTeam, joinAnd, leftRight, list, pad, plural, repeatText, teamName, teamWords,
-} from '../util.js';
-import * as viewCommon from '../view-common.js';
-import { fold as foldInTdCheck } from '../td-check.js';
+} from '../docs/util.js';
+import * as viewCommon from '../docs/view-common.js';
+import { fold as foldInTdCheck } from '../docs/td-check.js';
 
 test('isObject: a plain object only, not null, an array or a primitive', () => {
   assert.equal(isObject({}), true);

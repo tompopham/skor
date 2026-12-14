@@ -1,5 +1,5 @@
-// The reading pane (Skor 1.14.0): in packet mode, in a window at least 1024 px wide, the packet's text sits
-// on the left of the scoring screen and the 1.6.0 scoring layout on the right. The reader reads the tossup from it and
+// The reading pane: in packet mode, in a window at least 1024 px wide, the packet's text sits
+// on the left of the scoring screen and the scoring layout on the right. The reader reads the tossup from it and
 // scores in the same window; the word marker records where each buzz came, and scoring never waits for it.
 //
 // The marker (never required): when a tossup opens it sits on word 0. A click on a word puts it there; ← and → move it a
@@ -32,7 +32,7 @@ export function wordForBuzz(state, d) {
   const m = markerFor(state, d);
   return m.moved ? m.word : undefined;
 }
-// view-score.js (1.22.0): where the marker sits for the buzz being entered, 'power' or 'ten' (packet-match.js powerSide),
+// view-score.js: where the marker sits for the buzz being entered, 'power' or 'ten' (packet-match.js powerSide),
 // or null when the buzz would take no word or the question has no power mark; the screen greys the result it rules out.
 export function markerPowerSide(state, d) {
   const word = wordForBuzz(state, d);
@@ -77,7 +77,7 @@ export function questionView(question, { marker = null, buzzWords = [], onWord =
 }
 
 // The word the marker sits on, shown on the screen without a redraw (nothing else on the screen moves, but the scoring
-// screen's listener, 1.22.0, greys the result the new place rules out).
+// screen's listener greys the result the new place rules out).
 let live = null;   // { state, api, end, words, body } for the pane on screen
 let markerListener = null;
 export const setMarkerListener = fn => { markerListener = typeof fn === 'function' ? fn : null; };
@@ -119,7 +119,7 @@ let keysOn = false;
 
 const partMark = mark => ({ got: 'got', missed: 'missed', passed: 'passed', unheard: 'not read' }[mark] ?? '');
 
-// Where the pane is scrolled to (1.21.0). Every change to the match redraws the screen, and the redraw made a new pane at the
+// Where the pane is scrolled to. Every change to the match redraws the screen, and the redraw made a new pane at the
 // top: a reader who had scrolled down to part 3 and then marked part 2 lost their place. The pane keeps its place while it
 // shows the same question; a new question starts at the top, as MODAQ's bonus does (BonusQuestion.tsx, v1.43.0).
 const kept = { key: null, top: 0 };
@@ -131,7 +131,7 @@ export function settlePane() {
   if (pane.dataset.key === kept.key) pane.scrollTop = kept.top;
   else { kept.key = pane.dataset.key; kept.top = 0; }
 }
-// After a part is first marked (1.21.0), the pane slides just far enough to show
+// After a part is first marked, the pane slides just far enough to show
 // part `index` whole, buttons and all, when the part rows are in the pane (index.html, from 1200 x 640). True when it moved.
 export function showPart(index) {
   const pane = document.getElementById('pane');
@@ -235,7 +235,7 @@ function tossupPane(c, at, change) {
 }
 
 // The pane for the scoring screen. `c` is view-score.js's context; `askNumber` its number dialog; `partRow` its bonus part
-// row (1.20.0), drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 1200 x 640).
+// row, drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 1200 x 640).
 export function renderPane(c, askNumber, partRow = null) {
   if (!keysOn) { document.addEventListener('keydown', onPaneKey); keysOn = true; }
   const { state, match, d } = c;

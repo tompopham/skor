@@ -1,7 +1,6 @@
 // The cycle editor, which takes over the scoring screen (it opens it through state.ui.sub). It works on a copy,
 // asks the engine whether the copy would stand, and changes the match only through api.dispatch, so the engine alone decides
-// what is allowed and this file only shows its reasons. Edit rules, the other screen opened this way, is view-rules.js
-// from version 1.6.0.
+// what is allowed and this file only shows its reasons. Edit rules, the other screen opened this way, is view-rules.js.
 
 import { matchPacket, tossupNumbers, tossupText, wordState } from './packet-match.js';
 import { questionView } from './view-pane.js';
@@ -201,7 +200,7 @@ function finished(ed, result) {
 // in seat order whatever the scoring screen's Reverse seat order says.
 function seatTools(ed) {
   const { match, index, redraw } = ed;
-  const teamList = match.teams.map((_, t) => t);   // 1.24.0: two to four
+  const teamList = match.teams.map((_, t) => t);   // two to four
   const lineup = lineupAt(match, index);
   const seatName = (team, seat) => playerName(match, team, lineup[team][seat]);
   const placesOf = team => (isSession(match) ? screenPlaces(match, team) : [0, 1, 2, 3]);
@@ -219,7 +218,7 @@ function seatTools(ed) {
   return { teamList, seatName, placesOf, firstFree, seatSelect };
 }
 
-// Packet mode (1.14.0): the tossup this question read, its number (typed, or the lowest not yet read),
+// Packet mode: the tossup this question read, its number (typed, or the lowest not yet read),
 // and its text, where a click gives the chosen buzz its word. Each buzz row says its word and can clear it. A match whose
 // packet is not here (sent by link) still shows and clears its words. Gives { wordControl(buzz, i), packetText() }.
 function packetTools(ed) {

@@ -2,14 +2,14 @@
 // worked by hand, the tossups left, and the match chances. Every player here is invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import {
   readRatings, lookUp, seatOf, splitAt, tossupSplit, tossupOutcomes, bonusSpread, conversionOf, winFrom, ucLeft,
   unsupported, matchChance, chanceLine, percent, favourite,
-} from '../winprob.js';
-import { derive, applyAction } from '../engine.js';
+} from '../docs/winprob.js';
+import { derive, applyAction } from '../docs/engine.js';
 import { play, startMatch, testRules } from './helpers.mjs';
-import { KEYS, loadRatingsText, saveRatingsText, removeRatingsText } from '../storage.js';
+import { KEYS, loadRatingsText, saveRatingsText, removeRatingsText } from '../docs/storage.js';
 
 const fixture = JSON.parse(await readFile(new URL('fixtures/winprob-python.json', import.meta.url), 'utf8'));
 const LEAGUE = fixture.league;
@@ -396,3 +396,31 @@ test('a chance is shown as a whole per cent, 1% to 99% while either side can sti
   assert.deepEqual(favourite({ a: 0.4, b: 0.3, draw: 0.3 }), { team: 0, text: '40%' });
 });
 
+// ---- No rating reaches the site ----
+
+const SITE = new URL('../docs/', import.meta.url);
+// Every file allowed in the app folder, which publish.sh copies into the public repository's docs/. A ratings file, a
+// packet or anything else not on this list makes this test fail, and publish.sh runs npm test first, so it cannot be
+// published. .nojekyll is written into docs/ by the publishing script, so the same list holds there.
+const ALLOWED = ['.nojekyll', 'CNAME', 'app.js', 'apple-touch-icon.png', 'clock.js', 'dom.js', 'engine.js', 'engine-actions.js', 'engine-core.js', 'engine-derive.js', 'engine-edit.js', 'engine-flow.js', 'engine-refuse.js', 'engine-score.js', 'files.js', 'history.js',
+  'icon-192.png', 'icon-512.png', 'index.html', 'keys.js', 'lineup.js', 'link.js', 'manifest.webmanifest', 'packet.js', 'packet-files.js', 'packet-match.js', 'presets.js', 'qbreader.js', 'record.js', 'robots.txt',
+  'protest-words.js', 'protests.js', 'qbj.js', 'schedule-link.js', 'schedule.js', 'session.js', 'sitemap.xml', 'sound.js', 'standings.js', 'storage.js', 'sw.js', 'td-check.js', 'td-check-gaps.js', 'td-check-grid.js', 'td-check-items.js', 'td-check-names.js', 'td-check-phases.js', 'td-check-read.js', 'td-check-report.js', 'td-check-rounds.js', 'td-check-teams.js', 'td-schedule.js', 'td-standings.js', 'td.html', 'td.js', 'tournament.js', 'util.js', 'version.js',
+  'view-banners.js', 'view-board.js', 'view-common.js', 'view-editor.js', 'view-menu.js', 'view-packet.js', 'view-pane.js', 'view-protest.js', 'view-qbj.js', 'view-rules.js',
+  'view-players.js', 'view-schedule.js', 'view-score.js', 'view-send.js', 'view-session-grid.js', 'view-setup.js', 'view-setup-session.js', 'view-sheet.js', 'view-side.js', 'view-swap.js', 'view-tournament.js', 'view-win.js', 'winprob.js'];
+
+test('the app folder holds only the files on the allowed list, so a ratings file can never be published', async () => {
+  // publish.sh copies every file in the app folder but .git and .DS_Store, so a hidden file counts too.
+  const onDisk = (await readdir(SITE, { recursive: true })).filter(name => name.split('/').at(-1) !== '.DS_Store');
+  assert.deepEqual(onDisk.filter(name => !ALLOWED.includes(name)), []);
+});
+
+test('no file in the app folder holds a ratings file or a rated name', async () => {
+  for (const name of await readdir(SITE)) {
+    if (name.startsWith('.') || /\.png$/.test(name)) continue;
+    const text = await readFile(new URL(name, SITE), 'utf8');
+    assert.doesNotMatch(text, /"kind"\s*:\s*"skor-ratings"/, name);
+    assert.doesNotMatch(text, /"?players"?\s*:\s*\[\s*\{\s*"?names"?/, name);
+    if (name !== 'winprob.js') assert.doesNotMatch(text, /skor-ratings/, name);   // only the reader names the kind
+    assert.ok(text.length < 120000, `${name} is ${text.length} characters: a site file this big may be holding data`);
+  }
+});

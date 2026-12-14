@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toCSV, csvCell, toScoresheetHTML, resultLine, fileName, offerFile } from '../files.js';
-import { applyAction, derive } from '../engine.js';
-import { parseBackup } from '../storage.js';
+import { toCSV, csvCell, toScoresheetHTML, resultLine, fileName, offerFile } from '../docs/files.js';
+import { applyAction, derive } from '../docs/engine.js';
+import { parseBackup } from '../docs/storage.js';
 import { play } from './helpers.mjs';
 
 // test/files.test.mjs
@@ -14,7 +14,7 @@ const awkward = [
   { name: 'Glasgow <b>', seats: ['Ed', 'Flo', '', ''], captain: null },
 ];
 
-// A match with a cycle after the end of the match (the edit flags it 'after-end', spec 6.4): B leads
+// A match with a cycle after the end of the match (the edit flags it 'after-end'): B leads
 // when regulation ends, so the overtime starter that was played after cycle 20 should not have been.
 function matchWithCycleAfterEnd() {
   const { match: before } = play('ukqb', [...Array(20).fill('dead'), 'A1 ten']);

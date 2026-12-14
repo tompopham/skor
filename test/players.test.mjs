@@ -1,17 +1,17 @@
-// Skor 1.12.0: the Players screen's pure parts, the Menu entry, and the engine fixes (name "Other", deleting a marker
+// The Players screen's pure parts, the Menu entry, and the engine fixes (name "Other", deleting a marker
 // a later move rests on), plus the editor and swap-screen session fixes. The card itself is drawn in the page checks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { playerColumns, personChoices } from '../view-players.js';
-import { sittingNow } from '../keys.js';
-import { menuModel } from '../view-menu.js';
-import { inChoices } from '../view-swap.js';
-import { sessionOn, otherNameProblem } from '../view-setup-session.js';
-import { refusalText } from '../view-common.js';
-import { rulesFromPreset } from '../presets.js';
-import { playersOf } from '../lineup.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { playerColumns, personChoices } from '../docs/view-players.js';
+import { sittingNow } from '../docs/keys.js';
+import { menuModel } from '../docs/view-menu.js';
+import { inChoices } from '../docs/view-swap.js';
+import { sessionOn, otherNameProblem } from '../docs/view-setup-session.js';
+import { refusalText } from '../docs/view-common.js';
+import { rulesFromPreset } from '../docs/presets.js';
+import { playersOf } from '../docs/lineup.js';
 import { play } from './helpers.mjs';
 
 let clock = 1_800_000_000_000;
@@ -48,7 +48,7 @@ test('a player\'s card offers Move to <other team> and Take off', () => {
   assert.equal(personChoices(m, 1, 0, seatsOf(m)).choices[0].label, 'Move to Pippa');
 });
 
-test('the actions the screen sends do what the spec says, one version each, refused at 10 named', () => {
+test('the actions the screen sends do what they say, one version each, refused at 10 named', () => {
   let m = make(3, 2);
   const moved = act(m, { type: 'move', team: 0, seat: 1 });
   assert.equal(moved.rev, m.rev + 1);
@@ -118,7 +118,7 @@ test('swap screen: "Someone new" is not offered in a session (Add player is), an
 });
 
 test('source checks: the editor loops over screenPlaces in a session, the Players screen is wired and cached', async () => {
-  const read = name => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
+  const read = name => readFile(new URL(`../docs/${name}`, import.meta.url), 'utf8');
   const editor = await read('view-editor.js');
   assert.match(editor, /isSession\(match\) \? screenPlaces\(match, team\) : \[0, 1, 2, 3\]/);
   assert.match(editor, /'s move to /);

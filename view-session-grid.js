@@ -12,7 +12,7 @@ import { fmt, teamName } from './view-common.js';
 
 // One team's cells in screen order: { place, id, name, points, key }. `seats` is who sits where now (keys.js sittingNow),
 // and `shift` is true for the team the Shift keys pick, whose hint reads "⇧1"; or the hint's prefix itself, "⌥" or "⌥⇧" for
-// teams 3 and 4 (1.24.0). The points are the player's own.
+// teams 3 and 4. The points are the player's own.
 const KEY_PREFIXES = ['', '⇧', '⌥', '⌥⇧'];
 export function placeCells(match, d, seats, team, shift) {
   const prefix = typeof shift === 'string' ? shift : shift ? '⇧' : '';
@@ -32,7 +32,7 @@ export function placeLabel(team, cell, jailed) {
 }
 
 // `info(c, team, place)` is the scoring screen's test of whether a place can answer now, passed in so this file need not
-// import the screen. `column` is 0 for the team on the left, 1 for the one on the right; 2 and 3 the blocks under them (1.24.0).
+// import the screen. `column` is 0 for the team on the left, 1 for the one on the right; 2 and 3 the blocks under them.
 export function sessionTeamGrid(c, team, column, info) {
   const { match, d, ui, api } = c;
   const cells = placeCells(match, d, c.seats, team, KEY_PREFIXES[column] ?? '');
@@ -48,7 +48,7 @@ export function sessionTeamGrid(c, team, column, info) {
     },
     h('span', { class: 'nm' }, filled ? [h('span', { class: 'key', 'aria-hidden': 'true', 'data-key': cell.key }), cell.name] : ''),
     ' ',   // so the name and the points read as "Name 3", not "Name3" (a grid ignores the space on screen)
-    // In jail (1.15.0): "out" goes on the points line, where a long name cannot push it off a phone's narrow place.
+    // In jail: "out" goes on the points line, where a long name cannot push it off a phone's narrow place.
     h('span', { class: 'pt' }, filled ? (can.jailed ? `${fmt(cell.points)} · out` : fmt(cell.points)) : ''));
   }));
 }

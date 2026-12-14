@@ -231,7 +231,7 @@ function halftimeRow(match, d) {
   return { index, pieces: [['text', 'Halftime: '], ...teamPieces(match, d.cycles[index].running)] };
 }
 
-// Every team's name and figure in screen order, left to right then the blocks under (1.24.0): "Alex 120, Sam 115, Kim 95";
+// Every team's name and figure in screen order, left to right then the blocks under: "Alex 120, Sam 115, Kim 95";
 // `tail` follows the last figure. Two teams give exactly the pieces they always did.
 function teamPieces(match, values, tail = '') {
   const order = leftRight(match);
@@ -309,7 +309,7 @@ const BYTE_ORDER_MARK = '\uFEFF';
 // the question closed (m:ss from the clock's first start), blank where the record has none.
 export function toCSV(match, d) {
   const order = leftRight(match);
-  const names = order.map(team => teamName(match, team));   // two, or up to four in a session (1.24.0): a column a team each time
+  const names = order.map(team => teamName(match, team));   // two, or up to four in a session: a column a team each time
   const closedAt = timeSummary(match, d).closedAt;
   const lineups = lineupsOf(match);
   const lines = [csvRow(['Question', 'Type', ...names.map(name => `${name} buzzes`), 'Bonus',
@@ -416,7 +416,7 @@ tr.thrown td { color: #444; text-decoration: line-through; }
 }
 `;
 
-// `packet`: a session's Packet played box (1.15.0); a game never has it, and an empty box prints nothing.
+// `packet`: a session's Packet played box; a game never has it, and an empty box prints nothing.
 const DETAIL_LABELS = [['competition', 'Competition'], ['round', 'Round'], ['packet', 'Packet'], ['room', 'Room'], ['venue', 'Venue'], ['reader', 'Reader'], ['scorer', 'Scorer']];
 
 function detailsLine(match) {
@@ -597,7 +597,7 @@ export function sheetRows(match, d) {
   return { teams: order.map(team => teamName(match, team)), rows };
 }
 
-// A session too wide for paper (1.12.0): over this many player columns in all, the question grid's names break into single
+// A session too wide for paper: over this many player columns in all, the question grid's names break into single
 // letters on A4 (10 named + Other a side makes 22), so the saved file and the printed page use the list instead.
 const PRINT_LIST_LIMIT = 12;
 const wideSession = (match, d) => isSession(match)

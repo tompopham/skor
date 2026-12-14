@@ -1,4 +1,4 @@
-// The TD check page's screen (Skor 1.8.0). Step 1 loads the tournament file, step 2 the game files (a
+// The TD check page's screen. Step 1 loads the tournament file, step 2 the game files (a
 // folder, chosen files, or a drop), and the report below them is drawn from td-check.js, which holds every rule and
 // every line. Files are read one at a time, so 500 of them keep the page responsive; each is judged on its own, so a
 // damaged one never stops the rest. The page reads files and writes none: nothing is kept and
@@ -21,7 +21,7 @@ const $ = id => document.getElementById(id);
 // tournamentText and tournamentFile: the loaded file's text and name, which Save tournament file with schedule builds on.
 const state = { tournament: null, tournamentText: null, tournamentFile: null, entries: null, run: 0, tournamentRun: 0 };
 const refreshSchedule = initSchedule(() => ({ tournament: state.tournament, text: state.tournamentText, fileName: state.tournamentFile }));
-// The last step, Standings and afternoon brackets (1.16.0, 7.6), drawn after the report whenever either changes.
+// The last step, Standings and afternoon brackets, drawn after the report whenever either changes.
 const refreshStandings = initStandings(() => ({ tournament: state.tournament, text: state.tournamentText, fileName: state.tournamentFile, entries: state.entries }));
 const collator = new Intl.Collator('en-GB', { numeric: true });
 
@@ -175,7 +175,7 @@ function gridSection(report) {
   const box = h('div', { class: 'gridbox' });
   let full = flagged.length === 0 ? null : false;   // null: hidden; false: flagged rows; true: every row
   const button = h('button', { class: 'btn noprint', type: 'button', id: 'grid-toggle' });
-  // Hidden behind its button, the grid prints nothing, so its heading must not print alone (1.19.0, finding 9(c)).
+  // Hidden behind its button, the grid prints nothing, so its heading must not print alone.
   const heading = h('h3', {}, 'Team by round grid');
   const draw = () => {
     const rows = full ? all : full === false ? flagged : [];

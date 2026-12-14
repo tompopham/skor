@@ -20,7 +20,7 @@ function isClosed(cycle, rules, entry) {
   if (cycle.dead) return true;
   if (answered(cycle)) return cycle.bonus === null || bonusFinished(cycle.bonus, rules);
   if (cycle.allowAfterTime && cycle.buzzes.length > 0) return true;
-  // A Jackpot ends at its last clue too (1.26.0): once every team has had that clue, there is no clue left to read.
+  // A Jackpot ends at its last clue too: once every team has had that clue, there is no clue left to read.
   const lastClue = entry.format === 'jackpot' && cycle.clue >= rules.trivia.jackpot.length - 1;
   return hasEntry(cycle) && entry.lockedOut.every((_, t) => shutOut(entry, t) || teamOut(cycle, t, entry.format)
     || (lastClue && triedClue(cycle, t, cycle.clue)));
@@ -28,7 +28,7 @@ function isClosed(cycle, rules, entry) {
 
 // The overtime rule for the nth overtime starter: under threeThenSuddenDeath the first three are
 // 'threeStarters', scored normally with rebounds; every other one is 'suddenDeath' (under 'offer' too).
-// 'offer' (1.23.0, a buzzer session's default): a tie at the end of regulation stands, as under 'none',
+// 'offer' (a buzzer session's default): a tie at the end of regulation stands, as under 'none',
 // unless the scorer chooses Sudden death (the suddenDeath action and its marker), which then plays as above.
 const overtimeOn = match => match.rules.overtime !== 'none'
   && (match.rules.overtime !== 'offer' || match.markers.some(m => m.type === 'suddenDeath'));
@@ -101,7 +101,7 @@ function levelAtEnd(match, score) {
   return { among, level: among.length >= 2 && overtimeOn(match) };
 }
 
-// An entry with every team outside `among` (the teams level at the top in sudden death, 1.24.0) shut out of the cycle.
+// An entry with every team outside `among` (the teams level at the top in sudden death) shut out of the cycle.
 export const outsideTiebreak = (entry, among) => ({ ...entry, lockedOut: entry.lockedOut.map((out, t) => out || !among.includes(t)) });
 
 // One cycle inside the match: whether it closes, whether it is an overtime starter (and its mode), the points it counts. In

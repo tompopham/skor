@@ -35,7 +35,7 @@ function checkedKind(match, cycle, given, value) {
 }
 
 // A replacement's flags and typed fields: dead, noBonus, allowAfterTime, the note, the bonus number and, in packet mode
-// (1.14.0), a typed tossup number, kept only when there is one. Kept with no packet too, as a word is, since a match sent by
+//, a typed tossup number, kept only when there is one. Kept with no packet too, as a word is, since a match sent by
 // link keeps its words and numbers but not the packet's text.
 function checkedFlags(cycle, given, value) {
   for (const key of ['dead', 'noBonus']) {
@@ -61,7 +61,7 @@ function checkedList(value, key, fits) {
   return value(key);
 }
 
-// A given buzz's packet-mode word (1.14.0) and the tossup it was read for, checked.
+// A given buzz's packet-mode word and the tossup it was read for, checked.
 function checkedWord(buzz) {
   if (!isWord(buzz.word)) throw badCycle('a buzz word is a whole number from 0');
   const entered = { word: buzz.word };

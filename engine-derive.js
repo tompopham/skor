@@ -112,7 +112,7 @@ function statsOf(match, cycles, scores, lineups) {
   return { players: isSession(match) ? players.map((rows, t) => sessionRows(rows, t, lineups)) : players, teams };
 }
 
-// The open question's entry as the screen sees it (1.24.0): in sudden death among three or four teams, a team not level at the
+// The open question's entry as the screen sees it: in sudden death among three or four teams, a team not level at the
 // top is shut out, so its places and Lose turn are grey before the first overtime starter too (matchFlow shuts it out of the
 // starters themselves; buzz and lostTurn refuse it with checkInTiebreak's words).
 function tiebreakEntry(entry, phase) {

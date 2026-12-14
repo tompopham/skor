@@ -1,15 +1,15 @@
-// Skor 1.12.0: a buzzer session's scoring screen: the keys by position, the grid's cells, the menu and
+// A buzzer session's scoring screen: the keys by position, the grid's cells, the menu and
 // keys list, and the swap columns. The draw itself (view-session-grid.js) is checked in the page checks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { newMatch, applyAction, derive } from '../engine.js';
-import { keyToCommand, sessionSeatOfKey, sittingNow } from '../keys.js';
-import { placeCells } from '../view-session-grid.js';
-import { menuModel } from '../view-menu.js';
-import { legendRows } from '../view-side.js';
-import { outColumns, inChoices } from '../view-swap.js';
-import { rulesFromPreset } from '../presets.js';
+import { newMatch, applyAction, derive } from '../docs/engine.js';
+import { keyToCommand, sessionSeatOfKey, sittingNow } from '../docs/keys.js';
+import { placeCells } from '../docs/view-session-grid.js';
+import { menuModel } from '../docs/view-menu.js';
+import { legendRows } from '../docs/view-side.js';
+import { outColumns, inChoices } from '../docs/view-swap.js';
+import { rulesFromPreset } from '../docs/presets.js';
 import { play } from './helpers.mjs';
 
 const names = (n, tag) => Array.from({ length: n }, (_, i) => `${tag}${i + 1}`);
@@ -115,14 +115,14 @@ test('swap columns in a session list the shown named places, never Other, and a 
   assert.deepEqual(cols[1].seats.map(s => s.label), ['Place 1: N1', 'Place 2: N2']);
   const choices = inChoices(m, 0, 0, sittingNow(m, derive(m))).choices.map(c => c.value);
   assert.ok(!choices.includes('player:s10'));
-  const source = await readFile(new URL('../view-swap.js', import.meta.url), 'utf8');
+  const source = await readFile(new URL('../docs/view-swap.js', import.meta.url), 'utf8');
   assert.match(source, /isSession\(match\) \? \{ confirmed: true \}/);
 });
 
 test('the page builds ev with code, the grid CSS is in place, and the new file is cached', async () => {
-  const score = await readFile(new URL('../view-score.js', import.meta.url), 'utf8');
+  const score = await readFile(new URL('../docs/view-score.js', import.meta.url), 'utf8');
   assert.match(score, /code: event\.code/);
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
   assert.match(html, /\.pgrid \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(html, /\.seat\.pl \{[^}]*padding: 2px 6px/);
   assert.match(html, /\.seat\.pl \{ min-height: 48px; \}/);

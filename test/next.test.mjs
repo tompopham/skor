@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { keyToCommand } from '../keys.js';
-import { isLive, formatOptions } from '../view-common.js';
-import { legendRows, recentRows } from '../view-side.js';
-import { sheetRows } from '../files.js';
-import { ruleChangeLines, rulesDiffer } from '../view-rules.js';
-import { rulesFromPreset } from '../presets.js';
+import { keyToCommand } from '../docs/keys.js';
+import { isLive, formatOptions } from '../docs/view-common.js';
+import { legendRows, recentRows } from '../docs/view-side.js';
+import { sheetRows } from '../docs/files.js';
+import { ruleChangeLines, rulesDiffer } from '../docs/view-rules.js';
+import { rulesFromPreset } from '../docs/presets.js';
 import { play } from './helpers.mjs';
 
-// Skor 1.6.0: the "Next" round of screen layout changes (numbered 6 to 15 and 22 below).
+// Screen layout changes, one section each below.
 // One test per change where the change has logic outside the page; the rest is held by the page
 // checks. Every number below is worked by hand from the presets: UK quizbowl starters 10, power 15, neg -5,
 // bonus 3 x 10; University Challenge starters 10, neg -5, bonus 3 x 5; Consensus Jackpot 40, 30, 20, 10 and Streak 5 an answer.
@@ -21,9 +21,9 @@ const TEAMS = [
 ];
 const swapSides = match => ({ ...match, display: { ...match.display, leftTeam: 1 } });
 
-// ---- Change 7: the scoresheet as a list on a narrow screen ------------------------------------
+// ---- The scoresheet as a list on a narrow screen ------------------------------------
 
-test('change 7: a UK quizbowl sheet as list rows, built from the match, left team first', () => {
+test('a UK quizbowl sheet as list rows, built from the match, left team first', () => {
   // Q1 Smith 10 and all three parts (10 + 30 = 40 to 0). Q2 Patel negs (-5), Zoë Brown gets it with two parts (10 + 20):
   // 70 to -5. Q3 dead: 70 to -5.
   const { match, d } = play('ukqb', ['A1 ten', 'all', 'B2 neg', 'A3 ten', 'parts 1 1 0', 'dead'], { teams: TEAMS });
@@ -38,7 +38,7 @@ test('change 7: a UK quizbowl sheet as list rows, built from the match, left tea
   assert.deepEqual(sheetRows(swapSides(match), d).teams, ['Oxford B', 'Edinburgh A']);
 });
 
-test('change 7: University Challenge rows name the starter type; a lost turn and Dead go in the note', () => {
+test('University Challenge rows name the starter type; a lost turn and Dead go in the note', () => {
   // Q1 a picture starter: Okafor 10, parts got, got, missed (5 + 5): 20 to 0. Q2 Jones negs (-5) and Edinburgh A loses its
   // turn, which closes the question: 20 to -5. Q3 Smith answers wrong after the question (0) and it is marked dead.
   const { match, d } = play('uc', ['type picture', 'A2 ten', 'parts 1 1 0', 'B1 neg', 'lost A', 'A1 wrong', 'dead'], { teams: TEAMS });
@@ -50,7 +50,7 @@ test('change 7: University Challenge rows name the starter type; a lost turn and
   ]);
 });
 
-test('change 7: Consensus rows name the format, the Jackpot clue and a Streak turn, and the end of a quarter is a row', () => {
+test('Consensus rows name the format, the Jackpot clue and a Streak turn, and the end of a quarter is a row', () => {
   // Q1 Jackpot, the second clue (30): Smith gets it, 30 to 0. Q2 Streak: Patel names 3 answers at 5 each, 30 to 15, and the
   // Streak is over. Then the first quarter ends.
   const { match, d } = play('consensus', ['format jackpot', 'clue', 'A1 ten', 'format streak', 'streak B2 3', 'dead', 'quarter'], { teams: TEAMS });
@@ -62,7 +62,7 @@ test('change 7: Consensus rows name the format, the Jackpot clue and a Streak tu
   ]);
 });
 
-// ---- Change 8: greyed controls readable, dead fields look dead -----------------------------------
+// ---- Greyed controls readable, dead fields look dead -----------------------------------
 
 // WCAG 2 contrast: (L1 + 0.05) / (L2 + 0.05), each channel linearised.
 function luminance(hex) {
@@ -72,8 +72,8 @@ function luminance(hex) {
 }
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('change 8: greyed text is #767676 on #f6f6f6 (4.2:1), boxes and dropdowns grey out too, and a reason line is #555 (6.9:1)', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+test('greyed text is #767676 on #f6f6f6 (4.2:1), boxes and dropdowns grey out too, and a reason line is #555 (6.9:1)', async () => {
+  const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8');
   const root = /:root \{([^}]*)\}/.exec(html)[1];
   const token = name => new RegExp(`--${name}: (#[0-9a-f]{6})`).exec(root)[1];
   assert.equal(token('offfg'), '#767676');
@@ -88,11 +88,11 @@ test('change 8: greyed text is #767676 on #f6f6f6 (4.2:1), boxes and dropdowns g
   assert.match(html, /\.btn:disabled \.sub \{ color: var\(--muted\); \}/);
 });
 
-// ---- Change 9: keyboard hints whenever there is a mouse ----------------------------------------
+// ---- Keyboard hints whenever there is a mouse ----------------------------------------
 
 const k = key => ({ key, shiftKey: false, metaKey: false, ctrlKey: false, repeat: false, inTextField: false });
 
-test('change 9: a result key with no seat chosen says "Choose a seat first"', () => {
+test('a result key with no seat chosen says "Choose a seat first"', () => {
   const { match, d } = play('ukqb', []);
   for (const key of ['c', 'p', 'n', 'w']) assert.deepEqual(keyToCommand(k(key), { selected: null, keysOn: true }, d, match), { hint: 'Choose a seat first' }, key);
   assert.equal(keyToCommand(k('c'), { selected: null, keysOn: false }, d, match), null, 'keys off: nothing');
@@ -102,7 +102,7 @@ test('change 9: a result key with no seat chosen says "Choose a seat first"', ()
   assert.equal(keyToCommand(k('c'), { selected: null, keysOn: true }, streak.d, streak.match), null, 'a Streak is scored by turns');
 });
 
-test('change 9: the Keys list greys the rows that do nothing at this stage, and Redo is one chord', () => {
+test('the Keys list greys the rows that do nothing at this stage, and Redo is one chord', () => {
   const live = (match, d, opts = { canUndo: false, canRedo: false }) => legendRows(match, d, opts).filter(row => row.live).map(row => row.keys);
   const start = play('ukqb', []);
   const rows = legendRows(start.match, start.d, { canUndo: false, canRedo: false });
@@ -114,27 +114,27 @@ test('change 9: the Keys list greys the rows that do nothing at this stage, and 
   assert.deepEqual(live(ended.match, ended.d, { canUndo: true, canRedo: true }), ['Ctrl/Cmd+Z', 'Ctrl/Cmd+Shift+Z']);
 });
 
-// ---- Change 10: Home says "in progress" only of a live match ------------------------------------
+// ---- Home says "in progress" only of a live match ------------------------------------
 
-test('change 10: a match is live until it has ended', () => {
+test('a match is live until it has ended', () => {
   assert.equal(isLive(null), false);
   assert.equal(isLive(play('ukqb', []).match), true);
   assert.equal(isLive(play('ukqb', ['A1 ten', 'all']).match), true);
   assert.equal(isLive(play('ukqb', ['A1 ten', 'all', 'end']).match), false);
 });
 
-// ---- Change 11: the trivia Format box reads "Format: Normal" when closed -------------------------
+// ---- The trivia Format box reads "Format: Normal" when closed -------------------------
 
-test('change 11: each trivia format is offered as "Format: <name>", less Streak where the rules have none', () => {
+test('each trivia format is offered as "Format: <name>", less Streak where the rules have none', () => {
   const consensus = formatOptions(rulesFromPreset('consensus'));
   assert.deepEqual(consensus.slice(0, 5), [['normal', 'Format: Normal'], ['doubleJump1', 'Format: Double Jump 1st'], ['doubleJump2', 'Format: Double Jump 2nd'], ['jackpot', 'Format: Jackpot'], ['streak', 'Format: Streak']]);
   assert.equal(consensus.length, 12);
   assert.ok(!formatOptions(rulesFromPreset('gradwrite')).some(([key]) => key === 'streak'));
 });
 
-// ---- Change 12: Recent questions as two-line rows -----------------------------------------------
+// ---- Recent questions as two-line rows -----------------------------------------------
 
-test('change 12: a recent row reads "Q2" and "40 : −5", newest first, left team first', () => {
+test('a recent row reads "Q2" and "40 : −5", newest first, left team first', () => {
   // Q1 Smith 10 and all parts: 40 to 0. Q2 Jones negs, dead: 40 to -5.
   const { match, d } = play('ukqb', ['A1 ten', 'all', 'B1 neg', 'dead'], { teams: TEAMS });
   assert.deepEqual(recentRows(match, d).map(row => [row.q, row.run, row.what]), [
@@ -144,15 +144,15 @@ test('change 12: a recent row reads "Q2" and "40 : −5", newest first, left tea
   assert.deepEqual(recentRows(swapSides(match), d).map(row => row.run), [`${MINUS}5 : 40`, '0 : 40']);
 });
 
-test('change 12: only the last ten questions are listed', () => {
+test('only the last ten questions are listed', () => {
   const steps = Array.from({ length: 12 }, () => 'dead');
   const { match, d } = play('ukqb', steps);
   assert.deepEqual(recentRows(match, d).map(row => row.q), ['Q12', 'Q11', 'Q10', 'Q9', 'Q8', 'Q7', 'Q6', 'Q5', 'Q4', 'Q3']);
 });
 
-// ---- Change 13: Review changes lists the rules that changed ------------------------------------
+// ---- Review changes lists the rules that changed ------------------------------------
 
-test('change 13: the rules that changed, in the order of the Rules screen, with their old and new values', () => {
+test('the rules that changed, in the order of the Rules screen, with their old and new values', () => {
   const before = rulesFromPreset('ukqb');
   const after = structuredClone(before);
   assert.deepEqual(ruleChangeLines(before, after), []);
@@ -175,7 +175,7 @@ test('change 13: the rules that changed, in the order of the Rules screen, with 
   assert.equal(rulesDiffer(before, after), true);
 });
 
-test('change 13: a record with no clock rules is not "changed" by the defaults the screen fills in', () => {
+test('a record with no clock rules is not "changed" by the defaults the screen fills in', () => {
   const before = rulesFromPreset('ukqb');
   delete before.clock;
   const after = structuredClone(before);
@@ -184,7 +184,7 @@ test('change 13: a record with no clock rules is not "changed" by the defaults t
   assert.deepEqual(ruleChangeLines(before, after), []);
 });
 
-test('change 13: trivia rules list the Jackpot values and Streak', () => {
+test('trivia rules list the Jackpot values and Streak', () => {
   const before = rulesFromPreset('consensus');
   const after = structuredClone(before);
   after.trivia.jackpot[1] = 35;

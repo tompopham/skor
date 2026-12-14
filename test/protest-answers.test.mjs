@@ -1,19 +1,19 @@
-// Skor 1.13.0: a protest's answer given and answer line (both boxes optional,
+// A protest's answer given and answer line (both boxes optional,
 // the text box renamed Explanation, no list of grounds). ACF H.3 and NAQT J.9 ask only
 // that a protest explain itself; MODAQ's protest dialog has "Given answer" but no answer line, and its QBJ note uses the
 // reason only. The record keeps `givenAnswer` and `answerLine` only when typed, so a
-// protest without them is the record 1.12.0 made, and every old match prints, exports and replays as before
-// (the maintainer's private tests check that against frozen 1.11.0 outputs).
+// protest without them reads as an older record does, and every old match prints, exports and replays as before
+// (the maintainer's private tests check that against frozen outputs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_TEAMS, parseStep, testRules } from './helpers.mjs';
-import { newMatch, applyAction, derive, RefusedError } from '../engine.js';
-import { parseBackup } from '../storage.js';
-import { protestText } from '../protests.js';
-import { protestLine } from '../view-protest.js';
-import { toCSV, toScoresheetHTML } from '../files.js';
-import { toQbj } from '../qbj.js';
-import { matchLink, readLink } from '../link.js';
+import { newMatch, applyAction, derive, RefusedError } from '../docs/engine.js';
+import { parseBackup } from '../docs/storage.js';
+import { protestText } from '../docs/protests.js';
+import { protestLine } from '../docs/view-protest.js';
+import { toCSV, toScoresheetHTML } from '../docs/files.js';
+import { toQbj } from '../docs/qbj.js';
+import { matchLink, readLink } from '../docs/link.js';
 
 const TEAMS = [{ name: 'Team A', seats: ['A1', 'A2', 'A3', 'A4'], bench: ['Jones'], captain: null }, DEFAULT_TEAMS[1]];
 

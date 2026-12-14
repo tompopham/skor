@@ -1,4 +1,4 @@
-// Packet mode's text (Skor 1.14.0), no screen code: a packet file read and checked, a question's
+// Packet mode's text, no screen code: a packet file read and checked, a question's
 // words under buzzpoints.org's word rule, the pieces the reading pane shows, and sentences. Pure functions, so the
 // tests run them in Node.
 //
@@ -268,7 +268,7 @@ export function readPacket(value, { fileName } = {}) {
   }
 }
 
-// ---- Categories (1.22.0) ------------------------------------------------------------------------------------------------
+// ---- Categories ------------------------------------------------------------------------------------------------
 
 // qbreader's subject lists (qbreader/website shared/categories.js, read 4 Dec 2026): each subcategory and alternate
 // subcategory with its category. Only used to repair a label saved before 1.22.0, which kept just the alternate.

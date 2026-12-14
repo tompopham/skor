@@ -3,8 +3,8 @@
 // Content-Security-Policy and the doctype. Invented team and player names only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seatLabel } from '../view-common.js';
-import { placeLabel } from '../view-session-grid.js';
+import { seatLabel } from '../docs/view-common.js';
+import { placeLabel } from '../docs/view-session-grid.js';
 
 test('a seat button\'s name starts with its visible text: the name, then the points', () => {
   assert.equal(seatLabel({ team: 'Red', place: 1, name: 'Pat', points: 0 }), 'Pat 0 points, Red, seat 1');
@@ -41,7 +41,7 @@ test('an empty session place shows nothing, so its name says what it is', () => 
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+const read = name => readFileSync(new URL(`../docs/${name}`, import.meta.url), 'utf8');
 const PAGES = ['index.html', 'td.html'];
 const policyOf = html => html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1];
 const directives = policy => Object.fromEntries(policy.split(';').map(part => part.trim()).filter(Boolean).map(part => { const [name, ...sources] = part.split(/\s+/); return [name, sources]; }));
