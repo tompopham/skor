@@ -1,31 +1,31 @@
-// What leaves the page (spec section 8): the CSV, the scoresheet as a standalone page, the result
+// What leaves the page: the CSV, the scoresheet as a standalone page, the result
 // line, file names, and offering a file to the person (share sheet, else a download). The first
 // four are pure functions of the match record and derive()'s result of it, so they run under Node;
 // offerFile reaches for the browser only through `env`, and says so rather than throwing when
-// there is none. Teams are listed left team first, as on the screen (v2 2.4), by leftRight(); the
+// there is none. Teams are listed left team first, as on the screen, by leftRight(); the
 // record itself is never reordered. Stats are shown for people: "–" where there is nothing to
 // divide by, bonus conversion as a percentage, points per 20 and points per bonus to two
-// decimals. Times (v2 3.4) come from clock.js: the scoresheet's time line and each question's "Closed at".
-// Substitutions (v2 4.4) come from lineup.js: a question's buzzes name whoever sat in the seat that question, the
+// decimals. Times come from clock.js: the scoresheet's time line and each question's "Closed at".
+// Substitutions come from lineup.js: a question's buzzes name whoever sat in the seat that question, the
 // player rows are the four starter seats and then the bench, and each swap is a line of its own (swapLines).
-// Protests and thrown-out questions (v2 5) come from view-protest.js: a thrown-out entry is a struck-through line under its
+// Protests and thrown-out questions come from protest-words.js: a thrown-out entry is a struck-through line under its
 // question, the protests are a section after the question table, and the CSV has a block of each; a cycle's row is marked.
 
 import { FORMATS } from './engine.js';
 import { timeSummary, formatLength } from './clock.js';
-import { leftRight, repeatText } from './view-common.js';
 import { lineupAt, lineupsOf, playerName as nameOf } from './lineup.js';
 import { isSession, moveTo, seatCount } from './session.js';
 import { STATUS_WORDS, protestWords } from './protests.js';
-import { allProtests, protestPieces, questionWords, thrownOutLines } from './view-protest.js';
+import { allProtests, protestPieces, questionWords, thrownOutLines } from './protest-words.js';
+import { isCorrect, leftRight, pad, repeatText, teamName } from './util.js';
 
 const DASH = '–';
 const TYPE_LABELS = { normal: 'Normal', picture: 'Picture', music: 'Music' };
 const RESULT_WORDS = { power: 'power', ten: '10', neg: 'neg', wrong: 'wrong' };
 // The scoresheet's one- or two-letter marks for a result; a plain 10 has none.
 const RESULT_MARKS = { power: 'P', ten: '', neg: 'N', wrong: 'W' };
-// What derive()'s flags say in words. 'after-end' is a cycle left after the match ended (spec 6.4);
-// 'bonus-in-overtime' is bonus marks an edit left on an overtime starter (v2 2.3); the others are
+// What derive()'s flags say in words. 'after-end' is a cycle left after the match ended;
+// 'bonus-in-overtime' is bonus marks an edit left on an overtime starter; the others are
 // entries an edit made impossible.
 const FLAG_WORDS = {
   'after-end': 'after the end of the match, not counted',
@@ -36,14 +36,11 @@ const FLAG_WORDS = {
   'replacement-missing': 'replacement not entered',
 };
 
-const isCorrect = buzz => buzz.result === 'power' || buzz.result === 'ten';
 const afterEnd = dc => dc.flags.includes('after-end');
-const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'ABCD'[team]}`;
 const seatName = (match, team, seat) => String(match.teams[team].seats[seat] ?? '').trim();
 // Whoever sat in `seat` in the cycle with line-up `lineup` (lineupsOf), or "seat N" when nobody did.
 const sitterName = (match, lineup, team, seat) => nameOf(match, team, lineup[team][seat]) || `seat ${seat + 1}`;
 const capitalise = text => text.charAt(0).toUpperCase() + text.slice(1);
-const pad = number => String(number).padStart(2, '0');
 // The day the match was started, as a Date, or null when the record has none: createdAt is missing, null
 // or not a finite number (new Date(null) would be 1 January 1970).
 function startDate(match) {
@@ -95,7 +92,7 @@ function bonusWords(cycle, dc) {
   return `#${dc.bonusNumber}${held}: ${bonus.total != null ? `total ${bonus.total}` : parts.join(', ')}`;
 }
 
-// What marks a cycle out: overtime, the flags derive() raised, and whether it has a protest or a thrown-out question (v2 5).
+// What marks a cycle out: overtime, the flags derive() raised, and whether it has a protest or a thrown-out question.
 const statusWords = (dc, cycle) => [...(dc.overtime ? ['overtime'] : []), ...dc.flags.map(flag => FLAG_WORDS[flag] ?? flag),
   ...((cycle.protests?.length ?? 0) > 0 ? ['protest'] : []), ...((cycle.thrownOut?.length ?? 0) > 0 ? ['thrown out'] : [])];
 
@@ -144,7 +141,7 @@ function usedGroups(match, d) {
 }
 
 // Every player with a name, as [team, stats], the left team's first: the four starter seats in seat order (an empty
-// seat gets no row) and then each bench player (v2 4.3), as derive() lists them. `stats.seat` is the starter's own
+// seat gets no row) and then each bench player, as derive() lists them. `stats.seat` is the starter's own
 // seat, or null for the bench.
 const namedPlayers = (match, d) => leftRight(match).flatMap(team =>
   d.stats.players[team].filter(stats => stats.name !== '').map(stats => [team, stats]));
@@ -152,7 +149,7 @@ const namedPlayers = (match, d) => leftRight(match).flatMap(team =>
 // The CSV's Seat column: the starter's seat number, "Bench" for the team's list (in a session "Joined": someone who joined or moved in), and in a session "Other" for Other.
 const seatWord = (match, stats) => (stats.other === true ? 'Other' : stats.seat === null ? (isSession(match) ? 'Joined' : 'Bench') : stats.seat + 1);
 
-// ---- Swaps (v2 4.4) ---------------------------------------------------------------------------
+// ---- Swaps ------------------------------------------------------------------------------------
 
 // Each swap as a line of the sheet, in marker order: { index, marker, team, after, text, what, html }. `index` is the
 // marker's place in match.markers (what deleteSub takes), `after` the number of questions before it (0: "Before
@@ -186,11 +183,11 @@ export function swapLines(match) {
   });
 }
 
-// A buzzer session's lines (SPEC-partB 6.6), in the same shape as a game's swap lines: "James moved from Parth to Nick after
-// Q10.", "Mei joined Parth after Q6." (a player put into a place that was empty just before: Add player, or bringing back
-// someone taken off), "Ann left Parth after Q8." (Take off) and "Mei came on for Ann in Parth after Q8." (a swap in a
+// A buzzer session's lines, in the same shape as a game's swap lines: "Jo moved from Alex to Sam after
+// Q10.", "Kim joined Alex after Q6." (a player put into a place that was empty just before: Add player, or bringing back
+// someone taken off), "Lee left Alex after Q8." (Take off) and "Kim came on for Lee in Alex after Q8." (a swap in a
 // seat). A line before the first question ends "before Q1." `text` is the whole line, `what` the line without its last
-// words ("James moved from Parth to Nick"), which the cycle editor puts after "the swap".
+// words ("Jo moved from Alex to Sam"), which the cycle editor puts after "the swap".
 function sessionMoveLines(match) {
   const place = new Map(match.cycles.map((cycle, i) => [cycle.id, i + 1]));
   const places = seatCount(match);
@@ -225,7 +222,7 @@ function sessionMoveLines(match) {
   });
 }
 
-// "Halftime: Parth 120, Nick 95" (SPEC-partB 6.6, decision 7): a session's sheet only, after the question where halftime fell.
+// "Halftime: Alex 120, Sam 95": a session's sheet only, after the question where halftime fell.
 // Returns { index, pieces } (index: that question's place) or null for a game, or when halftime has not been reached.
 function halftimeRow(match, d) {
   if (!isSession(match) || d.phase.halftimeAfterCycleId === null || d.phase.halftimeAfterCycleId === undefined) return null;
@@ -234,7 +231,7 @@ function halftimeRow(match, d) {
   return { index, pieces: [['text', 'Halftime: '], ...teamPieces(match, d.cycles[index].running)] };
 }
 
-// Every team's name and figure in screen order, left to right then the blocks under (1.24.0): "Parth 120, Nick 115, Mei 95";
+// Every team's name and figure in screen order, left to right then the blocks under (1.24.0): "Alex 120, Sam 115, Kim 95";
 // `tail` follows the last figure. Two teams give exactly the pieces they always did.
 function teamPieces(match, values, tail = '') {
   const order = leftRight(match);
@@ -262,6 +259,7 @@ export function resultLine(match, d) {
 // A team name fit for a file name: no characters a file system refuses, one space at a time, short
 // (cut by letters, so an emoji on the cut goes whole rather than leaving half of it).
 function nameForFile(name, fallback) {
+  // eslint-disable-next-line no-control-regex -- strips control characters from file names
   const cleaned = Array.from(String(name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim())
     .slice(0, 40).join('').trim().replace(/^\.+|\.+$/g, '');
   return cleaned || fallback;
@@ -308,7 +306,7 @@ const BYTE_ORDER_MARK = '\uFEFF';
 // team, the left team's first throughout. A starter that nobody got says "dead" in the Bonus column. A cycle left after the end of
 // the match is listed with what happened and "after the end of the match, not counted" in its Type,
 // and its points left empty, since they are in no total. The last column, "Closed at", is the clock time
-// the question closed (m:ss from the clock's first start), blank where the record has none (v2 3.4).
+// the question closed (m:ss from the clock's first start), blank where the record has none.
 export function toCSV(match, d) {
   const order = leftRight(match);
   const names = order.map(team => teamName(match, team));   // two, or up to four in a session (1.24.0): a column a team each time
@@ -356,7 +354,7 @@ export function toCSV(match, d) {
   return `${BYTE_ORDER_MARK}${lines.join('\n')}\n`;
 }
 
-// ---- Times (v2 3.4) ---------------------------------------------------------------------------
+// ---- Times ------------------------------------------------------------------------------------
 
 // A cycle's close as m:ss from the first start, or nothing where the record has none.
 const closedText = ms => (ms === null ? '' : formatLength(ms));
@@ -382,7 +380,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ESCAPES[ch]);
 // A team or player name on the page: escaped, and isolated from the text round it (<bdi>), so a name
 // in a right-to-left script cannot pull the score beside it to the wrong side of it.
 const nameHTML = value => `<bdi>${esc(value)}</bdi>`;
-// A line made of pieces (view-protest.js): the names and typed words isolated and escaped, the rest escaped.
+// A line made of pieces (protest-words.js): the names and typed words isolated and escaped, the rest escaped.
 const piecesHTML = pieces => pieces.map(([kind, text]) => (kind === 'name' ? nameHTML(text) : esc(text))).join('');
 
 // Plain, black on white, no colour: it is printed. A4 landscape, a row never split across pages, the
@@ -549,7 +547,7 @@ function cycleTable(match, d, groups) {
   return `<div class="wide"><table class="cycles">\n<thead><tr>${head1}</tr><tr>${head2}</tr></thead>\n<tbody>\n${body}\n</tbody></table></div>`;
 }
 
-// The question table as rows for the scoresheet screen's list view (review 19/10/2026, change 7; Tom's decision 6): on a window
+// The question table as rows for the scoresheet screen's list view: on a window
 // too narrow for the full grid, one row a question, saying what happened in words with the two running scores, the left
 // team first; the quarter ends, swaps and thrown-out entries sit between the rows as they do in the grid. Built from the
 // same record and derive() as the grid, never from its cells, so the two cannot disagree. Text only: the screen draws it.
@@ -599,10 +597,10 @@ export function sheetRows(match, d) {
   return { teams: order.map(team => teamName(match, team)), rows };
 }
 
-// A session too wide for paper (Task 6, 1.12.0): over this many player columns in all, the question grid's names break into single
-// letters on A4 (10 named + Other a side makes 22), so the saved file and the printed page use the list instead (spec 6.6).
-export const PRINT_LIST_LIMIT = 12;
-export const wideSession = (match, d) => isSession(match)
+// A session too wide for paper (1.12.0): over this many player columns in all, the question grid's names break into single
+// letters on A4 (10 named + Other a side makes 22), so the saved file and the printed page use the list instead.
+const PRINT_LIST_LIMIT = 12;
+const wideSession = (match, d) => isSession(match)
   && leftRight(match).reduce((count, team) => count + playerColumns(match, d, team).length, 0) > PRINT_LIST_LIMIT;
 
 // The list as a table for paper: Q, what happened, and the two running scores, from sheetRows (the screen's list), so the two
@@ -643,7 +641,7 @@ ${teams.join('\n')}
 </section>`;
 }
 
-// The Protests section (v2 5.1) after the question table: every protest in question order, one line each, and nothing when there
+// The Protests section after the question table: every protest in question order, one line each, and nothing when there
 // are none. The scoresheet screen gives each line its status select and Copy for Discord; the file has the lines alone.
 function protestsSection(match, d) {
   const lines = allProtests(match).map(({ cycleId, index }) =>

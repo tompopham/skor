@@ -1,4 +1,4 @@
-// Standings and the afternoon brackets (Skor 1.16.0, SPEC-partB 7.6). No screen code here, so the tests run it. At lunch the
+// Standings and the afternoon brackets (Skor 1.16.0). No screen code here, so the tests run it. At lunch the
 // TD check page adds up the morning's game files (td-check.js readGame and gameStats), ranks each pool by the TD's rule, and
 // fills the afternoon's slots from the pools' order ("A1" is pool A's 1st), so the TD can make the afternoon link.
 //
@@ -9,13 +9,14 @@
 // figures, keeping the pool's order where both are level; the other two rules swap in their own second key.
 //
 // Never a coin flip: teams level on the record and the tie figure too are not placed until the TD says which goes first.
-// A name in a game file is matched to the schedule's after folding (td-check.js fold) and never guessed: a game naming a
+// A name in a game file is matched to the schedule's after folding (util.js fold) and never guessed: a game naming a
 // team the schedule does not have is listed, not counted.
 
-import { fold, locateTournament } from './td-check.js';
+import { locateTournament } from './td-check.js';
 import { slotsText } from './schedule.js';
+import { fold, plural, joinAnd } from './util.js';
 
-// The three tie rules (7.6), the first the default (Tom, 22 Nov 2026: "points per bonus i think"; ACF's formats page).
+// The three tie rules, the first the default (see ACF's formats page).
 export const RULES = [
   { id: 'ppb', label: 'Record, then points per bonus', named: 'record, then points per bonus' },
   { id: 'p20', label: "Record, then points per 20 tossups (YellowFruit's order)", named: 'record, then points per 20 tossups, as YellowFruit orders a pool' },
@@ -25,10 +26,8 @@ export const DEFAULT_RULE = 'ppb';
 export const ruleOf = id => RULES.find(rule => rule.id === id) ?? RULES[0];
 export const YF_DIFFERS = 'YellowFruit orders pools by points per 20 tossups, so its screen may differ here.';
 export const CARRY_OVER = 'ACF carries over prelim games between teams in the same bracket. YellowFruit does this when it rebrackets.';
-export const TIEBREAKER = 'If there is time, a tiebreaker game settles it.';
+const TIEBREAKER = 'If there is time, a tiebreaker game settles it.';
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const joinAnd = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 // "1st", "2nd", "3rd", "11th", "22nd".
 export const ordinal = n => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
 // A game file's round: inside the file first (what YellowFruit files it by), then its name, then its folder.
@@ -122,7 +121,7 @@ function emptyTotals(team) {
 
 // The pool's teams' totals from the counted games, as YellowFruit's PoolTeamStats.addMatchTeam adds them.
 // Tossups read: YellowFruit counts none for a forfeit (FileParsing.ts sets them undefined) and the regulation count for a
-// file that gives none (FileParsing.ts 741; found by the stage 4 review).
+// file that gives none (FileParsing.ts 741).
 function addUp(teams, counted, scheduled, overtimeIncludesBonuses, regulation) {
   const totals = new Map(teams.map(team => [team, emptyTotals(team)]));
   for (const entry of scheduled) for (const team of entry.teams) if (totals.has(team)) totals.get(team).scheduled += 1;
@@ -208,6 +207,198 @@ function rank(pool, totals, rule) {
 
 // ---- The whole step -------------------------------------------------------------------------------------------------------------
 
+// One pool in order, the way standings() works it: the teams ranked by the rule, then each group level on both put in the
+// TD's order where `ctx.choices` gives a valid one, else left waiting. Gives { rows: [{ mine, place }], pending (teams waiting
+// for the TD), chosen (teams the TD ordered), choiceList (one item for each such group), h2hOf, pctOf, slotAt (the slot a
+// place fills, or null) }. `ctx` is { schedule, ruleId, totals, used, bracketOf, figureName, choices } from standings().
+function orderPool(pool, ctx) {
+  const { order, level, h2hOf, pctOf } = rank(pool, ctx.totals, ctx.ruleId);
+  const slotAt = place => (ctx.used.has(`${pool.key}${place}`) ? `${pool.key}${place}` : null);
+  const rows = order.map((mine, i) => ({ mine, place: i + 1 }));
+  const pending = new Set();
+  const chosen = new Set();
+  const choiceList = [];
+  for (const { start, group } of runsOf(rows, (first, next) => level(first.mine, next.mine))) {
+    if (group.length < 2 || !group.some(row => slotAt(row.place))) continue;
+    const { names, item, ordered } = choiceFor(pool, group, slotAt, ctx);
+    choiceList.push(item);
+    if (!ordered) { names.forEach(name => pending.add(name)); continue; }
+    ordered.forEach((name, k) => { group[k] = { mine: ctx.totals.get(name), place: group[k].place }; chosen.add(name); });
+    rows.splice(start, group.length, ...group);
+  }
+  return { rows, pending, chosen, choiceList, h2hOf, pctOf, slotAt };
+}
+
+// The runs of `rows` that stay level with the run's first row (`same(first, next)`): [{ start, group }], each row in one run.
+function runsOf(rows, same) {
+  const runs = [];
+  for (let i = 0; i < rows.length;) {
+    let j = i;
+    while (j + 1 < rows.length && same(rows[i], rows[j + 1])) j += 1;
+    runs.push({ start: i, group: rows.slice(i, j + 1) });
+    i = j + 1;
+  }
+  return runs;
+}
+
+// What the TD's choices say about one group level on both: the item for the result's `choices`, the group's team names, and
+// the order the TD gave (a team name for every place but the last, once each, from the group), or null while there is none.
+function choiceFor(pool, group, slotAt, ctx) {
+  const names = group.map(row => row.mine.team);
+  const key = `${pool.key}|${[...names].map(fold).sort().join('|')}`;
+  const given = Array.isArray(ctx.choices[key]) ? ctx.choices[key].slice(0, names.length - 1) : [];
+  const valid = given.length === names.length - 1 && new Set(given).size === given.length && given.every(name => names.includes(name));
+  const ordered = valid ? [...given, names.find(name => !given.includes(name))] : null;
+  const mine = group[0].mine;
+  const item = {
+    key, pool: pool.name, teams: names, places: group.map(row => ({ place: row.place, slot: slotAt(row.place), bracket: slotAt(row.place) ? ctx.bracketOf(slotAt(row.place)) : null })),
+    record: recordText(mine), figure: ctx.ruleId === 'p20' ? p20Text(mine.pptuh) : ppbText(mine.ppb), figureName: ctx.figureName, given: ordered && [...ordered],
+  };
+  return { names, item, ordered };
+}
+
+// The slots a pool's places fill: each slot's team in `placement`, null for a team still waiting for the TD.
+function placePool(rows, pending, slotAt, placement) {
+  for (const row of rows) {
+    const slot = slotAt(row.place);
+    if (slot) placement.set(slot, pending.has(row.mine.team) ? null : row.mine.team);
+  }
+}
+
+// The tiers a tied group falls into, in order: [{ tier, rows }], a tier being the bracket (or none) its places go to.
+function tiersOf(group, brackets) {
+  const tiers = [];
+  group.forEach((row, k) => {
+    const tier = brackets[k];
+    if (!tiers.length || tiers.at(-1).tier !== tier) tiers.push({ tier, rows: [row] });
+    else tiers.at(-1).rows.push(row);
+  });
+  return tiers;
+}
+
+// How a tied group was settled when the rule decided it (or the TD chose): the sentence after "A and B are both 2-1.".
+function settledBody(group, brackets, view, ctx) {
+  const { ruleId, figureName, schedule } = ctx;
+  const p20 = ruleId === 'p20';
+  const h2hUsed = ruleId === 'h2h' && view.h2hOf.size > 0 && group.every(row => view.h2hOf.has(row.mine.team));
+  const places = placesFor(group.map(row => (p20 ? row.mine.pptuh : row.mine.ppb)), p20 ? 1 : 2, p20 ? p20Text : ppbText);
+  const figure = row => {
+    const value = p20 ? p20Text(row.mine.pptuh, places) : ppbText(row.mine.ppb, places);
+    if (!h2hUsed) return value;
+    return `${recordText(view.h2hOf.get(row.mine.team))} between them, ${value} PPB`;
+  };
+  const decider = h2hUsed ? 'Head-to-head, then points per bonus,' : p20 ? 'Points per 20 tossups' : 'Points per bonus';
+  const why = ruleId === 'h2h' && !h2hUsed ? ' (not all of them have played each other, so head-to-head cannot decide)' : '';
+  const named = row => `${row.mine.team} (${figure(row)})`;
+  const tiers = tiersOf(group, brackets);
+  const tierName = tier => (tier === null ? 'no afternoon game' : schedule.brackets.some(b => b.name === tier) ? `the ${tier} bracket` : tier);
+  if (group.some(row => view.chosen.has(row.mine.team))) {
+    return `${joinAnd(group.filter(row => view.chosen.has(row.mine.team)).map(row => row.mine.team))} are level on ${figureName} too, so the TD chose: ${tiers.map(t => `${joinAnd(t.rows.map(row => row.mine.team))} to ${tierName(t.tier)}`).join('; ')}.`;
+  }
+  if (tiers.length !== 2) return `${decider}${why} puts them in this order: ${tiers.map(t => `${joinAnd(t.rows.map(named))} to ${tierName(t.tier)}`).join('; ')}.`;
+  if (tiers[1].tier !== null && tiers[0].tier === null) return `${decider}${why} puts ${joinAnd(tiers[0].rows.map(named))} first, with no afternoon game, over ${joinAnd(tiers[1].rows.map(named))}.`;
+  return `${decider}${why} sends ${joinAnd(tiers[0].rows.map(named))} to ${tierName(tiers[0].tier)} over ${joinAnd(tiers[1].rows.map(named))}.`;
+}
+
+// The sentence for one record group whose places go to more than one bracket (`brackets`: each place's bracket, or its slot,
+// or null): no game files, a tie the TD must still break, or the figure that settled it.
+function tieSentence(group, brackets, view, ctx) {
+  const names = group.map(row => row.mine.team);
+  const head = `${joinAnd(names)} are ${names.length === 2 ? 'both' : 'all'} ${recordText(group[0].mine)}.`;
+  if (Number.isNaN(group[0].mine.winPct)) return `${joinAnd(names)} have no game files yet, so their places cannot be worked out: read their files, or choose the order below.`;
+  const stuck = group.filter(row => view.pending.has(row.mine.team));
+  if (!stuck.length) return `${head} ${settledBody(group, brackets, view, ctx)} ${TIEBREAKER}`;
+  const shown = stuck[0].mine;
+  const value = ctx.ruleId === 'p20' ? p20Text(shown.pptuh) : ppbText(shown.ppb);
+  const sentence = stuck.length === group.length
+    ? `${head.slice(0, -1)}, and level on ${ctx.figureName} too (${value}): choose which goes up.`
+    : `${head} ${joinAnd(stuck.map(row => row.mine.team))} are level on ${ctx.figureName} too (${value}): choose which goes up.`;
+  return `${sentence} ${TIEBREAKER}`;
+}
+
+// Ties that matter: a record group whose places go to more than one bracket (or to a bracket and none), one line for each.
+function poolTies(pool, rows, view, ctx) {
+  const ties = [];
+  for (const { group } of runsOf(rows, (first, next) => view.pctOf(first.mine) === view.pctOf(next.mine))) {
+    if (group.length < 2) continue;
+    const brackets = group.map(row => (view.slotAt(row.place) ? ctx.bracketOf(view.slotAt(row.place)) ?? view.slotAt(row.place) : null));
+    if (new Set(brackets).size < 2) continue;
+    ties.push({ pool: pool.name, line: [tieSentence(group, brackets, view, ctx)] });
+  }
+  return ties;
+}
+
+// A pool's rows in the result.
+function poolRowsOf(rows, view, ctx) {
+  return rows.map(({ mine, place }) => ({
+    place, team: mine.team, w: mine.w, l: mine.l, t: mine.t, record: recordText(mine), played: mine.played, scheduled: mine.scheduled,
+    ppb: mine.ppb, pptuh: mine.pptuh, slot: view.slotAt(place), bracket: view.slotAt(place) ? ctx.bracketOf(view.slotAt(place)) : null,
+    pending: view.pending.has(mine.team), chosen: view.chosen.has(mine.team), byTd: false,
+  }));
+}
+
+// Slots no pool can fill: a pool the schedule does not have, or a place past its size.
+function badSlotsOf(used, schedule) {
+  const badSlots = [];
+  for (const slot of used) {
+    const key = slot.replace(/\d+$/, '');
+    const place = Number(slot.match(/\d+$/)[0]);
+    const pool = schedule.pools.find(p => p.key === key);
+    if (!pool) badSlots.push({ line: [`${slot}: there is no pool ${key}, so this place cannot be filled.`] });
+    else if (place > pool.teams.length) badSlots.push({ line: [`${slot}: ${pool.name} has ${plural(pool.teams.length, 'team')}, so it has no ${ordinal(place)} place.`] });
+  }
+  return badSlots;
+}
+
+const slotOfTeam = (placement, team) => [...placement].find(([, placed]) => placed === team)?.[0] ?? null;
+
+// The TD's swaps, in turn: two teams exchange their afternoon places (or one's place and the other's none). A team still
+// waiting for the TD's choice is never swapped: the choice places it. Changes `placement`; gives the Set of teams swapped.
+function applySwaps(swaps, placement, waiting) {
+  const swapped = new Set();
+  for (const pair of Array.isArray(swaps) ? swaps : []) {
+    const [a, b] = pair ?? [];
+    if (typeof a !== 'string' || typeof b !== 'string' || a === b || waiting.has(a) || waiting.has(b)) continue;
+    const slotA = slotOfTeam(placement, a);
+    const slotB = slotOfTeam(placement, b);
+    if (slotA === null && slotB === null) continue;
+    if (slotA) placement.set(slotA, b);
+    if (slotB) placement.set(slotB, a);
+    swapped.add(a);
+    swapped.add(b);
+  }
+  return swapped;
+}
+
+// Marks the rows the TD placed (a swap, or a choice) as such, with the slot and bracket a swap gave them.
+function markPlacedByTd(pools, placement, swapped, bracketOf) {
+  for (const pool of pools) {
+    for (const row of pool.rows) {
+      const now = slotOfTeam(placement, row.team);
+      if (swapped.has(row.team)) { row.byTd = true; row.slot = now; row.bracket = now ? bracketOf(now) : null; }
+      if (row.chosen) row.byTd = true;
+    }
+  }
+}
+
+// The schedule with the afternoon's teams in.
+function fillAfternoon(schedule, placement) {
+  return {
+    ...schedule,
+    rounds: schedule.rounds.map(round => (!round.playoff ? round : {
+      ...round,
+      games: round.games.map(game => ({
+        ...game,
+        sides: game.sides.map(side => {
+          if (!side.slot) return { ...side };
+          const team = placement.get(side.slot);
+          return team ? { slot: side.slot, team } : { slot: side.slot };
+        }),
+      })),
+    })),
+  };
+}
+
 // The step's content from the schedule (schedule.js) and the game files read (readGame's games). Options: `rule` ('ppb',
 // 'p20' or 'h2h'); `choices`, the TD's order for each group level on both ({ key: [team, ...] }, key from the result's
 // `choices`); `swaps`, pairs of teams the TD swapped ([[a, b], ...]), applied in turn; `overtimeIncludesBonuses`, the
@@ -224,165 +415,28 @@ export function standings(schedule, games, { rule = DEFAULT_RULE, choices = {}, 
   const totals = addUp(teams, matched.counted, matched.scheduled, overtimeIncludesBonuses, regulationTossups);
   const used = new Set(schedule.rounds.filter(round => round.playoff).flatMap(round => round.games.flatMap(game => game.sides.map(side => side.slot).filter(Boolean))));
   const bracketOf = slot => schedule.brackets.find(bracket => bracket.slots.includes(slot))?.name ?? null;
+  const ctx = { schedule, ruleId, totals, used, bracketOf, figureName: ruleId === 'p20' ? 'points per 20 tossups' : 'points per bonus', choices };
   const placement = new Map([...used].map(slot => [slot, null]));
   const ties = [];
   const choiceList = [];
   const pools = [];
-  const figureName = ruleId === 'p20' ? 'points per 20 tossups' : 'points per bonus';
 
   for (const pool of schedule.pools) {
-    const { order, level, h2hOf, pctOf } = rank(pool, totals, ruleId);
-    const slotAt = place => (used.has(`${pool.key}${place}`) ? `${pool.key}${place}` : null);
-    const rows = order.map((mine, i) => ({ mine, place: i + 1 }));
-    // Groups level on both: the TD's order where given, else not placed.
-    const pending = new Set();
-    const chosen = new Set();
-    for (let i = 0; i < rows.length;) {
-      let j = i;
-      while (j + 1 < rows.length && level(rows[i].mine, rows[j + 1].mine)) j += 1;
-      const group = rows.slice(i, j + 1);
-      if (group.length > 1 && group.some(row => slotAt(row.place))) {
-        const names = group.map(row => row.mine.team);
-        const key = `${pool.key}|${[...names].map(fold).sort().join('|')}`;
-        const given = Array.isArray(choices[key]) ? choices[key].slice(0, names.length - 1) : [];
-        const valid = given.length === names.length - 1 && new Set(given).size === given.length && given.every(name => names.includes(name));
-        const mine = group[0].mine;
-        choiceList.push({
-          key, pool: pool.name, teams: names, places: group.map(row => ({ place: row.place, slot: slotAt(row.place), bracket: slotAt(row.place) ? bracketOf(slotAt(row.place)) : null })),
-          record: recordText(mine), figure: ruleId === 'p20' ? p20Text(mine.pptuh) : ppbText(mine.ppb), figureName, given: valid ? [...given, names.find(name => !given.includes(name))] : null,
-        });
-        if (valid) {
-          const ordered = [...given, names.find(name => !given.includes(name))];
-          ordered.forEach((name, k) => { group[k] = { mine: totals.get(name), place: group[k].place }; chosen.add(name); });
-          rows.splice(i, group.length, ...group);
-        } else names.forEach(name => pending.add(name));
-      }
-      i = j + 1;
-    }
-    for (const row of rows) {
-      const slot = slotAt(row.place);
-      if (slot) placement.set(slot, pending.has(row.mine.team) ? null : row.mine.team);
-    }
-
-    // Ties that matter: a record group whose places go to more than one bracket (or to a bracket and none).
-    for (let i = 0; i < rows.length;) {
-      let j = i;
-      while (j + 1 < rows.length && pctOf(rows[i].mine) === pctOf(rows[j + 1].mine)) j += 1;
-      const group = rows.slice(i, j + 1);
-      i = j + 1;
-      if (group.length < 2) continue;
-      const brackets = group.map(row => (slotAt(row.place) ? bracketOf(slotAt(row.place)) ?? slotAt(row.place) : null));
-      if (new Set(brackets).size < 2) continue;
-      const names = group.map(row => row.mine.team);
-      const record = recordText(group[0].mine);
-      const head = `${joinAnd(names)} are ${names.length === 2 ? 'both' : 'all'} ${record}.`;
-      const stuck = group.filter(row => pending.has(row.mine.team));
-      if (Number.isNaN(group[0].mine.winPct)) {
-        ties.push({ pool: pool.name, line: [`${joinAnd(names)} have no game files yet, so their places cannot be worked out: read their files, or choose the order below.`] });
-        continue;
-      }
-      if (stuck.length) {
-        const shown = stuck[0].mine;
-        const value = ruleId === 'p20' ? p20Text(shown.pptuh) : ppbText(shown.ppb);
-        const level = stuck.length === group.length
-          ? `${head.slice(0, -1)}, and level on ${figureName} too (${value}): choose which goes up.`
-          : `${head} ${joinAnd(stuck.map(row => row.mine.team))} are level on ${figureName} too (${value}): choose which goes up.`;
-        ties.push({ pool: pool.name, line: [`${level} ${TIEBREAKER}`] });
-        continue;
-      }
-      // The deciding figure for each, as the rule used it.
-      const h2hUsed = ruleId === 'h2h' && h2hOf.size > 0 && group.every(row => h2hOf.has(row.mine.team));
-      const values = group.map(row => (ruleId === 'p20' ? row.mine.pptuh : row.mine.ppb));
-      const places = placesFor(values, ruleId === 'p20' ? 1 : 2, ruleId === 'p20' ? p20Text : ppbText);
-      const figure = row => {
-        const value = ruleId === 'p20' ? p20Text(row.mine.pptuh, places) : ppbText(row.mine.ppb, places);
-        if (!h2hUsed) return value;
-        return `${recordText(h2hOf.get(row.mine.team))} between them, ${value} PPB`;
-      };
-      const decider = h2hUsed ? 'Head-to-head, then points per bonus,' : ruleId === 'p20' ? 'Points per 20 tossups' : 'Points per bonus';
-      const why = ruleId === 'h2h' && !h2hUsed ? ' (not all of them have played each other, so head-to-head cannot decide)' : '';
-      const named = row => `${row.mine.team} (${figure(row)})`;
-      const tiers = [];
-      group.forEach((row, k) => {
-        const tier = brackets[k];
-        if (!tiers.length || tiers.at(-1).tier !== tier) tiers.push({ tier, rows: [row] });
-        else tiers.at(-1).rows.push(row);
-      });
-      const tierName = tier => (tier === null ? 'no afternoon game' : schedule.brackets.some(b => b.name === tier) ? `the ${tier} bracket` : tier);
-      let body;
-      if (group.some(row => chosen.has(row.mine.team))) {
-        body = `${joinAnd(group.filter(row => chosen.has(row.mine.team)).map(row => row.mine.team))} are level on ${figureName} too, so the TD chose: ${tiers.map(t => `${joinAnd(t.rows.map(row => row.mine.team))} to ${tierName(t.tier)}`).join('; ')}.`;
-      } else if (tiers.length === 2) {
-        body = `${decider}${why} sends ${joinAnd(tiers[0].rows.map(named))} to ${tierName(tiers[0].tier)} over ${joinAnd(tiers[1].rows.map(named))}.`;
-        if (tiers[1].tier !== null && tiers[0].tier === null) body = `${decider}${why} puts ${joinAnd(tiers[0].rows.map(named))} first, with no afternoon game, over ${joinAnd(tiers[1].rows.map(named))}.`;
-      } else {
-        body = `${decider}${why} puts them in this order: ${tiers.map(t => `${joinAnd(t.rows.map(named))} to ${tierName(t.tier)}`).join('; ')}.`;
-      }
-      ties.push({ pool: pool.name, line: [`${head} ${body} ${TIEBREAKER}`] });
-    }
-
-    pools.push({
-      key: pool.key, name: pool.name,
-      rows: rows.map(({ mine, place }) => ({
-        place, team: mine.team, w: mine.w, l: mine.l, t: mine.t, record: recordText(mine), played: mine.played, scheduled: mine.scheduled,
-        ppb: mine.ppb, pptuh: mine.pptuh, slot: slotAt(place), bracket: slotAt(place) ? bracketOf(slotAt(place)) : null,
-        pending: pending.has(mine.team), chosen: chosen.has(mine.team), byTd: false,
-      })),
-    });
+    const view = orderPool(pool, ctx);
+    choiceList.push(...view.choiceList);
+    placePool(view.rows, view.pending, view.slotAt, placement);
+    ties.push(...poolTies(pool, view.rows, view, ctx));
+    pools.push({ key: pool.key, name: pool.name, rows: poolRowsOf(view.rows, view, ctx) });
   }
 
-  // Slots no pool can fill: a pool the schedule does not have, or a place past its size.
-  const badSlots = [];
-  for (const slot of used) {
-    const key = slot.replace(/\d+$/, '');
-    const place = Number(slot.match(/\d+$/)[0]);
-    const pool = schedule.pools.find(p => p.key === key);
-    if (!pool) badSlots.push({ line: [`${slot}: there is no pool ${key}, so this place cannot be filled.`] });
-    else if (place > pool.teams.length) badSlots.push({ line: [`${slot}: ${pool.name} has ${plural(pool.teams.length, 'team')}, so it has no ${ordinal(place)} place.`] });
-  }
-
-  // The TD's swaps, in turn: two teams exchange their afternoon places (or one's place and the other's none). A team still
-  // waiting for the TD's choice is never swapped: the choice places it (fixed after the stage 4 review).
-  const swapped = new Set();
   const waiting = new Set(pools.flatMap(pool => pool.rows.filter(row => row.pending).map(row => row.team)));
-  for (const pair of Array.isArray(swaps) ? swaps : []) {
-    const [a, b] = pair ?? [];
-    if (typeof a !== 'string' || typeof b !== 'string' || a === b || waiting.has(a) || waiting.has(b)) continue;
-    const slotA = [...placement].find(([, team]) => team === a)?.[0] ?? null;
-    const slotB = [...placement].find(([, team]) => team === b)?.[0] ?? null;
-    if (slotA === null && slotB === null) continue;
-    if (slotA) placement.set(slotA, b);
-    if (slotB) placement.set(slotB, a);
-    swapped.add(a);
-    swapped.add(b);
-  }
-  for (const pool of pools) {
-    for (const row of pool.rows) {
-      const now = [...placement].find(([, team]) => team === row.team)?.[0] ?? null;
-      if (swapped.has(row.team)) { row.byTd = true; row.slot = now; row.bracket = now ? bracketOf(now) : null; }
-      if (row.chosen) row.byTd = true;
-    }
-  }
-
-  const filled = {
-    ...schedule,
-    rounds: schedule.rounds.map(round => (!round.playoff ? round : {
-      ...round,
-      games: round.games.map(game => ({
-        ...game,
-        sides: game.sides.map(side => {
-          if (!side.slot) return { ...side };
-          const team = placement.get(side.slot);
-          return team ? { slot: side.slot, team } : { slot: side.slot };
-        }),
-      })),
-    })),
-  };
-  const complete = [...placement.values()].every(team => team !== null) && placement.size > 0;
+  const swapped = applySwaps(swaps, placement, waiting);
+  markPlacedByTd(pools, placement, swapped, bracketOf);
   const brackets = schedule.brackets.map(bracket => ({ name: bracket.name, places: bracket.slots.map(slot => ({ slot, team: placement.get(slot) ?? null })) }));
   return {
     rule: ruleId, pools, ties, choices: choiceList, missing: matched.missing, extras: matched.extras, notCounted: matched.notCounted, later: matched.later,
-    badSlots, placement, brackets, filled, complete, swapped,
+    badSlots: badSlotsOf(used, schedule), placement, brackets, filled: fillAfternoon(schedule, placement),
+    complete: [...placement.values()].every(team => team !== null) && placement.size > 0, swapped,
   };
 }
 

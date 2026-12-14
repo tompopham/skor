@@ -1,4 +1,4 @@
-// Win percentage on the screens (SPEC-partB.md 2.3, version 1.10.0): Menu, More, Win % (load or remove the ratings
+// Win percentage on the screens (version 1.10.0): Menu, More, Win % (load or remove the ratings
 // file, and the two ticks); the slot beside each score on the scoring screen, where the favourite's says "Win 62%"; the
 // line under the scores on the room board; the line of chances on the scoresheet; and the "not rated" marks on Setup.
 // The sums are winprob.js's. With no file loaded, or the tick off, every screen is drawn exactly as before 1.10.0.
@@ -16,7 +16,7 @@ import { fmt, teamName, leftRight, check } from './view-common.js';
 // The file as read, kept while the saved text is unchanged. A saved text that no longer reads (damaged on the device)
 // counts as no file, and Win % says so.
 let cache = { text: null, ratings: null, message: '' };
-export function ratingsNow() {
+function ratingsNow() {
   const text = loadRatingsText();
   if (text !== cache.text) {
     const read = text === null ? { ok: false, message: '' } : readRatings(text);
@@ -25,7 +25,7 @@ export function ratingsNow() {
   return cache.ratings;
 }
 
-// "Show on this screen" is on and "Show on the room board" off until changed (Tom, 5 Nov 2026, W1).
+// "Show on this screen" is on and "Show on the room board" off until changed.
 const ticks = () => {
   const settings = loadSettings();
   return { screen: settings.winScreen !== false, board: settings.winBoard === true };
@@ -33,7 +33,7 @@ const ticks = () => {
 
 // The ratings, when the chance is to be shown for this match on `where` ('screen' or 'board'), else null.
 function shownFor(match, where) {
-  if (isSession(match)) return null;   // the ratings were fitted on 4-a-side games (spec 6.5)
+  if (isSession(match)) return null;   // the ratings were fitted on 4-a-side games
   const ratings = ratingsNow();
   return ratings && ticks()[where] && !unsupported(match.rules) ? ratings : null;
 }
@@ -43,7 +43,7 @@ const madeText = made => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(made);
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : made;
 };
-export const fileLine = ratings => `${ratings.count.toLocaleString('en-GB')} players, made ${madeText(ratings.made)}`;
+const fileLine = ratings => `${ratings.count.toLocaleString('en-GB')} players, made ${madeText(ratings.made)}`;
 // The Win % button's second line in More: the file's date, or null with no file.
 export const winMenuLine = () => { const ratings = ratingsNow(); return ratings ? `made ${madeText(ratings.made)}` : null; };
 
@@ -190,7 +190,7 @@ export async function winDialog(api, match) {
           why ? h('p', { class: 'hint', id: 'win-rules' }, `This match: ${why}`) : null,
           load, note,
         ] : [
-          h('p', { class: 'dtext', id: 'win-none' }, 'Win % needs a ratings file from Tom\'s Buzzpoints folder.'),
+          h('p', { class: 'dtext', id: 'win-none' }, 'Win % needs a Skor ratings file.'),
           cache.message ? h('p', { class: 'msg' }, `The file saved here could not be read: ${cache.message}`) : null,
           load, note,
         ];

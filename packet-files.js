@@ -1,4 +1,4 @@
-// Packet mode's files out (Skor 1.14.0, SPEC-partB 5.5), no screen code: Save packet file (the packet for the buzzpoints.org
+// Packet mode's files out (Skor 1.14.0), no screen code: Save packet file (the packet for the buzzpoints.org
 // upload, named for its round) and Buzz points (CSV), one row per buzz for clue study. The QBJ file's packet-mode fields
 // are in qbj.js. Pure functions of the match record, so the tests run them in Node; the scoresheet hands the text to
 // offerFile.
@@ -8,7 +8,7 @@ import { matchPacket, tossupNumbers, tossupText, countedWord } from './packet-ma
 import { qbjRound } from './qbj.js';
 import { csvCell, fileName } from './files.js';
 import { lineupsOf, playerName } from './lineup.js';
-import { teamName } from './view-common.js';
+import { teamName } from './util.js';
 
 // "Round_3.json": buzzpoints.org reads a packet's round from its file name (the first number followed by _, a space, . or
 // the end), and must find the game's round there. With no round typed the game is round 0 on the site, so the packet is too.
@@ -83,7 +83,7 @@ export function buzzPointsCsv(match, d) {
         RESULT[b.result] ?? b.result, d.cycles[index].buzzes[k].points, marked ? counted : '', word, sentence]));
     });
   });
-  return `﻿${lines.join('\n')}\n`;
+  return `\uFEFF${lines.join('\n')}\n`;
 }
 
 export const buzzPointsFileName = match => fileName(match, 'csv').replace(/\.csv$/, ' buzz points.csv');

@@ -1,10 +1,10 @@
-// The reading pane (Skor 1.14.0, SPEC-partB 5.4): in packet mode, in a window at least 1024 px wide, the packet's text sits
+// The reading pane (Skor 1.14.0): in packet mode, in a window at least 1024 px wide, the packet's text sits
 // on the left of the scoring screen and the 1.6.0 scoring layout on the right. The reader reads the tossup from it and
 // scores in the same window; the word marker records where each buzz came, and scoring never waits for it.
 //
 // The marker (never required): when a tossup opens it sits on word 0. A click on a word puts it there; ← and → move it a
 // word, ↑ and ↓ a sentence (packet.js sentenceAt), End to the end of the question. When a result is entered, the buzz takes
-// the marker's word if the marker was moved or clicked at any point during this tossup (spec 5.4; an undo and a re-entry keep
+// the marker's word if the marker was moved or clicked at any point during this tossup (an undo and a re-entry keep
 // it); otherwise the buzz has no word (app.js asks wordForBuzz). After a buzz entered with no word, the next click gives that buzz its word (the 'word'
 // action) instead of moving the marker for the next buzz. During a bonus the pane shows the bonus, with a line saying where
 // the tossup's buzz came and Mark word, which shows the tossup again so a click can give the buzz its word.
@@ -51,7 +51,7 @@ export function buzzEntered(state, gotWord) {
 const FMT_CLASS = { b: 'pb', u: 'pu', i: 'pi', sub: 'psub', sup: 'psup' };
 const classesOf = fmt => Object.keys(FMT_CLASS).filter(key => fmt?.[key]).map(key => FMT_CLASS[key]);
 // Formatted text with no words (an answer line, a lead-in, a part): spans with the formatting classes, and line breaks.
-export function formatted(html, cls) {
+function formatted(html, cls) {
   return h('span', { class: cls }, formatPieces(html).map(p => (p.br ? h('br') : classesOf(p.fmt).length ? h('span', { class: classesOf(p.fmt).join(' ') }, p.text) : p.text)));
 }
 
@@ -131,7 +131,7 @@ export function settlePane() {
   if (pane.dataset.key === kept.key) pane.scrollTop = kept.top;
   else { kept.key = pane.dataset.key; kept.top = 0; }
 }
-// Tom's option 2 (1.21.0, "the pane follows you"): after a part is first marked, the pane slides just far enough to show
+// After a part is first marked (1.21.0), the pane slides just far enough to show
 // part `index` whole, buttons and all, when the part rows are in the pane (index.html, from 1200 x 640). True when it moved.
 export function showPart(index) {
   const pane = document.getElementById('pane');
@@ -148,89 +148,115 @@ export function showPart(index) {
   return true;
 }
 
-// The pane for the scoring screen. `c` is view-score.js's context; `askNumber` its number dialog; `partRow` its bonus part
-// row (1.20.0), drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 1200 x 640).
-export function renderPane(c, askNumber, partRow = null) {
-  if (!keysOn) { document.addEventListener('keydown', onPaneKey); keysOn = true; }
-  const { state, api, match, d } = c;
-  const packet = matchPacket(match);
-  const numbers = tossupNumbers(match, d);
-  const openIndex = d.open.cycleId == null ? -1 : match.cycles.findIndex(x => x.id === d.open.cycleId);
-  const openCycle = openIndex >= 0 ? match.cycles[openIndex] : null;
-  const marker = markerFor(state, d);
-  const number = marker.tossup;
-  const tossup = packet.tossups[number - 1] ?? null;
-  const question = tossupText(match, number);
-  live = null;
-
-  const change = h('button', {
+// The pane's Change button, which asks for the tossup being read.
+function changeButton(c, askNumber, number) {
+  return h('button', {
     type: 'button', class: 'btn small', id: 'pane-number',
     onclick: async () => {
-      const typed = await askNumber(api, { title: 'Tossup number', text: 'The tossup being read, from the packet. The next question goes back to the lowest one not yet read.', initial: number, min: 1, max: 999 });
+      const typed = await askNumber(c.api, { title: 'Tossup number', text: 'The tossup being read, from the packet. The next question goes back to the lowest one not yet read.', initial: number, min: 1, max: 999 });
       if (typed !== undefined && typed !== null) c.act({ type: 'tossupNumber', number: typed }, {});
     },
   }, 'Change');
-  if (d.open.stage !== 'bonus') state.ui.paneTossup = false;   // the tossup-again view belongs to one bonus; set directly, no redraw
-  const showTossupAgain = state.ui.paneTossup === true && d.open.stage === 'bonus';
+}
 
-  // A bonus: its lead-in, each part with its value, answer and mark, and where the tossup's buzz came.
-  if (d.open.stage === 'bonus' && !showTossupAgain) {
-    const bonusNumber = d.open.bonus.number;
-    const bonus = packet.bonuses[bonusNumber - 1] ?? null;
-    const lastBuzz = openCycle?.buzzes.at(-1) ?? null;
-    const read = numbers.cycles[openIndex];
-    const buzzLine = lastBuzz && read && read.end !== null && question
-      ? h('div', { class: 'pbuzzline' },
-        h('span', { id: 'pane-buzzline' }, wordState(lastBuzz, read) === 'ok'
-          ? `Tossup ${read.read}: buzz on ${lastBuzz.word >= read.end ? 'the end of the question' : `word ${lastBuzz.word + 1}, “${question.words[lastBuzz.word]}”`}.`
-          : `Tossup ${read.read}: no word marked.`),
-        h('button', { type: 'button', class: 'btn small', id: 'pane-markword', onclick: () => api.setUi({ paneTossup: true }) }, wordState(lastBuzz, read) === 'ok' ? 'Change word' : 'Mark word'))
-      : null;
-    const buttons = partRow && partsInPane(match.rules);
-    const parts = bonus ? bonus.parts.map((part, k) => h('li', { class: buttons ? 'ppart withbtns' : 'ppart' },
-      h('div', { class: 'ppartq' }, h('span', { class: 'pval' }, `[${bonus.values[k]}] `), formatted(part, 'pq')),
-      h('div', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(bonus.answers[k], 'pa')),
-      buttons && k < d.open.bonus.parts.length ? partRow(c, k, { inPane: true }) : null,
-      h('div', { class: 'pmarkline' }, partMark(openCycle?.bonus?.parts?.[k]?.ctrl)))) : [];
-    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `bonus|${match.id}|${d.open.cycleId}|${bonusNumber}`, onscroll: keepScroll },
-      h('div', { class: 'phead' }, h('h2', {}, `Bonus ${bonusNumber}`), h('span', { class: 'pmeta' }, metaLabel(bonus?.metadata))),
-      buzzLine,
-      bonus ? h('div', { class: 'pbody' }, h('p', { class: 'ptext' }, formatted(bonus.leadin, 'pq')),
-        placeholderBonus(match, bonusNumber) ? h('p', { class: 'hint', id: 'pane-nobonus' }, 'No bonus was read for this starter, so nothing scores: press None got or Done.') : null,
-        h('ol', { class: 'pparts' }, parts))
-        : h('p', { class: 'msg' }, `This packet has no bonus ${bonusNumber}.`));
+// A bonus pane's line saying where the tossup's buzz came, with its Mark word or Change word button; null with no buzz, no
+// word to give it, or no question text.
+function bonusBuzzLine(api, { lastBuzz, read, question }) {
+  if (!lastBuzz || !read || read.end === null || !question) return null;
+  const marked = wordState(lastBuzz, read) === 'ok';
+  return h('div', { class: 'pbuzzline' },
+    h('span', { id: 'pane-buzzline' }, marked
+      ? `Tossup ${read.read}: buzz on ${lastBuzz.word >= read.end ? 'the end of the question' : `word ${lastBuzz.word + 1}, “${question.words[lastBuzz.word]}”`}.`
+      : `Tossup ${read.read}: no word marked.`),
+    h('button', { type: 'button', class: 'btn small', id: 'pane-markword', onclick: () => api.setUi({ paneTossup: true }) }, marked ? 'Change word' : 'Mark word'));
+}
+
+// One part of the bonus: its value and text, its answer, its Got and Missed row (`withButtons`) and its mark so far.
+function bonusPart(c, { part, bonus, k, openCycle, withButtons, partRow }) {
+  return h('li', { class: withButtons ? 'ppart withbtns' : 'ppart' },
+    h('div', { class: 'ppartq' }, h('span', { class: 'pval' }, `[${bonus.values[k]}] `), formatted(part, 'pq')),
+    h('div', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(bonus.answers[k], 'pa')),
+    withButtons && k < c.d.open.bonus.parts.length ? partRow(c, k, { inPane: true }) : null,
+    h('div', { class: 'pmarkline' }, partMark(openCycle?.bonus?.parts?.[k]?.ctrl)));
+}
+
+// A bonus: its lead-in, each part with its value, answer and mark, and where the tossup's buzz came. `at` is renderPane's
+// view of the packet: { packet, numbers, openIndex, openCycle, question }.
+function bonusPane(c, at, partRow) {
+  const { api, match, d } = c;
+  const { packet, numbers, openIndex, openCycle, question } = at;
+  const bonusNumber = d.open.bonus.number;
+  const bonus = packet.bonuses[bonusNumber - 1] ?? null;
+  const buzzLine = bonusBuzzLine(api, { lastBuzz: openCycle?.buzzes.at(-1) ?? null, read: numbers.cycles[openIndex], question });
+  const withButtons = partRow && partsInPane(match.rules);
+  const parts = bonus ? bonus.parts.map((part, k) => bonusPart(c, { part, bonus, k, openCycle, withButtons, partRow })) : [];
+  return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `bonus|${match.id}|${d.open.cycleId}|${bonusNumber}`, onscroll: keepScroll },
+    h('div', { class: 'phead' }, h('h2', {}, `Bonus ${bonusNumber}`), h('span', { class: 'pmeta' }, metaLabel(bonus?.metadata))),
+    buzzLine,
+    bonus ? h('div', { class: 'pbody' }, h('p', { class: 'ptext' }, formatted(bonus.leadin, 'pq')),
+      placeholderBonus(match, bonusNumber) ? h('p', { class: 'hint', id: 'pane-nobonus' }, 'No bonus was read for this starter, so nothing scores: press None got or Done.') : null,
+      h('ol', { class: 'pparts' }, parts))
+      : h('p', { class: 'msg' }, `This packet has no bonus ${bonusNumber}.`));
+}
+
+// A click on a word of the tossup: gives the last buzz its word (the tossup-again view, or a buzz that came late with none
+// marked), else moves the marker there.
+function clickWord(c, at, word) {
+  const { numbers, openIndex, openCycle, marker, showTossupAgain } = at;
+  if (showTossupAgain && openCycle) {
+    c.act({ type: 'word', cycleId: openCycle.id, buzz: 'last', word }, { paneTossup: false });
+    return;
   }
-
-  if (!question) {
-    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `none|${match.id}|${number}`, onscroll: keepScroll },
-      h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), change),
-      h('p', { class: 'msg' }, `This packet has no tossup ${number}. Score as usual; the pane comes back with the next tossup in the packet.`));
-  }
-
-  // The tossup: its words, the marker, and the buzzes entered so far on it.
-  const buzzWords = (openCycle?.buzzes ?? []).flatMap((b, k) => (wordState(b, numbers.cycles[openIndex]) === 'ok' ? [{ word: b.word, label: String(k + 1) }] : []));
-  const onWord = word => {
-    const cycle = openCycle;
-    if (showTossupAgain && cycle) {
-      c.act({ type: 'word', cycleId: cycle.id, buzz: 'last', word }, { paneTossup: false });
-      return;
-    }
-    if (marker.late && cycle && cycle.buzzes.length > 0 && wordState(cycle.buzzes.at(-1), numbers.cycles[openIndex]) !== 'ok') {
-      marker.late = false;
-      marker.moved = true;   // a click is a move of the marker for this tossup (5.4)
-      marker.word = word;
-      c.act({ type: 'word', cycleId: cycle.id, buzz: 'last', word }, {});
-      return;
-    }
-    marker.moved = true;
+  if (marker.late && openCycle && openCycle.buzzes.length > 0 && wordState(openCycle.buzzes.at(-1), numbers.cycles[openIndex]) !== 'ok') {
     marker.late = false;
-    showMarker(word);
-  };
-  const body = questionView(question, { marker: marker.word, buzzWords, onWord });
+    marker.moved = true;   // a click is a move of the marker for this tossup (5.4)
+    marker.word = word;
+    c.act({ type: 'word', cycleId: openCycle.id, buzz: 'last', word }, {});
+    return;
+  }
+  marker.moved = true;
+  marker.late = false;
+  showMarker(word);
+}
+
+// The tossup: its words, the marker, and the buzzes entered so far on it. Sets `live` for the keys.
+function tossupPane(c, at, change) {
+  const { state, api, match } = c;
+  const { numbers, openIndex, openCycle, marker, number, question, showTossupAgain } = at;
+  const tossup = at.packet.tossups[number - 1] ?? null;
+  const buzzWords = (openCycle?.buzzes ?? []).flatMap((b, k) => (wordState(b, numbers.cycles[openIndex]) === 'ok' ? [{ word: b.word, label: String(k + 1) }] : []));
+  const body = questionView(question, { marker: marker.word, buzzWords, onWord: word => clickWord(c, at, word) });
   live = { state, api, end: question.end, words: question.words, body };
   return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `${showTossupAgain ? 'again' : 'tossup'}|${match.id}|${number}`, onscroll: keepScroll },
     h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), h('span', { class: 'pmeta' }, metaLabel(tossup?.metadata)), change),
     showTossupAgain ? h('p', { class: 'pbuzzline' }, 'Click the word the buzz came on.', h('button', { type: 'button', class: 'btn small', onclick: () => api.setUi({ paneTossup: false }) }, 'Back to the bonus')) : null,
     h('div', { class: 'pbody' }, body, h('p', { class: 'pans' }, h('span', { class: 'plabel' }, 'Answer: '), formatted(tossup.answer, 'pa'))),
     h('p', { class: 'hint pword', id: 'pane-word' }, markerLine(question.words, marker.word, question.end)));
+}
+
+// The pane for the scoring screen. `c` is view-score.js's context; `askNumber` its number dialog; `partRow` its bonus part
+// row (1.20.0), drawn under each part's answer line when the rules have no bounce-backs (index.html shows it from 1200 x 640).
+export function renderPane(c, askNumber, partRow = null) {
+  if (!keysOn) { document.addEventListener('keydown', onPaneKey); keysOn = true; }
+  const { state, match, d } = c;
+  const packet = matchPacket(match);
+  const numbers = tossupNumbers(match, d);
+  const openIndex = d.open.cycleId == null ? -1 : match.cycles.findIndex(x => x.id === d.open.cycleId);
+  const marker = markerFor(state, d);
+  const number = marker.tossup;
+  const question = tossupText(match, number);
+  live = null;
+
+  const change = changeButton(c, askNumber, number);
+  if (d.open.stage !== 'bonus') state.ui.paneTossup = false;   // the tossup-again view belongs to one bonus; set directly, no redraw
+  const showTossupAgain = state.ui.paneTossup === true && d.open.stage === 'bonus';
+  const at = { packet, numbers, openIndex, openCycle: openIndex >= 0 ? match.cycles[openIndex] : null, marker, number, question, showTossupAgain };
+
+  if (d.open.stage === 'bonus' && !showTossupAgain) return bonusPane(c, at, partRow);
+  if (!question) {
+    return h('section', { class: 'pane', id: 'pane', 'aria-label': 'Packet', 'data-key': `none|${match.id}|${number}`, onscroll: keepScroll },
+      h('div', { class: 'phead' }, h('h2', {}, `Tossup ${number}`), change),
+      h('p', { class: 'msg' }, `This packet has no tossup ${number}. Score as usual; the pane comes back with the next tossup in the packet.`));
+  }
+  return tossupPane(c, at, change);
 }

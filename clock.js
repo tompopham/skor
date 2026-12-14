@@ -1,9 +1,9 @@
-// Time (v2 3.1, 3.2): what the match record says about the clock, worked out with no page timer.
+// Time: what the match record says about the clock, worked out with no page timer.
 // The record holds only facts: `match.clock`, a list of { type: 'start' | 'stop', at } (milliseconds
 // since 1 January 1970, UTC), the `openedAt` and `closedAt` of each cycle, and the timeout markers.
 // Everything here is a pure function of the record and the `now` it is given, so a reload, a locked
-// phone or a second tab always reads the same time (v2 1.3, 1.8). This file never imports engine.js
-// (engine.js imports it), and none of it changes a score (v2 1.4).
+// phone or a second tab always reads the same time. This file never imports engine.js
+// (engine.js imports it), and none of it changes a score.
 
 // The clock rules of a record that has none (anything saved before version 2): no countdown, a 30 s
 // timeout, no limit on timeouts and no rulebook clause. Always a new object, so no caller can change the next one.
@@ -46,7 +46,7 @@ export function elapsed(match, now) {
 }
 
 // Time played: how long the clock has run, pauses (and halftime) left out, so it stands still while the clock is
-// stopped; null before it has started. What the top bar shows when the rules have no countdown (Tom, 19/10/2026).
+// stopped; null before it has started. What the top bar shows when the rules have no countdown.
 export function played(match, now) {
   const runs = runsOf(match);
   return runs.length > 0 ? runTime(runs, -Infinity, now) : null;

@@ -1,4 +1,4 @@
-// Send match (SPEC-partB section 1), its screens: the Send dialog (Menu, More, and the scoresheet's Print or save), the "A
+// Send match, its screens: the Send dialog (Menu, More, and the scoresheet's Print or save), the "A
 // match was sent to you" dialog a link opens, the choice when the match is already saved here, and the offer to save a match
 // that Just look opened before it can be changed. The link itself is made and read in link.js. sentWords, clashWords and
 // keptCopy are pure, for the tests.
@@ -9,10 +9,10 @@ import { saveMatch, loadMatch, mergeDecision } from './storage.js';
 import { h, newId } from './dom.js';
 import { teamName, leftRight, copyText, isIosSafariTab } from './view-common.js';
 import { matchLink, readLink, linkBase, canLink, LINK_UNSUPPORTED } from './link.js';
+import { pad } from './util.js';
 
 // ---- Words ------------------------------------------------------------------------------------------
 
-const pad = number => String(number).padStart(2, '0');
 function playedOn(match) {
   const date = new Date(typeof match.createdAt === 'number' ? match.createdAt : NaN);
   return Number.isFinite(date.getTime()) ? `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}` : '';
@@ -146,7 +146,7 @@ export async function showSent(match, link, api) {
 
 // Save to my matches: a match not saved here is saved and its scoresheet opened. One already saved here follows
 // mergeDecision, as Load backup file does: nothing is written over until the person chooses, and a copy replaced is kept.
-export async function saveSent(match, api) {
+async function saveSent(match, api) {
   const existing = loadMatch(match.id);
   const decision = mergeDecision(existing, match);
   if (decision === 'new') return keep(match, api);

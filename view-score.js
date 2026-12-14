@@ -1,13 +1,13 @@
-// The scoring screen (spec 6.3): the top bar, two team columns with their seats, the action bar and
-// the bonus panel, the trivia controls (spec 5.1), the menu, the phase banners and the laptop keys.
+// The scoring screen: the top bar, two team columns with their seats, the action bar and
+// the bonus panel, the trivia controls, the menu, the phase banners and the laptop keys.
 // It hands the screen to view-editor.js for the cycle editor and Edit rules (state.ui.sub). Everything
 // is drawn from derive() of the match; every change goes through api.dispatch, so the engine alone
 // decides what is allowed and this file only shows the refusal. The clock's slot in the top bar, the
-// banner at 0:00 and the timeout box (v2 3.3) are here too: they show what clock.js works out from the
+// banner at 0:00 and the timeout box are here too: they show what clock.js works out from the
 // record at api.now(), and the one 1 s ticker only repaints their text. Who sits in a seat is the line-up's
-// (v2 4.4; lineup.js): the seat buttons show the player sitting now, the recent list the player who sat in
+// (lineup.js): the seat buttons show the player sitting now, the recent list the player who sat in
 // each question, and the menu's Swap players starts the two cards in view-swap.js. The menu's Protest and Throw
-// out (v2 5) start the dialogs in view-protest.js, which also words the bonus panel's floor and ceiling after a bonus throw-out.
+// out start the dialogs in view-protest.js, which also words the bonus panel's floor and ceiling after a bonus throw-out.
 
 import { derive, applyAction, FORMATS } from './engine.js';
 import { keyToCommand, tapGuard, sittingNow } from './keys.js';
@@ -19,7 +19,7 @@ import { clockRunning, timeoutsUsed } from './clock.js';
 import { unlockSound } from './sound.js';
 import { h } from './dom.js';
 import {
-  fmt, MINUS, teamName, leftRight, repeatText, refusalText, STREAK_MAX, formatOptions, select, check,
+  fmt, MINUS, teamName, leftRight, repeatText, refusalText, seatLabel, STREAK_MAX, formatOptions, select, check,
 } from './view-common.js';
 import { renderCycleEditor } from './view-editor.js';
 import { renderRulesScreen } from './view-rules.js';
@@ -96,7 +96,7 @@ function onKey(event) {
   else c.act(command.action);
 }
 
-// Tom's option 2 (1.21.0, "the pane follows you"): a part marked Got or Missed for the first time, by a click or J, K or L,
+// The reading pane follows you (1.21.0): a part marked Got or Missed for the first time, by a click or J, K or L,
 // slides the reading pane just far enough to show the next unmarked part, when the part rows are in the pane and that part is
 // out of sight (view-pane.js showPart). A change of mark, an unmark, Undo and All got never slide. After a slide, scoring taps
 // wait 350 ms as after a stage change, so a quick second click cannot land on a button that has just moved; keys never wait.
@@ -173,7 +173,7 @@ function renderMain(root, state, api) {
       h('div', { class: 'bar', id: 'bar' }, d.open.stage === 'bonus' ? bonusPanel(c) : starterBar(c)),
       banners(c, endMatchFlow)),
     h('aside', { class: 'side' }, legend(c, keysAreOn()), recentList(c)));
-  // Packet mode (1.14.0, SPEC-partB 5.4): the reading pane on the left of the scoring layout, in a wide window only.
+  // Packet mode (1.14.0): the reading pane on the left of the scoring layout, in a wide window only.
   const pane = paneActive(c.match);
   root.toggleAttribute?.('data-packet', pane);
   root.append(topBar(c), pane ? h('div', { class: 'packet-layout' }, renderPane(c, askNumber, partRow), layout) : layout);
@@ -221,7 +221,7 @@ function topBar(c) {
 const hasEntry = cycle => cycle !== null && cycle !== undefined && (cycle.buzzes.length > 0 || cycle.lostTurn.length > 0 || cycle.streak.length > 0);
 
 // Under trivia rules the Format box, Next clue and End quarter are one row at the top on a phone, and head the right column
-// on a wider window (review 19/10/2026, change 11): the Format box's closed text names it ("Format: Normal").
+// on a wider window: the Format box's closed text names it ("Format: Normal").
 function picker(c) {
   const { match, d, api, state } = c;
   const { open, phase } = d;
@@ -259,7 +259,7 @@ function picker(c) {
 }
 
 // A Split: tick one or two seats from each team, then OK. Asks again until the choice fits. In a buzzer session (1.15.0)
-// the list is the team's shown places and Other, and any number may be ticked, at least one a team (Tom, 22 Nov 2026).
+// the list is the team's shown places and Other, and any number may be ticked, at least one a team.
 export const SPLIT_WORDS = {
   game: { ask: 'Tick one or two players from each team for this set. Only they may buzz.', again: 'Tick one or two players from each team.' },
   session: { ask: 'Tick the players from each team on this set, at least one each. Only they may buzz. Other counts as one.', again: 'Tick at least one player from each team.' },
@@ -313,10 +313,13 @@ function teamsView(c) {
       const points = d.stats.players[team].find(player => player.id === c.seats[team][seat])?.tossupPoints ?? 0;
       return h('button', {
         type: 'button', class: on ? 'seat on' : 'seat', disabled: !info.on, 'aria-pressed': String(on), 'data-team': team, 'data-seat': seat,
-        'aria-label': info.name ? `${teamName(match, team)}, seat ${seat + 1}, ${info.name}${info.jailed ? ', out' : ''}, ${points} points` : `${teamName(match, team)}, seat ${seat + 1}, empty`,
+        'aria-label': seatLabel({ team: teamName(match, team), place: seat + 1, name: info.name, out: info.jailed, points }),
         onclick: c.tap(() => api.setUi({ selected: on ? null : { team, seat }, msg: '', streakN: 0, hint: null })),
       },
-      h('span', { class: 'nm' }, h('span', { class: 'key' }, String(column * 4 + row + 1)), info.name ? `${info.name}${info.jailed ? ' (out)' : ''}` : 'Empty'),
+      // The key hint is drawn by the page's CSS from data-key, so it is not part of the button's text (the label says the seat
+      // number), and a space sits between the name and the points, so the text reads "A1 0" (a grid ignores the space on screen).
+      h('span', { class: 'nm' }, h('span', { class: 'key', 'aria-hidden': 'true', 'data-key': String(column * 4 + row + 1) }), info.name ? `${info.name}${info.jailed ? ' (out)' : ''}` : 'Empty'),
+      ' ',
       h('span', { class: 'pt' }, info.name ? fmt(points) : ''));
     }))));
 }
@@ -347,7 +350,7 @@ function formatLine({ match, d }) {
 }
 
 const promptLine = text => h('p', { class: 'hint', id: 'prompt' }, text || ' ');
-// A key printed on its button in small grey text (review change 9), shown only with a mouse and the keys on.
+// A key printed on its button in small grey text, shown only with a mouse and the keys on.
 const kk = key => h('span', { class: 'kk', 'aria-hidden': 'true' }, key);
 const RESULT_KEYS = { power: 'P', ten: 'C', neg: 'N', wrong: 'W' };
 
@@ -357,90 +360,109 @@ function lostTurnButton(c, team, side) {
   const { match, d } = c;
   return h('button', {
     type: 'button', class: 'btn two', id: `lose-${side}`, 'data-team': team, disabled: !(d.open.stage === 'starter' && d.open.liveTeams[team]),
-    'aria-label': `${teamName(match, team)} loses its turn`, onclick: c.tap(() => c.act({ type: 'lostTurn', team }, {})),
-  }, h('span', {}, 'Lose turn', kk(LOSE_KEYS[side])), h('span', { class: 'sub' }, teamName(match, team)));
+    onclick: c.tap(() => c.act({ type: 'lostTurn', team }, {})),   // no aria-label: the name is the button's own text, "Lose turn Team A"
+  }, h('span', {}, 'Lose turn', kk(LOSE_KEYS[side])), ' ', h('span', { class: 'sub' }, teamName(match, team)));
+}
+
+// Streak (trivia rules): the count of answers, and how the turn ended. `ask` is what starterBar knows of the question:
+// { starter (a starter is open), sel (the chosen seat or null), who (its player's name), stuck (nobody can answer) }.
+function streakRows(c, { starter, sel, who, stuck }) {
+  const { rules } = c.match;
+  const n = c.ui.streakN ?? 0;
+  const value = rules.trivia.streak ?? 0;
+  const turn = wrong => c.tap(() => c.act({ type: 'streak', team: sel.team, seat: sel.seat, answers: n, wrong }));
+  const setN = next => c.tap(() => c.ui.streakN !== next && c.api.setUi({ streakN: next }));
+  return [
+    // The prompt carries the format's line (no line of its own, so the Streak screen fits one window).
+    promptLine(starter ? (sel ? `${who}: how many answers, and how did the turn end?` : stuck ? 'Nobody can answer this one: tap Streak over' : `Streak, ${value} an answer: tap the seat that is naming answers`) : ''),
+    h('div', { class: 'row', id: 'streak-count' },
+      h('button', { type: 'button', class: 'btn', id: 'streak-minus', 'aria-label': 'One fewer answer', disabled: !sel || n <= 0, onclick: setN(Math.max(0, n - 1)) }, MINUS),
+      h('button', { type: 'button', class: 'btn', id: 'streak-n', disabled: true }, `${n} ${n === 1 ? 'answer' : 'answers'}`),
+      h('button', { type: 'button', class: 'btn', id: 'streak-plus', 'aria-label': 'One more answer', disabled: !sel || n >= STREAK_MAX, onclick: setN(Math.min(STREAK_MAX, n + 1)) }, '+')),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn', id: 'streak-done', disabled: !sel || !starter, onclick: turn(false) }, `Done: ${n} x ${value}`),
+      h('button', { type: 'button', class: 'btn', id: 'streak-wrong', disabled: !sel || !starter, onclick: turn(true) }, 'Wrong or repeat: 0')),
+  ];
+}
+
+const markerWhere = at => (at === 'power' ? ' (the marker is in power)' : at === 'ten' ? ' (the marker is past the power mark)' : '');
+
+// Packet mode (1.22.0): with the marker in power, 10 is grey; past the power mark, Power is (packet-match.js checkPowerWord).
+// A move of the marker redraws nothing, so the listener sets the two buttons and the prompt in place. `judged` is whether the
+// marker decides it (a power mark, a starter open, a seat chosen). Gives the side of the power mark the marker is on now, or null.
+function watchMarker(c, judged, who) {
+  const { open } = c.d;
+  const sideNow = () => (judged ? markerPowerSide(c.state, c.d) : null);
+  const side = sideNow();
+  const drawnFor = c.state.match;
+  setMarkerListener(judged ? () => {
+    const power = document.querySelector('#results [data-result="power"]'), ten = document.querySelector('#results [data-result="ten"]');
+    if (c.state.match !== drawnFor || !power || !ten) return;
+    const at = sideNow();
+    power.disabled = !(open.canPower && at !== 'ten');
+    ten.disabled = at === 'power';
+    const prompt = document.getElementById('prompt');
+    if (prompt) prompt.textContent = `${who}: tap the result${markerWhere(at)}`;
+  } : null);
+  return side;
+}
+
+// A tossup's result buttons: Power (where the rules have one), the points, Neg and Wrong. `ask` as for streakRows.
+function resultRows(c, { starter, sel, who, stuck }) {
+  const { ui, d, match } = c;
+  const { open } = d;
+  const { rules } = match;
+  const ready = starter && sel !== null;
+  const result = (kind, label, allowed = true) => h('button', {
+    type: 'button', class: 'btn', 'data-result': kind, disabled: !(ready && allowed),
+    onclick: c.tap(() => c.act({ type: 'buzz', team: sel.team, seat: sel.seat, result: kind })),
+  }, label, kk(RESULT_KEYS[kind]));
+  const tenLabel = String(open.clueValue ?? rules.tossup.ten);
+  const side = watchMarker(c, rules.tossup.power != null && starter && sel, who);
+  return [
+    promptLine(starter ? (sel ? `${who}: tap the result${markerWhere(side)}` : ui.hint ?? (stuck ? 'Nobody can answer this one: tap Dead' : 'Tap the seat that buzzed, then the result')) : ''),
+    h('div', { class: 'row', id: 'results' },
+      rules.tossup.power != null ? result('power', `Power ${rules.tossup.power}`, open.canPower && side !== 'ten') : null,
+      result('ten', tenLabel, side !== 'power'),
+      rules.trivia ? null : result('neg', `Neg ${fmt(rules.tossup.neg)}`),
+      result('wrong', 'Wrong 0')),
+  ];
+}
+
+// Dead (or Streak over) between the two teams' Lose turn; teams 3 and 4 (1.24.0) have theirs under their own side's, in a row of
+// their own.
+function lostTurnRows(c, { starter, streak }) {
+  const [leftTeam, rightTeam, thirdTeam, fourthTeam] = leftRight(c.match);
+  const rows = [h('div', { class: 'row', id: 'others' },
+    lostTurnButton(c, leftTeam, 'left'),
+    h('button', { type: 'button', class: 'btn', id: 'dead', disabled: !starter, onclick: c.tap(() => c.act({ type: 'dead' })) }, streak ? 'Streak over' : 'Dead', kk('Space')),
+    lostTurnButton(c, rightTeam, 'right'))];
+  if (thirdTeam !== undefined) {
+    rows.push(h('div', { class: 'row', id: 'others2' }, lostTurnButton(c, thirdTeam, 'third'), fourthTeam !== undefined ? lostTurnButton(c, fourthTeam, 'fourth') : null));
+  }
+  return rows;
 }
 
 function starterBar(c) {
   const { match, d, ui } = c;
   const { open } = d;
-  const { rules } = match;
   const starter = open.stage === 'starter';
   const streak = open.format === 'streak';
   const sel = ui.selected ?? null;
-  const who = sel ? c.who(sel.team, sel.seat) : '';
   // Two short teams in jail can leave nobody live: Dead stays on, so the scorer is never stuck.
-  const stuck = starter && !open.liveTeams.some(Boolean);
-  const [leftTeam, rightTeam, thirdTeam, fourthTeam] = leftRight(match);
-  const rows = [];
-
-  if (streak) {
-    const n = ui.streakN ?? 0;
-    const value = rules.trivia.streak ?? 0;
-    const turn = wrong => c.tap(() => c.act({ type: 'streak', team: sel.team, seat: sel.seat, answers: n, wrong }));
-    const setN = next => c.tap(() => c.ui.streakN !== next && c.api.setUi({ streakN: next }));
-    rows.push(
-      // The prompt carries the format's line (no line of its own, so the Streak screen fits one window: review change 1).
-      promptLine(starter ? (sel ? `${who}: how many answers, and how did the turn end?` : stuck ? 'Nobody can answer this one: tap Streak over' : `Streak, ${value} an answer: tap the seat that is naming answers`) : ''),
-      h('div', { class: 'row', id: 'streak-count' },
-        h('button', { type: 'button', class: 'btn', id: 'streak-minus', 'aria-label': 'One fewer answer', disabled: !sel || n <= 0, onclick: setN(Math.max(0, n - 1)) }, MINUS),
-        h('button', { type: 'button', class: 'btn', id: 'streak-n', disabled: true }, `${n} ${n === 1 ? 'answer' : 'answers'}`),
-        h('button', { type: 'button', class: 'btn', id: 'streak-plus', 'aria-label': 'One more answer', disabled: !sel || n >= STREAK_MAX, onclick: setN(Math.min(STREAK_MAX, n + 1)) }, '+')),
-      h('div', { class: 'row' },
-        h('button', { type: 'button', class: 'btn', id: 'streak-done', disabled: !sel || !starter, onclick: turn(false) }, `Done: ${n} x ${value}`),
-        h('button', { type: 'button', class: 'btn', id: 'streak-wrong', disabled: !sel || !starter, onclick: turn(true) }, 'Wrong or repeat: 0')));
-  } else {
-    const ready = starter && sel !== null;
-    const result = (kind, label, allowed = true) => h('button', {
-      type: 'button', class: 'btn', 'data-result': kind, disabled: !(ready && allowed),
-      onclick: c.tap(() => c.act({ type: 'buzz', team: sel.team, seat: sel.seat, result: kind })),
-    }, label, kk(RESULT_KEYS[kind]));
-    const tenLabel = String(open.clueValue ?? rules.tossup.ten);
-    // Packet mode (1.22.0): with the marker in power, 10 is grey; past the power mark, Power is (packet-match.js checkPowerWord).
-    // A move of the marker redraws nothing, so the listener sets the two buttons and the prompt in place.
-    const judged = rules.tossup.power != null && starter && sel;
-    const sideNow = () => (judged ? markerPowerSide(c.state, c.d) : null);
-    const whereOf = at => (at === 'power' ? ' (the marker is in power)' : at === 'ten' ? ' (the marker is past the power mark)' : '');
-    const side = sideNow();
-    const where = whereOf(side);
-    const drawnFor = c.state.match;
-    setMarkerListener(judged ? () => {
-      const power = document.querySelector('#results [data-result="power"]'), ten = document.querySelector('#results [data-result="ten"]');
-      if (c.state.match !== drawnFor || !power || !ten) return;
-      const at = sideNow();
-      power.disabled = !(open.canPower && at !== 'ten');
-      ten.disabled = at === 'power';
-      const prompt = document.getElementById('prompt');
-      if (prompt) prompt.textContent = `${who}: tap the result${whereOf(at)}`;
-    } : null);
-    rows.push(
-      promptLine(starter ? (sel ? `${who}: tap the result${where}` : ui.hint ?? (stuck ? 'Nobody can answer this one: tap Dead' : 'Tap the seat that buzzed, then the result')) : ''),
-      h('div', { class: 'row', id: 'results' },
-        rules.tossup.power != null ? result('power', `Power ${rules.tossup.power}`, open.canPower && side !== 'ten') : null,
-        result('ten', tenLabel, side !== 'power'),
-        rules.trivia ? null : result('neg', `Neg ${fmt(rules.tossup.neg)}`),
-        result('wrong', 'Wrong 0')));
-  }
-  rows.push(h('div', { class: 'row', id: 'others' },
-    lostTurnButton(c, leftTeam, 'left'),
-    h('button', { type: 'button', class: 'btn', id: 'dead', disabled: !starter, onclick: c.tap(() => c.act({ type: 'dead' })) }, streak ? 'Streak over' : 'Dead', kk('Space')),
-    lostTurnButton(c, rightTeam, 'right')));
-  // Teams 3 and 4 (1.24.0): their Lose turn under their own side's, in a row of their own.
-  if (thirdTeam !== undefined) {
-    rows.push(h('div', { class: 'row', id: 'others2' }, lostTurnButton(c, thirdTeam, 'third'), fourthTeam !== undefined ? lostTurnButton(c, fourthTeam, 'fourth') : null));
-  }
-
-  if (rules.trivia && !streak) rows.push(h('p', { class: 'hint', id: 'formatline' }, formatLine(c)));
+  const ask = { starter, sel, who: sel ? c.who(sel.team, sel.seat) : '', stuck: starter && !open.liveTeams.some(Boolean) };
+  const rows = [...(streak ? streakRows(c, ask) : resultRows(c, ask)), ...lostTurnRows(c, { starter, streak })];
+  if (match.rules.trivia && !streak) rows.push(h('p', { class: 'hint', id: 'formatline' }, formatLine(c)));
   return rows;
 }
 
 // ---- Bonus panel -----------------------------------------------------------------------------
 
 // One part's row: its label and its Got and Missed (and, with bounce-backs, the other team's). Drawn in the bonus panel and,
-// in packet mode with no bounce-backs, under the part in the reading pane too (1.20.0, Tom's option A); index.html shows one
+// in packet mode with no bounce-backs, under the part in the reading pane too (1.20.0); index.html shows one
 // of the two by the window's size (the pane's from 1200 x 640 since 1.21.0, packet-match.js PARTS_IN_PANE_MEDIA). `inPane`: the label is the key hint and any status only.
 const PART_KEY_HINTS = ['J', 'K', 'L'];
-export function partRow(c, index, { inPane = false, paned = false } = {}) {
+function partRow(c, index, { inPane = false, paned = false } = {}) {
   const { match, d } = c;
   const bonus = d.open.bonus;
   const part = bonus.parts[index];
@@ -472,13 +494,13 @@ function bonusPanel(c) {
   const held = bonus.heldKind ? `Held ${bonus.heldKind} bonus. ` : '';
   const paned = paneActive(match) && partsInPane(rules);   // the pane draws these rows too; index.html picks one by size
 
-  // A replacement bonus shows its floor and ceiling (v2 5.2) without a line of its own where there is no room for one: under
+  // A replacement bonus shows its floor and ceiling without a line of its own where there is no room for one: under
   // next unused in the repeat warning's fixed line, under paired numbering at the front of the head line.
   const bounds = boundsWords(d.cycles.find(x => x.id === d.open.cycleId)?.replacementBounds);
   const nextUnused = rules.bonus.numbering === 'nextUnused';
   const rows = [h('p', { class: 'bonushead', id: 'bonushead' }, nextUnused || !bounds ? '' : `${bounds}. `,
     `${held}Bonus ${bonus.number} for `, h('b', {}, ctrl), bounce ? `. A missed part goes to ${other}.` : '.')];
-  // Under next unused a typed number can be one that was already played (v2 2.1): its warning has a
+  // Under next unused a typed number can be one that was already played: its warning has a
   // line of its own that is always there, empty or not, so no button moves when it appears.
   if (nextUnused) {
     rows.push(h('p', { class: 'hint', id: 'bonus-repeat', style: bonus.repeatOf === null ? null : 'color: var(--bad)' },
@@ -502,7 +524,7 @@ function bonusPanel(c) {
 
 // A whole number typed in a dialog; asks again, with the reason, until it fits or is cancelled.
 // Resolves the number, null for an empty box (when `empty` allows it), or undefined if cancelled.
-export async function askNumber(api, { title, text, initial, min, max, empty = false }) {
+async function askNumber(api, { title, text, initial, min, max, empty = false }) {
   const input = h('input', { type: 'number', inputmode: 'numeric', step: '1', min, max, 'aria-label': title });
   input.value = initial ?? '';
   const note = h('p', { class: 'msg' });
@@ -543,7 +565,7 @@ async function endQuarterFlow(c) {
   if (choice === 'end') c.act({ type: 'endQuarter' });
 }
 
-// Halftime from the menu: asks first (Tom's decision 2), records it, then shows the score check. Once recorded, the menu
+// Halftime from the menu: asks first, records it, then shows the score check. Once recorded, the menu
 // item only shows the score check again.
 async function halftimeFlow(c) {
   if (c.d.phase.halftimeAfterCycleId === null) {
@@ -565,8 +587,8 @@ async function halftimeFlow(c) {
   });
 }
 
-// Time called (the G key and the menu). It always asks first (Tom's decision 2): with a seat chosen under rules where a
-// buzz already in may answer, the question is whether the answer counts (spec 6.3); otherwise just whether to call time.
+// Time called (the G key and the menu). It always asks first: with a seat chosen under rules where a
+// buzz already in may answer, the question is whether the answer counts; otherwise just whether to call time.
 async function callTime(c) {
   const { match, d, ui, api } = c;
   const sel = ui.selected;
@@ -624,7 +646,7 @@ async function endMatchFlow(c) {
   if (choice === 'end') c.act(actions);
 }
 
-// "Timeout: <team>" from the menu. A team over the rules' limit is asked first, naming the rule (v2 3.3).
+// "Timeout: <team>" from the menu. A team over the rules' limit is asked first, naming the rule.
 async function takeTimeout(c, team) {
   const { match } = c.state;
   const rules = clockRulesOf(match);
@@ -644,6 +666,41 @@ const CANCEL = { label: 'Cancel', value: 'cancel' };
 
 // ---- Menu ------------------------------------------------------------------------------------
 
+// The menu buttons that start a flow (a dialog, or a change to the match). `ctx` is { api, match, aim (the question Protest and
+// Throw out act on), now (a context of the match as it stands) }.
+const MATCH_CHOICES = ['clock', 'timeout0', 'timeout1', 'halftime', 'subs', 'players', 'protest', 'throwout', 'time', 'end'];
+function menuMatchAction(choice, { api, match, aim, now }) {
+  switch (choice) {
+    case 'clock': return now.act({ type: 'clock', run: !clockRunning(match) }, {});
+    case 'timeout0': return takeTimeout(now, 0);
+    case 'timeout1': return takeTimeout(now, 1);
+    case 'halftime': return halftimeFlow(now);
+    case 'subs': return swapFlow(now);
+    case 'players': return playersFlow(now);
+    case 'protest': return protestFlow({ api, match, cycleId: aim });
+    case 'throwout': return throwOutFlow({ api, match, cycleId: aim, patch: { selected: null, streakN: 0 }, say: now.say });
+    case 'time': return callTime(now);
+    case 'end': return endMatchFlow(now);
+    default: return undefined;
+  }
+}
+
+// The other menu buttons: the display, the other screens, the room board. A setting switched in More (`toggled`) draws the
+// screen again.
+function menuScreenAction(choice, { api, match, now }, toggled) {
+  switch (choice) {
+    case 'swap': return api.setDisplay({ leftTeam: 1 - leftRight(match)[0] });
+    case 'reverse': return api.setDisplay({ seatOrder: match.display?.seatOrder === 'desc' ? 'asc' : 'desc' });
+    case 'rules': return api.setUi({ sub: { kind: 'rules' }, selected: null });
+    case 'sheet': return api.go('sheet');
+    case 'print': case 'files': return api.go('sheet', { action: choice });
+    case 'send': return api.sendMatch();
+    case 'board': return openBoard(now);
+    case 'home': return api.go('home');
+    default: return toggled ? api.setUi({}) : undefined;
+  }
+}
+
 // The menu's panels are drawn by view-menu.js; this does what the chosen button says. The two settings in More are switched
 // there, in place, and the screen is drawn again once the menu closes.
 async function openMenu(c) {
@@ -660,32 +717,12 @@ async function openMenu(c) {
   const { match } = c.state;
   const d = derive(match);
   const aim = d.open.cycleId ?? d.cycles.at(-1)?.id ?? null;   // Protest and Throw out act on the open question, else the last
-  const now = makeContext(c.state, api);
-  switch (choice) {
-    case 'clock': return now.act({ type: 'clock', run: !clockRunning(match) }, {});
-    case 'timeout0': return takeTimeout(now, 0);
-    case 'timeout1': return takeTimeout(now, 1);
-    case 'halftime': return halftimeFlow(now);
-    case 'subs': return swapFlow(now);
-    case 'players': return playersFlow(now);
-    case 'protest': return protestFlow({ api, match, cycleId: aim });
-    case 'throwout': return throwOutFlow({ api, match, cycleId: aim, patch: { selected: null, streakN: 0 }, say: now.say });
-    case 'time': return callTime(now);
-    case 'swap': return api.setDisplay({ leftTeam: 1 - leftRight(match)[0] });
-    case 'reverse': return api.setDisplay({ seatOrder: match.display?.seatOrder === 'desc' ? 'asc' : 'desc' });
-    case 'rules': return api.setUi({ sub: { kind: 'rules' }, selected: null });
-    case 'sheet': return api.go('sheet');
-    case 'print': case 'files': return api.go('sheet', { action: choice });
-    case 'send': return api.sendMatch();
-    case 'board': return openBoard(now);
-    case 'end': return endMatchFlow(now);
-    case 'home': return api.go('home');
-    default: return toggled ? api.setUi({}) : undefined;
-  }
+  const ctx = { api, match, aim, now: makeContext(c.state, api) };
+  return MATCH_CHOICES.includes(choice) ? menuMatchAction(choice, ctx) : menuScreenAction(choice, ctx, toggled);
 }
 
 function openBoard(c) {
-  let opened = null;
+  let opened;
   try { opened = window.open('./#board', 'scorer-board'); } catch { opened = null; }
   if (!opened) c.say('The room board could not open a window. Allow pop-ups, or open this page in a second tab and press Room board on Home.');
 }

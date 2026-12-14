@@ -1,5 +1,5 @@
-// Swap players (v2 4.4), from the scoring screen's menu: moved out of view-score.js for version 1.9.0, which made it two cards
-// instead of three (review 19/10/2026, change 18; Tom's decision 14, SPEC-v2 11). The first card asks who goes out, with both
+// Swap players, from the scoring screen's menu: moved out of view-score.js for version 1.9.0, which made it two cards
+// instead of three. The first card asks who goes out, with both
 // teams' seats as two columns in the order the scoring screen shows them; the second asks who comes in (a bench player or a
 // starter who is not sitting, the seat left empty, or a new name typed in, which joins the bench). Cancel or the back button on
 // any card ends it with nothing recorded. A new name is added to the bench and swapped in as one version, so one Undo takes both
@@ -37,7 +37,7 @@ export function inChoices(match, team, seat, seats) {
       ...candidates.map(p => ({ label: label(p), value: `player:${p.id}` })),
       { label: 'Leave the seat empty', value: 'empty', disabled: here === '' },
       // A session has Add player in its Players screen, which seats the newcomer in the first empty place; a swap here cannot
-      // name the place, so "Someone new" is not offered there (decision, Task 4).
+      // name the place, so "Someone new" is not offered there.
       ...(isSession(match) ? [] : [{ label: 'Someone new', value: 'new' }]),
     ],
   };
@@ -83,7 +83,7 @@ export async function swapFlow(c) {
   const out = await api.ask({
     title: 'Swap players: who goes out?',
     body: finish => h('div', { class: 'cols2', id: 'swap-out' }, outColumns(match, c.seats).map(column => h('div', { class: 'col', 'data-team': column.team },
-      h('h3', { title: column.name }, column.name), column.seats.map(seat => choiceButton(finish, seat))))),
+      h('h2', { title: column.name }, column.name), column.seats.map(seat => choiceButton(finish, seat))))),
     buttons: [CANCEL],
   });
   const picked = /^out:([01]):([0-9])$/.exec(out ?? '');
@@ -109,7 +109,7 @@ export async function swapFlow(c) {
   } else if (typeof who === 'string' && who.startsWith('player:')) player = who.slice('player:'.length);
   else if (who !== 'empty') return;
 
-  const swap = { type: 'sub', team, seat, player, ...(isSession(match) ? { confirmed: true } : {}) };   // a session never asks about windows (Tom, 16 Nov)
+  const swap = { type: 'sub', team, seat, player, ...(isSession(match) ? { confirmed: true } : {}) };   // a session never asks about windows
   const actions = name === undefined ? [swap] : [{ type: 'addBench', team, name }, swap];
   const patch = { selected: null, streakN: 0 };
   let result = api.dispatchAll(actions, patch);

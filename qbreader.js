@@ -1,4 +1,4 @@
-// Loading packets from outside (Skor 1.14.0, SPEC-partB 5.2), no screen code: qbreader's set list, packet count and packets
+// Loading packets from outside (Skor 1.14.0), no screen code: qbreader's set list, packet count and packets
 // (`/api/packet?setName=&packetNumber=&modaq=true`, the shape MODAQ reads, with the categories from the plain `/api/packet`
 // since 1.22.0), and a .docx packet read by YAPP, MODAQ's packet
 // parser web service (the file itself POSTed, as MODAQ's PacketLoader does; its answer is a packet in MODAQ's shape). These

@@ -1,4 +1,4 @@
-// Small helpers every screen shares (R29): build an element, and make an id. Browser only.
+// Small helpers every screen shares: build an element, and make an id. Browser only.
 
 // Builds an element. `on...` attributes become listeners; false, null and undefined are skipped, so
 // a condition can sit in the attributes or the children. Text goes in as text, never as markup.

@@ -1,4 +1,4 @@
-// New match, Packet (Skor 1.14.0, SPEC-partB 5.2): choose the packet a match reads, from the packets ready on this device,
+// New match, Packet (Skor 1.14.0): choose the packet a match reads, from the packets ready on this device,
 // or load one from qbreader, a packet file or a .docx through YAPP. Shown only in a window at least 1024 px wide and for
 // the quizbowl formats (packet-match.js). Loading keeps the packet on the device (storage.js) and chooses it; Start copies
 // the chosen packet into the match (view-setup.js). The only network calls Skor makes are here (qbreader.js).
@@ -9,9 +9,8 @@ import { packetAllowed } from './packet-match.js';
 import { listPackets, removePacket, savePacket, loadSetNames, NEARLY_FULL_TEXT } from './storage.js';
 import { setList, setListIsStale, packetCount, fetchPacket, parseDocx } from './qbreader.js';
 
-export const PACKET_WIDTH = 1024;
-export const NARROW_TEXT = `Packet mode needs a laptop window at least ${PACKET_WIDTH} px wide.`;
-export const YAPP_WARNING = "This sends the packet to YAPP's server to be read. Use it only for a packet that has been released or that the TD has cleared.";
+const PACKET_WIDTH = 1024;
+const YAPP_WARNING = "This sends the packet to YAPP's server to be read. Use it only for a packet that has been released or that the TD has cleared.";
 const MAX_BYTES = 5 * 1024 * 1024;
 const SETS_ID = 'qb-sets';
 

@@ -1,0 +1,771 @@
+[
+  {
+    "id": "fixture-ukqb-104",
+    "createdAt": 1760000000000,
+    "changedAt": 1760000520000,
+    "rev": 46,
+    "nextCycleNo": 13,
+    "rules": {
+      "presetId": "ukqb",
+      "name": "UK quizbowl",
+      "source": "UKQB intro, undated; ACF mirrors",
+      "verified": true,
+      "tossup": {
+        "ten": 10,
+        "power": 15,
+        "neg": -5,
+        "secondNeg": 0
+      },
+      "starterTypes": {
+        "on": false,
+        "musicNeg": 0,
+        "pictureNeg": 0
+      },
+      "bonus": {
+        "parts": 3,
+        "partValue": 10,
+        "passRest": false,
+        "bounce": null,
+        "reward": 0,
+        "numbering": "nextUnused",
+        "heldSets": false
+      },
+      "regulation": {
+        "length": 20,
+        "unit": "cycles",
+        "halftimeAfter": 10
+      },
+      "lightningAfter": null,
+      "overtime": "suddenDeath",
+      "atTime": "finishCycle",
+      "etLabel": false,
+      "trivia": null
+    },
+    "details": {
+      "competition": "Freshers Cup",
+      "venue": "Teviot",
+      "round": "Round 2",
+      "reader": "Hamish",
+      "scorer": "Tom"
+    },
+    "teams": [
+      {
+        "name": "Edinburgh A",
+        "seats": [
+          "Tom",
+          "Priya",
+          "Ewan",
+          "Zoe"
+        ],
+        "captain": 0
+      },
+      {
+        "name": "Glasgow B",
+        "seats": [
+          "Callum",
+          "Isla",
+          "Rory",
+          "Fiona"
+        ],
+        "captain": 2
+      }
+    ],
+    "display": {
+      "leftTeam": 0,
+      "seatOrder": "asc"
+    },
+    "cycles": [
+      {
+        "id": "c1",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 0,
+            "result": "power"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c2",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 0,
+            "result": "neg"
+          },
+          {
+            "team": 0,
+            "seat": 1,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c3",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [],
+        "lostTurn": [],
+        "dead": true,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c4",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 1,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c5",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 2,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": 7,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c6",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 0,
+            "result": "power"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c7",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 0,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c8",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 2,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c9",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 1,
+            "result": "neg"
+          },
+          {
+            "team": 1,
+            "seat": 3,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c10",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 3,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c11",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 1,
+            "result": "power"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c12",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 0,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": {
+          "parts": [
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "got",
+              "other": null
+            },
+            {
+              "ctrl": "missed",
+              "other": null
+            }
+          ],
+          "total": null,
+          "passedRest": false
+        },
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      }
+    ],
+    "markers": []
+  },
+  {
+    "id": "fixture-consensus-104",
+    "createdAt": 1760000000000,
+    "changedAt": 1760000260000,
+    "rev": 13,
+    "nextCycleNo": 7,
+    "rules": {
+      "presetId": "consensus",
+      "name": "Consensus",
+      "source": "Consensus Trivia Rules Summary, 2026-27 (consensustrivia.com/resources), checked 16/10/2026. A wrong answer scores 0: the rules give no penalty. A tie stands: the 2025-26 results list drawn games",
+      "verified": true,
+      "tossup": {
+        "ten": 10,
+        "power": null,
+        "neg": 0,
+        "secondNeg": 0
+      },
+      "starterTypes": {
+        "on": false,
+        "musicNeg": 0,
+        "pictureNeg": 0
+      },
+      "bonus": {
+        "parts": 0,
+        "partValue": 0,
+        "passRest": false,
+        "bounce": null,
+        "reward": 0,
+        "numbering": "nextUnused",
+        "heldSets": false
+      },
+      "regulation": {
+        "length": null,
+        "unit": "cycles",
+        "halftimeAfter": null
+      },
+      "lightningAfter": null,
+      "overtime": "none",
+      "atTime": "finishCycle",
+      "etLabel": false,
+      "trivia": {
+        "jackpot": [
+          40,
+          30,
+          20,
+          10
+        ],
+        "streak": 5,
+        "shortJail": "brick",
+        "quarters": 4
+      }
+    },
+    "details": {
+      "competition": "Pub league",
+      "venue": "The Bow Bar",
+      "round": "Week 4",
+      "reader": "Una",
+      "scorer": "Tom"
+    },
+    "teams": [
+      {
+        "name": "Aberdeen Quiz Society",
+        "seats": [
+          "Morag",
+          "Dougal",
+          "Elspeth",
+          ""
+        ],
+        "captain": 1
+      },
+      {
+        "name": "Dundee Dons",
+        "seats": [
+          "Alasdair",
+          "Kirsty",
+          "Murdo",
+          "Shona"
+        ],
+        "captain": null
+      }
+    ],
+    "display": {
+      "leftTeam": 0,
+      "seatOrder": "asc"
+    },
+    "cycles": [
+      {
+        "id": "c1",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 0,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c2",
+        "type": "normal",
+        "format": "jackpot",
+        "clue": 1,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 0,
+            "result": "wrong",
+            "clue": 0
+          },
+          {
+            "team": 1,
+            "seat": 0,
+            "result": "ten",
+            "clue": 1
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c3",
+        "type": "normal",
+        "format": "streak",
+        "clue": 0,
+        "streak": [
+          {
+            "team": 0,
+            "seat": 0,
+            "answers": 4,
+            "wrong": false
+          },
+          {
+            "team": 1,
+            "seat": 1,
+            "answers": 3,
+            "wrong": true
+          }
+        ],
+        "eligible": null,
+        "buzzes": [],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c4",
+        "type": "normal",
+        "format": "doubleJump1",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 2,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c5",
+        "type": "normal",
+        "format": "doubleJump2",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 1,
+            "seat": 3,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      },
+      {
+        "id": "c6",
+        "type": "normal",
+        "format": "normal",
+        "clue": 0,
+        "streak": [],
+        "eligible": null,
+        "buzzes": [
+          {
+            "team": 0,
+            "seat": 1,
+            "result": "ten"
+          }
+        ],
+        "lostTurn": [],
+        "dead": false,
+        "noBonus": false,
+        "bonus": null,
+        "bonusNumberOverride": null,
+        "allowAfterTime": null,
+        "note": ""
+      }
+    ],
+    "markers": []
+  }
+]

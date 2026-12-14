@@ -23,6 +23,7 @@ import { stopClockTicker } from './view-banners.js';
 import { renderSheet, renderPast } from './view-sheet.js';
 import { renderBoard, stopBoard, CHANNEL_NAME } from './view-board.js';
 import { VERSION } from './version.js';
+import { isObject } from './util.js';
 
 // state.screen: which screen is showing. state.match: the match being scored, or null.
 // state.history: its undo/redo versions. state.ui: what the current screen is showing (a form
@@ -30,11 +31,11 @@ import { VERSION } from './version.js';
 // state.enteredAt: when the screen was last entered (performance.now()), which the scoring screen
 // uses to ignore taps just after it opens. state.subClosedAt: when the cycle editor or Edit rules last closed, so a quick
 // double tap on its Cancel or Save cannot land on Undo, Redo or Menu underneath. state.foreign: another tab has saved this match.
-// state.viewOnly: the match is open only to look at in Past matches (R34), so the room board is not told
-// about it unless it is also the match in progress. state.peek: the match is a sent one that Just look opened (SPEC-partB
-// 1.4); it is not saved here, so nothing may change it until it is. START is the page's first screen: the room board when
+// state.viewOnly: the match is open only to look at in Past matches, so the room board is not told
+// about it unless it is also the match in progress. state.peek: the match is a sent one that Just look opened;
+// it is not saved here, so nothing may change it until it is. START is the page's first screen: the room board when
 // the address ends in #board (the scorer's Room board menu item opens a window like that), otherwise Home. SENT is a sent
-// match's link the page was opened with (SPEC-partB 1.3), or an afternoon schedule's (1.16.0, 7.5); its # part leaves the
+// match's link the page was opened with, or an afternoon schedule's (1.16.0); its # part leaves the
 // address as the page opens (below), so neither back, forward nor a reload offers it twice, and it is held here until the
 // person chooses.
 const START = location.hash === '#board' ? 'board' : 'home';
@@ -45,7 +46,7 @@ const state = { screen: START, match: null, history: null, ui: {}, enteredAt: 0,
 const noteSubClose = patch => { if (state.ui.sub && patch && 'sub' in patch && !patch.sub) state.subClosedAt = performance.now(); };
 const KEEP_UI = ['setup'];
 
-// How saving is going (spec 7). `safeAt` is the number of cycles that are safely stored: on this
+// How saving is going. `safeAt` is the number of cycles that are safely stored: on this
 // device or in a backup file the person has taken.
 const save = { ok: true, error: null, safeAt: 0, backupError: null };
 const BACKUP_EVERY = 5;
@@ -62,7 +63,7 @@ const api = {
 };
 
 // The time every action is stamped with, and every clock on screen is worked out from: milliseconds since
-// 1 January 1970 (v2 1.8). One function, so a page check can hold the page's time still or move it by minutes at once.
+// 1 January 1970. One function, so a page check can hold the page's time still or move it by minutes at once.
 function now() {
   return Date.now();
 }
@@ -84,7 +85,7 @@ function show(screen, ui = {}) {
   state.ui = { ...Object.fromEntries(KEEP_UI.filter(key => state.ui[key]).map(key => [key, state.ui[key]])), ...ui };
   render();
   window.scrollTo(0, 0);
-  // The heading, or a box the screen marks to type in at once (New match's first name box, with a mouse: review change 19).
+  // The heading, or a box the screen marks to type in at once (New match's first name box, with a mouse).
   (document.querySelector('#app [data-autofocus]') ?? document.querySelector('#app h1'))?.focus({ preventScroll: true });
 }
 
@@ -129,7 +130,6 @@ function render() {
 
 // ---- The match: opening, changing, saving --------------------------------------------------
 
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 // The one place a match that came from outside (Resume, a backup file) is given the fields every
 // screen reads. A record from an older version may lack `display` or `details` (Task 8 carry), and
@@ -179,7 +179,7 @@ function askForPersistentStorage() {
   }
 }
 
-// The screen wake lock (spec 6.2). `refusals` counts requests the browser has turned down since the
+// The screen wake lock. `refusals` counts requests the browser has turned down since the
 // last one it granted. The scoring screen asks again on each scoring tap while the lock is not held.
 const wake = { sentinel: null, refusals: 0, pending: false };
 async function keepAwake() {
@@ -211,7 +211,7 @@ function redrawScoring() {
   if (state.screen === 'score' && !state.ui.sub) render();
 }
 
-// ---- The room board's side of the conversation (spec 6.5) -----------------------------------------
+// ---- The room board's side of the conversation ----------------------------------------------------
 // The board (a screen of this same page, in another tab or window, or in this one) says { kind: 'hello' }
 // when it opens, and gets { kind: 'state', match } back, and again after every change. The board never
 // writes anything to the match, so nothing here waits for it.
@@ -232,7 +232,7 @@ function sendToBoard(match) {
   }
 }
 
-// The board follows the match in progress and nothing else (R34): a match opened only to look at in Past
+// The board follows the match in progress and nothing else: a match opened only to look at in Past
 // matches is not sent, unless it is also the match in progress.
 const boardFollows = () => state.match !== null && !state.peek && (!state.viewOnly || state.match.id === getCurrent());
 
@@ -241,7 +241,7 @@ function broadcast() {
 }
 
 // The page is closing or reloading: a board following this tab's match is told, so it shows the scores as the last ones rather
-// than as live (review 19/10/2026, change 21). Going Home is not closing: the match is still in progress there.
+// than as live. Going Home is not closing: the match is still in progress there.
 // The message names the match and its version, so a board showing a newer version (a second tab that fell behind and then
 // closed) ignores it. A page brought back from the browser's back-forward cache tells the board again at once.
 window.addEventListener('pagehide', () => {
@@ -282,7 +282,7 @@ const inMemory = match => state.history && !state.foreign && !state.peek && same
 
 // Resume, and a backup file that is already saved here: the stored copy becomes the match in progress. When it is the very
 // version already in memory (Home, then Resume: nothing can have changed it in between), the one in memory stays, with its
-// undo history, so Undo still works after a trip to Home (review 19/10/2026). Otherwise it is opened afresh.
+// undo history, so Undo still works after a trip to Home. Otherwise it is opened afresh.
 function resumeMatch(match) {
   if (inMemory(match)) {
     state.viewOnly = false;
@@ -299,7 +299,7 @@ function resumeMatch(match) {
 
 // Every change to the match comes through here: it becomes the match on screen, is saved, the
 // screen is redrawn and the room board told. Undo and redo end here too, after giving the restored
-// record a fresh rev and changedAt (R27).
+// record a fresh rev and changedAt.
 function commit(match) {
   state.match = match;
   recordSave([saveMatch(match)], match);
@@ -340,7 +340,7 @@ function dispatch(action, uiPatch) {
 }
 
 // Undo and redo hand back an earlier record, which is saved as a new change: its rev is one past the
-// last one saved here, so a rev never repeats with different content (R27). The display settings
+// last one saved here, so a rev never repeats with different content. The display settings
 // are not part of the history, so they stay as they are now; nor are Match details (1.16.0), which change after Start only
 // by setDetails.
 function stepHistory(step) {
@@ -358,7 +358,7 @@ function redo() {
   return stepHistory(() => state.history.redo());
 }
 
-// Match details changed after Start (1.16.0: Change Round in the Save QBJ dialog, SPEC-partB 7.7). Saved as a change, as
+// Match details changed after Start (1.16.0: Change Round in the Save QBJ dialog). Saved as a change, as
 // the display settings are, but not a version to undo, and undo keeps them. False for a match only being looked at.
 function setDetails(patch) {
   if (!state.match || state.foreign || state.peek || state.viewOnly) return false;
@@ -373,14 +373,14 @@ function setDisplay(patch) {
   commit({ ...state.match, display: { ...state.match.display, ...patch }, rev: state.match.rev + 1, changedAt: now() });
 }
 
-// Opens the cycle editor (spec 6.4) on one cycle. The scoresheet passes the screen to come back to
+// Opens the cycle editor on one cycle. The scoresheet passes the screen to come back to
 // when the editor is left ('sheet'); with none, it returns to scoring. A match Just look opened is offered to be saved first.
 function editCycle(cycleId, returnTo = null) {
   if (state.peek) return askToSave(state.match, api);
   go('score', { sub: { kind: 'cycle', cycleId, returnTo } });
 }
 
-// ---- Past matches (spec 6.7) ---------------------------------------------------------------
+// ---- Past matches --------------------------------------------------------------------------
 
 // View: the saved match opens on its scoresheet, without becoming the match in progress. Resume: the
 // saved copy becomes the match in progress and scoring carries on. Both come back { ok: true }, or
@@ -396,7 +396,7 @@ function viewMatch(id) {
   go('sheet');
   return { ok: true };
 }
-// Just look (SPEC-partB 1.4): a sent match opens on its scoresheet without being saved here, so nothing may change it.
+// Just look: a sent match opens on its scoresheet without being saved here, so nothing may change it.
 function lookAt(match) {
   openMatch(match, false);
   state.peek = true;
@@ -419,7 +419,7 @@ function deleteSaved(id) {
   return result;
 }
 
-// ---- Another tab (spec: Review Focus 5) -----------------------------------------------------
+// ---- Another tab ----------------------------------------------------------------------------
 
 // A saved copy of this match with a higher rev than the one last saved here means another tab has
 // been saving it. That tab and this one would write over each other, so this one stops. Only the
@@ -464,7 +464,7 @@ document.addEventListener('visibilitychange', () => {
   worker.registration?.update().catch(() => {});   // a home-screen app is resumed, not reloaded: look for a new version now
 });
 
-// ---- The phone's back gesture (R32) ---------------------------------------------------------
+// ---- The phone's back gesture ---------------------------------------------------------------
 // Every screen change through go() is a history entry, so the back gesture goes to the screen before
 // instead of leaving the page. `screens` is the trail, and screens[0] is Home, the entry the page opened
 // on. Going to a screen that is already in the trail goes back to its entry (Home always is), so the
@@ -654,11 +654,11 @@ function leaveBoardAddress() {
 // and, given `back` ({ label, value }), a button at its left. `menu`: the card is the menu's, wider and fixed to the top
 // of the screen. `row`: that many of the first buttons share one row (Which team?, left team on the left; Which part?).
 // `first`: the buttons go above the body, not under it (the protest form: an iPhone's keyboard covers the bottom of the card, and
-// a tap just outside it must not land on Cancel; review 19/10/2026, change 17 part 5, Tom's iPhone check of 8 Nov 2026).
+// a tap just outside it must not land on Cancel).
 // A press that starts and ends on the dimmed area round a dialog closes it as Cancel would (a drag onto the card does not),
-// unless the dialog has a box to type in or tick, or a score line to select (review 19/10/2026, change 17): the protest form,
+// unless the dialog has a box to type in or tick, or a score line to select: the protest form,
 // a name or a number, the Split ticks and halftime keep what is in them.
-// A tap in the first 350 ms after a dialog opens is ignored (review 19/10/2026, change 2): the second tap of a quick
+// A tap in the first 350 ms after a dialog opens is ignored: the second tap of a quick
 // double tap on the button that opened it would otherwise land on whatever button is under the finger. Only a pointer's
 // click counts (event.detail > 0), so Enter and Space, and a click made by the page itself, are never held back.
 const FIELDS = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled):not([hidden])';   // a hidden box (Send match's link) takes no focus
@@ -666,7 +666,7 @@ const DIALOG_GUARD_MS = 350;
 const openAsks = [];   // the dialogs showing, newest last: each is the function that closes it with a value
 
 // While a dialog is open the page behind it cannot scroll, by wheel, swipe or a scroll that runs past the end of the card, so it
-// is never left moved (review 19/10/2026, change 17: index.html's overscroll-behavior covers only a card that scrolls itself).
+// is never left moved (index.html's overscroll-behavior covers only a card that scrolls itself).
 // A page that had a scroll bar keeps its room, so nothing behind the dimmed area moves sideways either.
 function holdPage(on) {
   const root = document.documentElement;
@@ -793,11 +793,11 @@ function renderStatus() {
   }
 }
 
-// ---- Offline copy and updates (spec 3.1) ---------------------------------------------------------
+// ---- Offline copy and updates --------------------------------------------------------------------
 // sw.js keeps every site file, so the scorer opens with no signal. A new version installs beside the old and
 // waits; when it is ready this page says so, and only the Reload button (never the page itself) lets it take
 // over. A match is saved after every change, so a reload loses nothing. The notice sits above Home, Past
-// matches, Setup and the scoresheet; it is never drawn on the scoring screen (R36), because it would push the
+// matches, Setup and the scoresheet; it is never drawn on the scoring screen, because it would push the
 // buttons down just as the scorer taps, and there it is one line in the menu (view-score.js, api.updateReady).
 
 const worker = { waiting: null, reloading: false, registration: null };
@@ -811,16 +811,35 @@ function offerUpdate(waiting) {
   renderStatus();
 }
 
+// A browser that has no workers here, or turns them off for the address (an insecure page, a private window), is not a
+// fault: the page works, just not offline. Anything else that stops the offline copy is said in the console.
+const quietWorkerError = error => error?.name === 'SecurityError' || error?.name === 'InvalidStateError';
+const workerFault = error => console.error('Skor: the offline copy could not be installed', error);
+
+const watched = new WeakSet();
+// Offers the update once the new worker has installed. A worker that goes from installing straight to redundant never
+// installed (one file in sw.js's list would not load, so the whole install is refused), and the phone keeps the old
+// version: that is said in the console, as the browser itself says nothing.
+function watchInstalling(installing, hasOldWorker) {
+  if (!installing || watched.has(installing)) return;
+  watched.add(installing);
+  let installed = false;
+  installing.addEventListener('statechange', () => {
+    if (installing.state === 'installed') {
+      installed = true;
+      if (hasOldWorker()) offerUpdate(installing);
+    } else if (installing.state === 'redundant' && !installed) {
+      workerFault(new Error('the new version stopped before it finished installing'));
+    }
+  });
+}
+
 function watchRegistration(registration) {
   worker.registration = registration;
   const hasOldWorker = () => navigator.serviceWorker.controller !== null;   // false on the very first visit: nothing to update
   if (registration.waiting && hasOldWorker()) offerUpdate(registration.waiting);
-  registration.addEventListener('updatefound', () => {
-    const installing = registration.installing;
-    installing?.addEventListener('statechange', () => {
-      if (installing.state === 'installed' && hasOldWorker()) offerUpdate(installing);
-    });
-  });
+  watchInstalling(registration.installing, hasOldWorker);   // already under way when the page registers it
+  registration.addEventListener('updatefound', () => watchInstalling(registration.installing, hasOldWorker));
 }
 
 function applyUpdate() {
@@ -835,15 +854,15 @@ function registerWorker() {
   Promise.resolve()
     .then(() => navigator.serviceWorker.register('sw.js'))
     .then(watchRegistration)
-    .catch(() => {});   // an insecure address, or a browser with workers off: the page works, just not offline
+    .catch(error => { if (!quietWorkerError(error)) workerFault(error); });
 }
 if (document.readyState === 'complete') registerWorker();
 else window.addEventListener('load', registerWorker);
 
-// ---- Home (spec 6.1) -----------------------------------------------------------------------
+// ---- Home ----------------------------------------------------------------------------------
 
 // A backup file's text becomes the match in progress. A match with the same id already saved here
-// is compared by mergeDecision (spec 7): nothing is overwritten until the person chooses.
+// is compared by mergeDecision: nothing is overwritten until the person chooses.
 function openBackupText(text) {
   const read = parseBackup(text);
   if (!read.ok) return setUi({ loadError: read.error, clash: null });
@@ -869,7 +888,7 @@ async function openBackupFile(file) {
 // Load backup, pasted: the backup's text goes in a box in a dialog (so the phone's back gesture closes
 // it). Text that is not a backup is explained in the dialog, which stays open with the text still in it;
 // text that is one carries on exactly as a file does, including the replace or keep both choice. A sent match's link
-// (SPEC-partB 1.4: how a match opened in Safari reaches the home-screen Skor) is read as the link would be, and offered.
+// (how a match opened in Safari reaches the home-screen Skor) is read as the link would be, and offered.
 async function pasteBackup() {
   let text = '';
   let error = '';
@@ -922,7 +941,7 @@ function clashCard({ incoming, existing, decision }) {
     h('button', { class: 'btn', onclick: () => setUi({ clash: null }) }, 'Cancel'));
 }
 
-// Home (review 19/10/2026, change 10; Tom's decision 10): New match first; a match still being played is one two-line Resume
+// Home: New match first; a match still being played is one two-line Resume
 // button, and one that has ended is a "Last match" line with its Scoresheet; then Past matches, Room board and the two
 // backup buttons in a 2 x 2 grid, and under it the link to the TD check page.
 function renderHome(root, state) {
@@ -946,7 +965,7 @@ function renderHome(root, state) {
       h('button', { class: 'btn', id: 'room-board', onclick: () => go('board') }, 'Room board'),
       h('button', { class: 'btn', id: 'load-backup', onclick: () => picker.click() }, 'Load backup file'),
       h('button', { class: 'btn', id: 'paste-backup', onclick: pasteBackup }, 'Paste backup text')),
-    // The TD check page (SPEC-partB 4.2): its own page, a plain link so it reads as a way out of the scorer, not a mode.
+    // The TD check page: its own page, a plain link so it reads as a way out of the scorer, not a mode.
     h('a', { class: 'tdlink', id: 'td-link', href: 'td.html' }, 'Check a tournament\'s game files'),
     picker,
     state.ui.loadError ? h('p', { class: 'msg', id: 'load-error' }, state.ui.loadError) : null,
@@ -959,11 +978,11 @@ function renderHome(root, state) {
     h('p', { class: 'hint about', id: 'about' }, 'A free live scorer for quizbowl, University Challenge and other buzzer quizzes. No sign-in, and it works offline once opened.'),
     menu,
     h('div', { class: 'notes' },
-      h('p', { class: 'hint', id: 'device-note' }, 'Matches are kept on this device only. Nothing is sent anywhere. Save a backup file at halftime and at the end.'),
+      h('p', { class: 'hint', id: 'device-note' }, 'Matches stay on this device. The only connections are to qbreader.org, when you load a packet from it, and to YAPP, when you send it a .docx packet (it asks first). Save a backup file at halftime and at the end.'),
       isIosSafariTab()
         ? h('p', { class: 'hint', id: 'ios-hint' }, 'On an iPhone, Safari can clear a website\'s saved data after seven days unused. Tap Share, then Add to Home Screen, and open the scorer from there to keep your matches.')
         : null,
-      // Who made it and where to report a problem (30/11/2026, Tom's yes): the repository, not an email address.
+      // Who made it and where to report a problem: the repository, not an email address.
       h('p', { class: 'hint credit', id: 'credit' }, 'Made by Tom Popham. Problems and code: ',
         h('a', { href: 'https://github.com/tompopham/skor', target: '_blank', rel: 'noopener' }, 'github.com/tompopham/skor')),
       h('p', { class: 'hint', id: 'version' }, `Version ${VERSION}`)));   // so a phone can show which version it runs

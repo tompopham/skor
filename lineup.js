@@ -1,7 +1,7 @@
-// Who sits where (v2 4.1 to 4.3): the players of a team, the line-up in each question, and which swap
+// Who sits where: the players of a team, the line-up in each question, and which swap
 // windows are open. The record holds only facts: `team.seats` (the starters), `team.bench` (names), and
 // the swap markers { type: 'sub', team, seat, player, afterCycleId, at }. Everything here is worked out
-// from them, never stored (v2 1.3), and none of it changes a score (v2 1.4).
+// from them, never stored, and none of it changes a score.
 //
 // A player is an id: 's0' to 's3' for the starter in that seat, 'b0', 'b1'... for the bench place in
 // `team.bench`. The id, not the name, ties stats to a person, so two players with one name never merge.
@@ -10,15 +10,16 @@
 //
 // engine.js imports this file. This file imports engine.js for derive() alone, which swapWindow() calls
 // when it is not handed derive()'s result; neither file calls the other while it loads, so the two
-// importing each other is safe.
+// importing each other is safe. What it needs of a session (the places, who is Other) is in record.js.
 //
-// A buzzer session (SPEC-partB 6, session.js) has 11 places a team instead of 4 seats: 's0' to 's9' for named places and
+// A buzzer session (session.js) has 11 places a team instead of 4 seats: 's0' to 's9' for named places and
 // 's10' for Other, who is always seated and always named Other (playersOf marks it `other: true`). A session's move is
 // one marker, { type: 'move', team, seat, player, toSeat, toPlayer, afterCycleId, at }, that empties its old place and
 // fills the new one on the other team at the same boundary. Nothing here changes for a game.
 
 import { derive } from './engine.js';
-import { isSession, moveTo, OTHER_NAME, OTHER_PLACE, seatCount } from './session.js';
+import { isSession, moveTo, OTHER_NAME, OTHER_PLACE, seatCount } from './record.js';
+import { isTeam } from './util.js';
 
 // The swap rules of a record that has none (anything saved before version 2): no windows listed, so a swap
 // never warns. Always a new object, so no caller can change the next one.
@@ -29,7 +30,6 @@ export function defaultSubsRules() {
 // The match's swap rules with every field present.
 export const subsRules = match => ({ ...defaultSubsRules(), ...match.rules?.subs });
 
-const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
 const isSeat = (seat, match) => Number.isInteger(seat) && seat >= 0 && seat < seatCount(match);
 const seatNumbers = match => Array.from({ length: seatCount(match) }, (_, seat) => seat);
 const trimmed = value => (typeof value === 'string' ? value.trim() : '');
@@ -107,13 +107,13 @@ export function lineupsOf(match) {
   return Array.from({ length: match.cycles.length + 1 }, (_, index) => seatsAt(start, swaps, index));
 }
 
-// The windows open for a swap placed after the last cycle (v2 4.2), in this order, given derive()'s phase.
+// The windows open for a swap placed after the last cycle, in this order, given derive()'s phase.
 // The caller makes sure no cycle is open:
 // - halftime: the last cycle is the halftime cycle;
 // - beforeOvertime: regulation has ended with the scores level, and no overtime starter has been played;
 // - timeout: a timeout marker sits after the last cycle;
 // - quarter: a quarter marker sits after the last cycle (Consensus and GradWrite).
-export function windowsOpen(match, phase) {
+function windowsOpen(match, phase) {
   const last = match.cycles.at(-1) ?? null;
   const id = last?.id ?? null;
   const markedAfter = type => match.markers.some(marker => marker.type === type && (marker.afterCycleId ?? null) === id);

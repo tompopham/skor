@@ -1,8 +1,8 @@
-// Packet mode's text (Skor 1.14.0, SPEC-partB section 5), no screen code: a packet file read and checked, a question's
+// Packet mode's text (Skor 1.14.0), no screen code: a packet file read and checked, a question's
 // words under buzzpoints.org's word rule, the pieces the reading pane shows, and sentences. Pure functions, so the
 // tests run them in Node.
 //
-// The word rule (SPEC-partB 5.3) is buzzpoints.org's, since the site splits the packet into words itself and reads each
+// The word rule is buzzpoints.org's, since the site splits the packet into words itself and reads each
 // buzz's word_index against its own list (buzzpoints-multi api/_lib/aggregate.ts `tokenize`, read 5 and 20 Nov 2026,
 // written here from that description): every tag comes out with no space left in its place; entities are decoded, a
 // non-breaking space becoming a space; three kinds of span are marked, a pronunciation guide (a bracket opened with a
@@ -12,9 +12,11 @@
 // 0, and the slot after the last word, the word count, is "end of question". MODAQ agrees in every format with powers
 // (checked on its 1,725 buzzes in the 72 Deep Bench games: test/packet-text.test.mjs).
 //
-// Packet text is shown as text (SPEC-partB 5.4): a short allow list of tags sets bold, underline, italics, sub and sup,
+// Packet text is shown as text: a short allow list of tags sets bold, underline, italics, sub and sup,
 // <br> breaks a line, and every other tag is shown as plain text with its attributes dropped. Nothing here returns HTML:
 // the pane builds every piece with textContent, never innerHTML.
+
+import { isObject, plural } from './util.js';
 
 // ---- Tags and entities ------------------------------------------------------------------------------------------------
 
@@ -202,9 +204,7 @@ export function sentenceAt(words, index) {
 
 export const PACKET_LIMITS = { tossups: 100, bonuses: 100, chars: 500_000 };
 
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = value => typeof value === 'string';
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const NOT_PACKET = 'This file is not a packet: it has no list of tossups.';
 
 function packetName(value, fileName) {

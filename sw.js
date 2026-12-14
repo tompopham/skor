@@ -4,7 +4,7 @@
 // old one and WAITS. It takes over only when the page posts 'skipWaiting' (the Reload button on "Update
 // ready: reload when the match is over"), so a match is never reloaded out from under the scorer.
 
-const VERSION = '1.26.0';
+const VERSION = '1.26.1';
 const CACHE = `scorer-${VERSION}`;
 
 // Every file the page loads. test/version.test.mjs fails if a file in site/ is missing from this list, or
@@ -16,6 +16,13 @@ const FILES = [
   './clock.js',
   './dom.js',
   './engine.js',
+  './engine-actions.js',
+  './engine-core.js',
+  './engine-derive.js',
+  './engine-edit.js',
+  './engine-flow.js',
+  './engine-refuse.js',
+  './engine-score.js',
   './files.js',
   './history.js',
   './keys.js',
@@ -25,9 +32,11 @@ const FILES = [
   './packet-files.js',
   './packet-match.js',
   './presets.js',
+  './protest-words.js',
   './protests.js',
   './qbj.js',
   './qbreader.js',
+  './record.js',
   './schedule.js',
   './schedule-link.js',
   './view-schedule.js',
@@ -37,10 +46,20 @@ const FILES = [
   './td.html',
   './td.js',
   './td-check.js',
+  './td-check-gaps.js',
+  './td-check-grid.js',
+  './td-check-items.js',
+  './td-check-names.js',
+  './td-check-phases.js',
+  './td-check-read.js',
+  './td-check-report.js',
+  './td-check-rounds.js',
+  './td-check-teams.js',
   './td-schedule.js',
   './td-standings.js',
   './standings.js',
   './tournament.js',
+  './util.js',
   './version.js',
   './view-board.js',
   './view-banners.js',

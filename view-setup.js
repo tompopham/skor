@@ -1,21 +1,21 @@
-// The Setup screen (spec 6.2): pick a format, check or edit its rules, name the teams and players,
+// The Setup screen: pick a format, check or edit its rules, name the teams and players,
 // then Start. Everything typed lives in a draft kept in state.ui.setup, so changing the format
 // never loses a name, and leaving for Home and coming back finds the form as it was. Each team has bench
 // boxes under its four seats (two to begin with, and "Add a bench player" for more), behind its Bench button: the
-// bench names go into the record as team.bench when the match starts (v2 4.1), and an empty box is ignored.
-// Laid out to fit one window (review 19/10/2026, change 3; Tom's decision 3): the format is one dropdown in the top bar
+// bench names go into the record as team.bench when the match starts, and an empty box is ignored.
+// Laid out to fit one window: the format is one dropdown in the top bar
 // with Rules and Details beside it and a one-line summary under it, then the two team cards with no labels (the seat
 // number in a gutter), then Match details (shown only when opened), and Start in a bar held at the bottom. Rules opens the
-// Rules screen (view-rules.js; review change 13, Tom's decision 7), which edits the draft's rules and comes back here.
-// Version 1.9.0 (review change 19; SPEC-v2 11, Tom's decisions 16 and 17): no Captain buttons (a saved match still carries
+// Rules screen (view-rules.js), which edits the draft's rules and comes back here.
+// Version 1.9.0: no Captain buttons (a saved match still carries
 // captain: null), Enter in a name box moves to the next one and never starts the match, switching format after the rules were
 // edited asks first, and two names that look alike get one short line under seat 4 and a heavier border.
-// Version 1.11.0 (SPEC-partB 3.4 and 3.5): Match details gain Room and the tournament file's Load and Remove; with a file
+// Version 1.11.0: Match details gain Room and the tournament file's Load and Remove; with a file
 // loaded, a team name box offers the registered teams and fills the seats from the one picked (view-tournament.js), a
 // name not in the file is marked, and Start needs the round as a whole number.
-// Version 1.12.0 (SPEC-partB 6.4): a choice under the format, Game or Buzzer session (view-setup-session.js). In a session each
+// Version 1.12.0: a choice under the format, Game or Buzzer session (view-setup-session.js). In a session each
 // team shows 4 name boxes and Add player (up to 10), no Bench, and Start needs no round and builds the session record.
-// Version 1.14.0 (SPEC-partB 5.2): in a window at least 1024 px wide, a quizbowl format gains Packet beside Rules and Details,
+// Version 1.14.0: in a window at least 1024 px wide, a quizbowl format gains Packet beside Rules and Details,
 // which opens the packet choice (view-packet.js); Start copies the chosen packet into the match.
 
 import { PRESETS, DEFAULT_PRESET_ID, rulesFromPreset, presetUnverified } from './presets.js';
@@ -38,8 +38,8 @@ const SIDE = ['A', 'B', 'C', 'D'];
 const DETAIL_FIELDS = [
   ['competition', 'Competition'], ['venue', 'Venue'], ['round', 'Round'], ['room', 'Room'], ['reader', 'Reader'], ['scorer', 'Scorer'],
 ];
-// A buzzer session also asks which packet is being read (1.15.0, Tom 22 Nov 2026: "i could put what tournament and packet we
-// are playing"), so each question's subject can be looked up later from its number. Free text, as "GradWrite Spring 2026, pack 11".
+// A buzzer session also asks which packet is being read (1.15.0),
+// so each question's subject can be looked up later from its number. Free text, as "GradWrite Spring 2026, pack 11".
 // A game never shows it and its record never has the field; a packet loaded in Packet names itself and needs nothing typed.
 export const SESSION_DETAIL = ['packet', 'Packet played (set and number)'];
 export const detailFields = session => (session ? [...DETAIL_FIELDS, SESSION_DETAIL] : DETAIL_FIELDS);
@@ -90,7 +90,7 @@ export function nearDuplicateSeats(seats) {
   return pairs;
 }
 
-// The warning under seat 4 (review change 19): "Seats 1 and 2 look alike", or '' when no names do. Seats that look alike in a
+// The warning under seat 4: "Seats 1 and 2 look alike", or '' when no names do. Seats that look alike in a
 // chain are one group ("Seats 1, 2 and 3 look alike"); a second group follows ("Seats 1 and 2 look alike; so do 3 and 4").
 export function alikeWarning(seats) {
   const groups = [];
@@ -106,7 +106,7 @@ export function alikeWarning(seats) {
   return `Seats ${words[0]} look alike${words.slice(1).map(w => `; so do ${w}`).join('')}`;
 }
 
-// The name boxes in the order Enter walks them (review change 19, Tom's decision 17): each team's name, its four seats, then its
+// The name boxes in the order Enter walks them: each team's name, its four seats, then its
 // bench boxes while they are open. The box after `id`, or null after the last one (and for any other box), so Enter can never
 // reach Start.
 function nameBoxes(draft) {
@@ -119,7 +119,7 @@ export function nextBox(draft, id) {
   return at < 0 || at === boxes.length - 1 ? null : boxes[at + 1];
 }
 
-// Whether picking another format must ask first (review change 19): the draft's rules differ, by value, from its format's.
+// Whether picking another format must ask first: the draft's rules differ, by value, from its format's.
 export const formatSwitchAsks = draft => rulesDiffer(draft.rules, rulesFromPreset(draft.presetId));
 
 // ---- The screen ----------------------------------------------------------------------------
@@ -127,7 +127,7 @@ export const formatSwitchAsks = draft => rulesDiffer(draft.rules, rulesFromPrese
 // presetUnverified moved to presets.js in 1.6.0 (view-rules.js needs it too); it is passed on from here for the tests.
 export { presetUnverified };
 
-// One line that says what a set of rules plays like, shown under the Format dropdown (review 19/10/2026, change 3), e.g.
+// One line that says what a set of rules plays like, shown under the Format dropdown, e.g.
 // "Starters 10, power 15, neg −5 · bonus 3 × 10 · 20 questions, halftime after 10". Built from the rules, not the preset,
 // so it follows any edit. A true minus sign (U+2212), middle dots and a times sign.
 const minus = n => (n < 0 ? `−${-n}` : String(n));
@@ -180,7 +180,7 @@ function formatSelect(draft, onPick) {
   return select;
 }
 
-// A team card (review change 3): no labels over the boxes. Row 0 is the team name, in bold, and the Bench button; rows 1 to 4
+// A team card: no labels over the boxes. Row 0 is the team name, in bold, and the Bench button; rows 1 to 4
 // are the seats, each with its number in a narrow gutter (it stays in view after a name is typed). The Bench button shows how
 // many bench names are typed, and opens the bench boxes under the seats. `changed` is told when the boxes Enter walks change.
 // `offLine` (1.16.0): the card's "Not the scheduled game" line and the function that redraws it, or null with no schedule.
@@ -334,7 +334,7 @@ const detailsContent = (draft, now, api, redraw) => h('div', { class: 'inner' },
   return h('label', { class: 'f' }, h('span', {}, text), input);
 })), tournamentRow(now, api, redraw));
 
-// A fresh draft after a match starts in the same room in the next round of the schedule (1.16.0, SPEC-partB 7.4): Round,
+// A fresh draft after a match starts in the same room in the next round of the schedule (1.16.0): Round,
 // Room and the two teams, whose players the cards then fill. Only with a schedule, after a game (not a session) changed in
 // the last 12 hours; anything that cannot be read leaves the draft as it is.
 function preselected(draft, now, at) {
@@ -374,7 +374,7 @@ export function sessionTeamsFromDraft(draft) {
   return draft.teams.slice(0, teamCount(draft)).map((team, t) => ({ name: team.name.trim() || `Team ${SIDE[t]}`, seats: sessionSeats(team), bench: [], captain: null }));
 }
 
-// Forget names (1.13.0; Tom's choices 20/11/2026: on New match, and the tournament file kept). The saved list holds every name of
+// Forget names (1.13.0), on New match; the tournament file is kept. The saved list holds every name of
 // every match started on this device, newest first, so a practice's names need not stay on the scorer's laptop. The button counts
 // them; the box that asks first says what stays.
 export const forgetLabel = count => (count === 0 ? 'No saved names' : `Forget saved names (${count})`);
@@ -408,6 +408,51 @@ export function startRules(draft) {
   return sessionRules(draft.rules, rulesFromPreset(draft.presetId), chosen ? chosen.tossups : null);
 }
 
+// The format dropdown. Picking another format replaces the rules, and nothing else: names and details stay. Rules that were edited
+// are asked about first; Cancel puts the dropdown back. Once switched, the rules are the format's again, so the next arrow-key
+// step does not ask. `summary` is the line that says what the rules play like; `redraw` draws the screen again.
+function formatChoice(draft, api, summary, redraw) {
+  const format = formatSelect(draft, async id => {
+    if (formatSwitchAsks(draft)) {
+      const choice = await api.ask({
+        title: 'Switch format?', body: 'Switching format replaces the rules you changed.',
+        buttons: [{ label: 'Switch format', value: 'switch', primary: true }, { label: 'Cancel', value: 'cancel' }],
+      });
+      if (choice !== 'switch') { format.value = draft.presetId; return; }
+    }
+    const offered = sessionOffered(draft.presetId);
+    const before = teamCount(draft);   // 1.24.0: a format without 3 or 4 teams draws two cards again
+    const packets = packetAllowed(draft.rules);
+    draft.presetId = id;
+    draft.rules = rulesFromPreset(id);
+    summary.textContent = rulesSummary(startRules(draft)) + teamsSummary(draft);
+    // A format that is not played as a session forces Game; the choice itself is drawn only where it is offered.
+    if (!sessionOffered(id)) draft.session = false;
+    if (offered !== sessionOffered(id) || packets !== packetAllowed(draft.rules) || before !== teamCount(draft)) redraw();
+  });
+  return format;
+}
+
+// Round 4 with packet 5 chosen (1.16.0): one line above Start, which never blocks, and a button that changes Round as typing
+// would. `show` draws it again from the draft, as the Round box changes; it is drawn once here.
+function packetRoundLine(draft) {
+  const node = h('div', { class: 'packetround', id: 'packet-round', role: 'status' });
+  const show = () => {
+    const chosen = draft.packetId && packetAllowed(draft.rules) && !sessionOn(draft) ? listPackets().find(p => p.id === draft.packetId) : null;
+    const warning = chosen ? roundPacketWarning(draft.details.round, chosen) : null;
+    node.replaceChildren(...(warning ? [h('span', { class: 'msg' }, warning.text), h('button', {
+      type: 'button', class: 'btn small', id: 'change-round',
+      onclick: () => {
+        const box = document.getElementById('detail-round');
+        if (box) { box.value = String(warning.packet); box.dispatchEvent(new Event('input', { bubbles: true })); } else { draft.details.round = String(warning.packet); show(); }
+      },
+    }, warning.change)] : []));
+    node.hidden = !warning;
+  };
+  show();
+  return { node, show };
+}
+
 export function renderSetup(root, state, api) {
   const now = tournamentNow();
   if (!state.ui.setup) api.setUi({ setup: preselected(freshDraft(), now, api.now()) }, false);
@@ -430,26 +475,7 @@ export function renderSetup(root, state, api) {
   // The summary line says what the rules play like, as they now are.
   const summary = h('p', { class: 'hint', id: 'format-summary' }, rulesSummary(startRules(draft)) + teamsSummary(draft));
 
-  // Picking another format replaces the rules, and nothing else: names and details stay. Rules that were edited are asked about
-  // first; Cancel puts the dropdown back. Once switched, the rules are the format's again, so the next arrow-key step does not ask.
-  const format = formatSelect(draft, async id => {
-    if (formatSwitchAsks(draft)) {
-      const choice = await api.ask({
-        title: 'Switch format?', body: 'Switching format replaces the rules you changed.',
-        buttons: [{ label: 'Switch format', value: 'switch', primary: true }, { label: 'Cancel', value: 'cancel' }],
-      });
-      if (choice !== 'switch') { format.value = draft.presetId; return; }
-    }
-    const offered = sessionOffered(draft.presetId);
-    const before = teamCount(draft);   // 1.24.0: a format without 3 or 4 teams draws two cards again
-    const packets = packetAllowed(draft.rules);
-    draft.presetId = id;
-    draft.rules = rulesFromPreset(id);
-    summary.textContent = rulesSummary(startRules(draft)) + teamsSummary(draft);
-    // A format that is not played as a session forces Game; the choice itself is drawn only where it is offered.
-    if (!sessionOffered(id)) draft.session = false;
-    if (offered !== sessionOffered(id) || packets !== packetAllowed(draft.rules) || before !== teamCount(draft)) redraw();
-  });
+  const format = formatChoice(draft, api, summary, redraw);
   const rulesButton = h('button', {
     type: 'button', class: 'btn small', id: 'setup-rules',
     onclick: () => { api.setUi({ sub: { kind: 'rules' } }); window.scrollTo(0, 0); },
@@ -463,22 +489,7 @@ export function renderSetup(root, state, api) {
   // round must be a whole number first (YellowFruit files the game by it): Match details opens at the Round box.
   // The message sits above Start, so the button keeps its place at the foot of the bar; it goes once the round will do.
   const startMsg = h('p', { class: 'msg', id: 'start-msg', role: 'status' });
-  // Round 4 with packet 5 chosen (1.16.0, SPEC-partB 7.7): one line above Start, which never blocks, and a button that
-  // changes Round as typing would.
-  const packetRound = h('div', { class: 'packetround', id: 'packet-round', role: 'status' });
-  const showPacketRound = () => {
-    const chosen = draft.packetId && packetAllowed(draft.rules) && !sessionOn(draft) ? listPackets().find(p => p.id === draft.packetId) : null;
-    const warning = chosen ? roundPacketWarning(draft.details.round, chosen) : null;
-    packetRound.replaceChildren(...(warning ? [h('span', { class: 'msg' }, warning.text), h('button', {
-      type: 'button', class: 'btn small', id: 'change-round',
-      onclick: () => {
-        const box = document.getElementById('detail-round');
-        if (box) { box.value = String(warning.packet); box.dispatchEvent(new Event('input', { bubbles: true })); } else { draft.details.round = String(warning.packet); showPacketRound(); }
-      },
-    }, warning.change)] : []));
-    packetRound.hidden = !warning;
-  };
-  showPacketRound();
+  const { node: packetRound, show: showPacketRound } = packetRoundLine(draft);
   detailsSection.addEventListener('input', event => {
     if (event.target.id === 'detail-round') showPacketRound();
     if (event.target.id === 'detail-round' && !roundProblem(draft.details.round, now.tournament, draft.rules, sessionOn(draft))) startMsg.textContent = '';
@@ -497,7 +508,7 @@ export function renderSetup(root, state, api) {
     }
     const otherProblem = otherNameProblem(draft);
     if (otherProblem) { startMsg.textContent = otherProblem; return; }
-    // The chosen packet goes into the match as its own copy (SPEC-partB 5.3); a packet format only (packet-match.js).
+    // The chosen packet goes into the match as its own copy; a packet format only (packet-match.js).
     let packet = null;
     if (draft.packetId && packetAllowed(draft.rules)) {
       const kept = loadPacket(draft.packetId);
@@ -523,7 +534,7 @@ export function renderSetup(root, state, api) {
 
   const start = h('button', { type: 'button', class: 'btn primary', id: 'start-match', onclick: startFromDraft }, 'Start match');
   // Forget names sits under the hint on a phone. From 640 px it sits beside Start in its bar (Start is at most 480 px wide), since New
-  // match fills Tom's 756 x 470 window exactly and a row of its own would make the page scroll (measured 20/11/2026: 493 px in 470).
+  // match fills a 756 x 470 window exactly and a row of its own would make the page scroll (measured 20/11/2026: 493 px in 470).
   const wide = globalThis.matchMedia?.('(min-width: 640px)').matches ?? false;
   const forget = forgetRow(api, now, redraw);
   // The phone keyboard's Enter key says Next in every name box but the last, where it says Done.
@@ -546,7 +557,7 @@ export function renderSetup(root, state, api) {
 
   // Only the Start button starts a match. The form never submits, so Enter or a phone keyboard's
   // Go key in a rule or details box does nothing, and a half-typed form cannot start by accident. In a name box Enter moves to
-  // the next name box (review change 19, Tom's decision 17); in the last it only closes a phone's keyboard. A key that finishes
+  // the next name box; in the last it only closes a phone's keyboard. A key that finishes
   // an accent or a character being composed is left alone.
   form.addEventListener('submit', event => event.preventDefault());
   form.addEventListener('keydown', event => {

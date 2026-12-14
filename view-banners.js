@@ -1,7 +1,6 @@
 // What the scoring screen shows over its page or below its buttons: the clock's slot in the top bar, the fixed layer at the
 // bottom of the screen (the banner at 0:00, the timeout box, the halftime box and, from 1.9.0, the screen-lock line), the phase
-// banners, and the score line to read out. Moved out of view-score.js for version 1.6.0 (review 19/10/2026, changes 14, 15 and
-// 22), which changed all three.
+// banners, and the score line to read out. Moved out of view-score.js for version 1.6.0.
 // The clock's figures are what clock.js works out from the record at api.now(), and the one 1 s ticker only repaints their
 // text; it never redraws the screen.
 
@@ -15,7 +14,7 @@ import { fmt, teamName, leftRight, copyText, namesAnd } from './view-common.js';
 
 // ---- The score line --------------------------------------------------------------------------
 
-// A line to read out or paste (review change 15): the whole line as wrapped text, 20 px bold in a 1 px box, which one tap
+// A line to read out or paste: the whole line as wrapped text, 20 px bold in a 1 px box, which one tap
 // selects, then Copy as a full-width button of its own. Returns the two, for a dialog or a box to place. Copy takes the
 // line as it shows at the tap.
 export function copyLine(text) {
@@ -33,16 +32,16 @@ export const backupButton = (api, id = 'backup-now') => h('button', { type: 'but
 export function checkLine(match, d, cycleId = null) {
   const done = cycleId ? d.cycles.find(x => x.id === cycleId) : d.cycles.filter(x => x.closed).at(-1);
   const running = done ? done.running : match.teams.map(() => 0);
-  // Every team, left to right then the blocks under (1.24.0): "Parth 60, Nick 55, Mei 40 after 12".
+  // Every team, left to right then the blocks under (1.24.0): "Edinburgh A 60, Glasgow 55, Kelpie A 40 after 12".
   return `${leftRight(match).map(team => `${teamName(match, team)} ${fmt(running[team])}`).join(', ')} after ${done ? done.number : 0}`;
 }
 
-// ---- The clock (v2 3.3) ----------------------------------------------------------------------
+// ---- The clock ----------------------------------------------------------------------
 // The top bar has a fixed slot for the clock, so no button moves whatever it says. Without a countdown it shows
 // the time since the clock first started ("12:34", "0:00" before). With one it is a button: "Start clock" before
 // the first start, then the time left ("3:21 left"), "Paused" while stopped and "+0:12" once over; a tap starts
 // or pauses the clock. When the match has ended it shows the game's length and stops. Every figure is worked out
-// from the record at api.now() (v2 1.3, 1.8), never by counting ticks, so a locked phone or a reload still
+// from the record at api.now(), never by counting ticks, so a locked phone or a reload still
 // reads right. The one 1 s ticker repaints the slot's text and the overlays; it never redraws the screen.
 
 export const clockRulesOf = match => ({ ...defaultClockRules(), ...match.rules.clock });
@@ -54,7 +53,7 @@ function leftText(leftMs) {
   return `+${formatLength(Math.floor(-leftMs / 1000) * 1000)}`;
 }
 
-// With no countdown it is the time played, which stands still while the clock is paused (Tom, 19/10/2026), up to the
+// With no countdown it is the time played, which stands still while the clock is paused, up to the
 // last question closed once the match is over.
 function slotText(match, d, now) {
   const count = countdownState(match, now);
@@ -82,7 +81,7 @@ const timeUi = { closed: new Set(), seen: new Set(), rung: new Set(), gong: new 
 // The gong plays once per period, when the time left first reaches 0: a period that is already over when the page
 // first looks at it (a reload) makes no sound, and an undo that puts time back does not make it ring twice.
 function watchGong(match, count) {
-  if (count === null || isSession(match)) return;   // 1.23.0: a session reads the whole packet, so 0:00 is silent (Tom, 5 Dec 2026)
+  if (count === null || isSession(match)) return;   // 1.23.0: a session reads the whole packet, so 0:00 is silent
   const key = `${match.id}|${count.period}`;
   const seen = timeUi.gong.get(key);
   if (count.left > 0) {
@@ -100,7 +99,7 @@ const bannerWords = (match, count) => {
 
 // The banner at 0:00, or null: nothing ends by itself, so it stays until it is closed, or Halftime (the next
 // period begins) or Time called is pressed, and does not come back for that period. None in a buzzer session (1.23.0): it
-// reads every question in the packet whatever the clock says, so the clock only shows the time (Tom, 5 Dec 2026).
+// reads every question in the packet whatever the clock says, so the clock only shows the time.
 function bannerBox(match, d, now) {
   const count = countdownState(match, now);
   if (count === null || isSession(match) || count.left > 0 || d.phase.ended || match.markers.some(m => m.type === 'timeCalled')) return null;
@@ -108,7 +107,7 @@ function bannerBox(match, d, now) {
   return timeUi.closed.has(key) ? null : { id: 'time-banner', closeId: 'time-banner-close', key, text: bannerWords(match, count) };
 }
 
-// The halftime box (review change 22, Tom's decision 11), or null: over the page in this layer rather than in it, so nothing
+// The halftime box, or null: over the page in this layer rather than in it, so nothing
 // moves when halftime comes and the score line is never below the window. It shows from the moment halftime is reached until
 // it is closed or the next question is scored. The menu's Halftime shows the same score check in its dialog, so it closes
 // this one (closeHalftimeBox) rather than show it twice.
@@ -123,7 +122,7 @@ export function closeHalftimeBox(matchId, cycleId) {
   if (cycleId) timeUi.closed.add(halftimeKey(matchId, cycleId));
 }
 
-// The screen-lock line (review 19/10/2026, changes 16 and 23; Tom's decision 13, A), or null, from the page's wakeStatus(): one
+// The screen-lock line, or null, from the page's wakeStatus(): one
 // line in this layer, so it is always on screen and moves nothing. Refused once ('lost'), Keep awake asks again (so does every
 // scoring tap); refused twice, or a browser with no screen lock ('hint'), it says what to do, and Hide puts it away for the match.
 export function wakeBox(status, hidden) {
@@ -153,7 +152,7 @@ function timeoutBox(match, now) {
 
 // The boxes sit in one fixed layer at the bottom of the screen, outside the page that is redrawn, so a box is
 // only ever added, repainted or removed: no button moves, and a tap on Close is never lost to a redraw. From 640 px the
-// layer keeps to the team block's column, so a box never covers the buttons (review change 14, Tom's decision 9, option A).
+// layer keeps to the team block's column, so a box never covers the buttons.
 // The timeout box's button only hides it, so it says Hide.
 function buildBox(box, state, api) {
   const el = makeBox(box, state, api);
@@ -200,7 +199,7 @@ function syncTimeLayer(state, api, wanted) {
     return;
   }
   if (!layer) {
-    layer = h('div', { class: 'timelayer', id: 'timelayer' });
+    layer = h('div', { class: 'timelayer', id: 'timelayer', role: 'region', 'aria-label': 'Notices' });   // a landmark, so the boxes in it are not loose page content
     document.body.append(layer);
   }
   for (const el of [...layer.children]) {

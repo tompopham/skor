@@ -1,12 +1,12 @@
-// Two screens: the scoresheet and stats (spec 6.6) with the files it offers (spec 8), and Past matches
-// (spec 6.7). The sheet is the same page the "Save scoresheet" file holds: toScoresheetHTML builds it and
+// Two screens: the scoresheet and stats with the files it offers, and Past matches.
+// The sheet is the same page the "Save scoresheet" file holds: toScoresheetHTML builds it and
 // this screen takes its tables as they are, so what is on the screen, on paper and in the saved file can
 // never disagree. Each cycle row opens the cycle editor. Everything leaves the page through offerFile.
-// From version 1.6.0 (review 19/10/2026, changes 6 and 7): the sheet comes first, with the file actions behind one
+// From version 1.6.0: the sheet comes first, with the file actions behind one
 // Print or save button; where the question grid is wider than the window it shows as a list built from the same match
 // (files.js sheetRows), while print and the saved file keep the grid; and after the editor the edited row is brought back.
-// From 1.7.0 (SPEC-partB 1.2): Send match is the sixth file action, and Past matches tags a copy a sent match replaced.
-// From 1.11.0 (SPEC-partB 3.2): Save QBJ file is the seventh (view-qbj.js); a trivia match has a line in its place.
+// From 1.7.0: Send match is the sixth file action, and Past matches tags a copy a sent match replaced.
+// From 1.11.0: Save QBJ file is the seventh (view-qbj.js); a trivia match has a line in its place.
 
 import { matchPacket, unmarkedCount } from './packet-match.js';
 import { packetFileName, packetFileText, buzzPointsCsv, buzzPointsFileName } from './packet-files.js';
@@ -20,6 +20,7 @@ import { ensureStyles, refusalText, isLive, fmt } from './view-common.js';
 import { protestControls } from './view-protest.js';
 import { keptTag } from './view-send.js';
 import { winChart } from './view-win.js';
+import { pad } from './util.js';
 
 // ---- Style -----------------------------------------------------------------------------------
 // The tables come with the class names the saved file uses (.seat, .notes, .num ...). Two of them
@@ -52,13 +53,13 @@ const CSS = `
 .sheet .rowbtn { appearance: none; border: 1px solid var(--line); background: var(--btn); border-radius: 0; min-width: 48px; min-height: 48px; padding: 0 8px; font: inherit; cursor: pointer; }
 .sheet .cycles tr.cycle td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
 .sheet .cycles thead tr:first-child th:first-child { position: sticky; left: 0; z-index: 1; }
-/* With a mouse a question row is 35 px (a 28 px button, 3 px padding); on a touch screen it stays 47 (review change 6). */
+/* With a mouse a question row is 35 px (a 28 px button, 3 px padding); on a touch screen it stays 47. */
 /* Screen only: paper keeps 1.5.0's rows and headings (index.html's print rules). */
 @media screen and (hover: hover) and (pointer: fine) {
   .sheet .cycles tr.cycle .rowbtn { min-width: 28px; min-height: 28px; padding: 0 6px; }
   .sheet .cycles tbody td { padding-block: 3px; }
 }
-/* When the grid fits the window, its two heading rows stay at the top of the window as it scrolls (review change 7); the Q
+/* When the grid fits the window, its two heading rows stay at the top of the window as it scrolls; the Q
    heading stays over the Q cells that scroll under it. */
 @media screen {
   .sheet:not(.listmode) .cyclewrap { overflow: visible; }
@@ -68,7 +69,7 @@ const CSS = `
 }
 .sheet.listmode .cyclewrap, .sheet.listmode > .key { display: none; }
 .sheet:not(.listmode) .qlist { display: none; }
-/* The list (review change 7): Q, what happened (and a note under it), and the two running scores, a row a question. */
+/* The list: Q, what happened (and a note under it), and the two running scores, a row a question. */
 .qlist { display: grid; gap: 0; border: 1px solid var(--line); min-width: 0; }
 .qlist .lhead, .qlist .lrow { display: grid; grid-template-columns: 36px minmax(0, 1fr) 64px 64px; column-gap: 6px; align-items: center; padding: 0 6px; }
 @media (min-width: 640px) { .qlist .lhead, .qlist .lrow { grid-template-columns: 44px minmax(0, 1fr) 76px 76px; } }
@@ -92,7 +93,7 @@ const CSS = `
 .qlist .lrow.after-end { color: var(--muted); font-style: italic; }
 .qlist .lmark { border-top: 1px solid var(--line); background: var(--btn); padding: 6px; font-size: 14px; font-weight: bold; overflow-wrap: anywhere; }
 .qlist .lmark.thrown { font-weight: normal; color: var(--muted); text-decoration: line-through; background: var(--bg); }
-/* The Players and Teams headings wrap at 78 px, and the first column (the name) stays put as the table scrolls (change 7). */
+/* The Players and Teams headings wrap at 78 px, and the first column (the name) stays put as the table scrolls. */
 @media screen {
   .sheet .stats th { white-space: normal; max-width: 78px; overflow-wrap: break-word; vertical-align: bottom; }
   .sheet .stats tbody td:first-child, .sheet .stats thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
@@ -109,7 +110,6 @@ const CSS = `
 .pmsg { min-height: 18px; }
 `;
 
-const pad = number => String(number).padStart(2, '0');
 function dateOf(ms, withTime = false) {
   if (typeof ms !== 'number') return '';               // no date saved: not 1 January 1970
   const date = new Date(ms);
@@ -179,7 +179,7 @@ function controlledProtests(sheet, state, api, d) {
   }
 }
 
-// The list for a window too narrow for the grid (review change 7): built from the match, not from the grid's cells. A
+// The list for a window too narrow for the grid: built from the match, not from the grid's cells. A
 // question's row opens the editor, like the grid's.
 function questionList(match, d, api) {
   const { teams, rows } = sheetRows(match, d);
@@ -190,21 +190,41 @@ function questionList(match, d, api) {
         return h('div', { class: `lmark${row.kind === 'swap' ? ' swap' : row.kind === 'thrown' ? ' thrown' : ''}`, 'data-marker': row.kind === 'swap' ? row.index : null },
           row.kind === 'swap' ? h('span', { class: 'swaptext' }, row.text) : row.text);
       }
+      // The label starts with the row's own text, number first, so a voice-control user can say what they see (WCAG 2.5.3);
+      // the spaces between the spans make the text read the same way, and a grid shows nothing for them.
+      const shown = [String(row.number), `${row.what}${row.note ? ` ${row.note}` : ''}`, ...row.running.map(points => fmt(points))].join(' ');
       return h('button', {
         type: 'button', class: row.counted ? 'lrow' : 'lrow after-end', 'data-index': row.index,
-        'aria-label': `Question ${row.number}: ${row.what}${row.note ? `. ${row.note}` : ''}. ${teams.map((name, k) => `${name} ${fmt(row.running[k])}`).join(', ')}. Open it to edit it.`,
+        'aria-label': `${shown}. Question ${row.number}, ${teams.map((name, k) => `${name} ${fmt(row.running[k])}`).join(', ')}. Open it to edit it.`,
         onclick: () => api.editCycle(match.cycles[row.index].id, 'sheet'),
       },
-      h('span', { class: 'lq' }, String(row.number)),
-      h('span', { class: 'lwhat' }, row.what, row.note ? h('span', { class: 'lnote' }, row.note) : null),
-      ...row.running.map(points => h('span', { class: 'lnum' }, fmt(points))));
+      h('span', { class: 'lq' }, String(row.number)), ' ',
+      h('span', { class: 'lwhat' }, row.what, row.note ? [' ', h('span', { class: 'lnote' }, row.note)] : null),
+      ...row.running.flatMap(points => [' ', h('span', { class: 'lnum' }, fmt(points))]));
     }));
+}
+
+// A table wider than the window scrolls sideways inside its box. Such a box is given the keyboard (a tab stop, so the arrow
+// keys scroll it, and a name) only while it scrolls; one that fits is left out of the tab order.
+function reachScrollers(sheet) {
+  for (const box of sheet.querySelectorAll('.wide')) {
+    if (box.scrollWidth > box.clientWidth + 1) {
+      box.tabIndex = 0;
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', `${box.previousElementSibling?.textContent || 'Table'}, scrolls sideways`);
+    } else {
+      box.removeAttribute('tabindex');
+      box.removeAttribute('role');
+      box.removeAttribute('aria-label');
+    }
+  }
 }
 
 // The grid where it fits the window, else the list; again whenever the window changes size. When the grid shows, its second
 // heading row is held under the first.
 function chooseView() {
   const sheet = document.getElementById('sheet');
+  if (sheet) reachScrollers(sheet);
   const table = sheet?.querySelector('table.cycles');
   if (!table) return;
   const wrap = table.parentElement;
@@ -248,7 +268,7 @@ function rowAt(index) {
   return rows[Math.min(index, rows.length - 1)]?.querySelector('.rowbtn') ?? null;
 }
 
-// The seven file actions, behind Print or save (review change 6). Each runs inside its own button's click, so iPhone Safari
+// The seven file actions, behind Print or save. Each runs inside its own button's click, so iPhone Safari
 // still lets it share, download or copy; the dialog closes first. What happened is said in the line under the heading.
 function fileActions(state, api, say) {
   const report = (file, result) => {
@@ -307,7 +327,7 @@ function fileActions(state, api, say) {
     ['send', 'Send match', () => api.sendMatch()],
     // Added last, so no earlier button moves. A trivia match gets the reason in its place, not a button.
     canSaveQbj(state.match) ? ['qbj', 'Save QBJ file', () => qbjDialog(state, api)] : ['qbj', qbjReason(state.match), null],
-    // Packet mode (1.14.0, SPEC-partB 5.5): the packet for the buzzpoints.org upload, and the buzz points for clue study.
+    // Packet mode (1.14.0): the packet for the buzzpoints.org upload, and the buzz points for clue study.
     ...(matchPacket(state.match) ? [
       ['packet', 'Save packet file', saveNamed(packetFileName, 'application/json', m => packetFileText(m))],
       ['buzzcsv', 'Save buzz points (CSV)', saveNamed(buzzPointsFileName, 'text/csv;charset=utf-8', buzzPointsCsv)],
@@ -348,7 +368,7 @@ export function renderSheet(root, state, api) {
   const note = late.length === 0 ? null : h('p', { class: 'afternote noprint', id: 'after-note' },
     `${late.join(', ')} ${late.length === 1 ? 'comes' : 'come'} after the end of the match. ${late.length === 1 ? 'It is' : 'They are'} listed and marked on the sheet, and not counted in the scores or the statistics.`);
 
-  // Packet mode (1.14.0, SPEC-partB 5.4): the buzzes with no word, which a question's editor can still mark.
+  // Packet mode (1.14.0): the buzzes with no word, which a question's editor can still mark.
   const unmarkedLine = (m, derived) => {
     const n = unmarkedCount(m, derived);
     return n === 0 ? null : h('p', { class: 'hint noprint', id: 'unmarked' }, `Buzz points not marked: ${n}. Open a question to mark its words.`);
@@ -441,7 +461,7 @@ export function renderPast(root, state, api) {
   const list = items.length === 0
     ? h('p', { class: 'hint', id: 'past-empty' }, 'No matches are saved on this device yet.')
     : h('div', { class: 'pastlist', id: 'past-list' }, items.map(item => h('div', { class: item.damaged ? 'card past damaged' : 'card past', 'data-id': item.id },
-      // Tagged In progress only while it is the match in progress and has not ended (review change 10).
+      // Tagged In progress only while it is the match in progress and has not ended.
       h('div', { class: 'ptop' }, h('b', { class: 'pline' }, item.line), item.id === current && item.live ? h('span', { class: 'tag' }, 'In progress') : null,
         item.kept ? h('span', { class: 'tag' }, item.kept) : null),
       h('span', { class: 'hint' }, [item.started ? `Started ${item.started}` : '', item.changed ? `last changed ${item.changed}` : ''].filter(Boolean).join(' · ')),
@@ -458,6 +478,6 @@ export function renderPast(root, state, api) {
     message, ...(unreadable > 0 ? [unreadableNote(unreadable)] : []), list);
 }
 
-// Saved records that are neither listed nor deleted because they cannot be read (v2 2.2).
+// Saved records that are neither listed nor deleted because they cannot be read.
 const unreadableNote = count => h('p', { class: 'msg', id: 'past-unreadable' },
   `${count} saved ${count === 1 ? 'match' : 'matches'} could not be read`);

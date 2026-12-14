@@ -1,24 +1,57 @@
 # Skor
 
-Skor is a live match scorer for buzzer quizzes. One person keeps score of two teams while a reader asks the questions. Plain web page, no libraries, no sign-in, no server. It works with no signal once it has been opened once.
+Skor is a live match scorer for buzzer quizzes. One person keeps score of two teams while a reader asks the questions. It is a plain web page: no libraries, no sign-in, no server of its own. It works with no signal once it has been opened once.
 
 **Use it:** https://skorquiz.com/
 
 On an iPhone, open that address in Safari and use Share, then Add to Home Screen. A match is saved on the device you scored it on, and nowhere else. Save a backup file at halftime and at the end (Menu, then Save files).
 
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
 ## What is in this repository
 
-Only the finished web page. Nothing here needs building. Every file in this folder is loaded by the page (`sw.js` keeps a copy of them all for offline use), except `CNAME`, which tells GitHub Pages to serve the site at skorquiz.com. Deleting `CNAME` would take the site off that address.
+- The app is at the root, as plain ES modules loaded by `index.html`. There is no build step and no library. `td.html` is the TD check page.
+- `sw.js` is the service worker. It keeps an offline copy of the app and changes its cache when the version in `version.js` changes.
+- `CNAME` points GitHub Pages at skorquiz.com. Deleting it would take the site off that address.
+- `test/` holds the automatic tests, with their fixtures.
+- `package.json`, `eslint.config.mjs` and `.github/workflows/test.yml` run the tests and the lint check. They are not part of the app.
 
-## Please do not edit the files here
+## Run it on your computer
 
-These files are copied in by a script from the project folder where the scorer is built and tested (the rules of the build, the 250-odd automatic tests and the step-by-step "how to score" guide are there, not here). A change made directly in this repository would be overwritten by the next publish.
+Service workers and modules need http, not `file://`. From this folder:
 
-## Publishing a change
+    python3 -m http.server
 
-1. Change the version number in **both** `version.js` and `sw.js`. They must match, and be newer than the published version. This is what tells phones to fetch the new files.
-2. Run the project's `publish.sh`. It runs every test, refuses if anything is wrong, and only publishes when told to with `--yes`.
+Then open http://localhost:8000/ in a browser.
 
-## Who looks after it
+## Tests
 
-Tom Popham (GitHub: tompopham) built it and is the only person who can publish it. **No second person yet.** If you want to take it on, ask him to add you as a collaborator on this repository.
+You need Node 22 or newer. There is nothing to install.
+
+    npm test
+
+The tests use `node --test`. Skor is also tested in a private project folder, and some of those tests read question packets and real match files. Those files are not republished, so those tests are not in this repository. Everything in `test/` runs on its own.
+
+## Lint
+
+    npm i --no-save eslint@9 @eslint/js@9 globals
+    npx eslint .
+
+GitHub runs the tests and this check on every push and pull request.
+
+## Privacy
+
+Matches stay on your device. Apart from loading its own files, Skor goes online only when you ask it to:
+
+- loading a packet from qbreader.org asks that site for the packet;
+- loading a `.docx` packet sends the file to the YAPP reader at quizbowlreader.com. Skor asks first.
+
+## How changes happen
+
+Skor is developed in a private project folder and copied here by a script, together with its tests. A change made directly in this repository would be overwritten by the next publish. So please open an issue rather than a pull request, and say what you saw and on what device.
+
+Skor is maintained by Tom Popham (GitHub: tompopham). There is no second maintainer yet.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

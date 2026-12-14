@@ -1,114 +1,24 @@
-// Protests and thrown-out questions on the screens (v2 5.1, 5.2). Three things live here, so that view-score.js stays
-// under 1,000 lines:
-//  - the words: a protest's line, a thrown-out question's line and the bonus bounds line. They are pure functions of the
-//    record and derive(), and files.js uses them for the scoresheet, its file and the CSV, so they also run under Node;
+// Protests and thrown-out questions on the screens. Two things live here, so that view-score.js stays
+// under 1,000 lines, and a third is re-exported:
+//  - the words (a protest's line, a thrown-out question's line, the bonus bounds line) live in protest-words.js, which has no
+//    screen code so that files.js can use them for the scoresheet, its file and the CSV. They are re-exported from here, so the
+//    screens and the tests keep taking them from this file;
 //  - the two dialogs the menu and the cycle editor both start, protestFlow and throwOutFlow. Each is built with api.ask like
 //    the swap flow, asks, sends one action and shows the engine's refusal; Cancel and the back button end it with nothing
 //    recorded. The engine alone decides what is allowed (protests.js);
 //  - a protest's controls, a status select and Copy for Discord, which the cycle editor and the scoresheet both put under a
 //    protest, and the editor's two cards (editorCards).
-// A protest never changes a score (v2 1.4): an Upheld one only says to fix the question with Edit.
+// A protest never changes a score: an Upheld one only says to fix the question with Edit.
 
 import { derive } from './engine.js';
 import { h } from './dom.js';
-import { lineupAt, lineupsOf, playersOf, playerName } from './lineup.js';
-import { PROTEST_STATUSES, STATUS_WORDS, protestText, protestWords } from './protests.js';
+import { lineupAt, playersOf } from './lineup.js';
+import { PROTEST_STATUSES, STATUS_WORDS, protestText } from './protests.js';
+import { protestLine, questionWords, thrownOutLines } from './protest-words.js';
 import { copyText, ensureStyles, field, leftRight, refusalText, teamName } from './view-common.js';
+import { isCorrect } from './util.js';
 
-// ---- Words ------------------------------------------------------------------------------------
-
-const RESULT_WORDS = { power: 'power', ten: '10', neg: 'neg', wrong: 'wrong' };
-const isCorrect = buzz => buzz.result === 'power' || buzz.result === 'ten';
-// A line as pieces: ['name', text] for a name or the typed words (the files isolate and escape those) and ['text', text]
-// for the rest, so the plain line is the pieces joined.
-const plain = pieces => pieces.map(([, text]) => text).join('');
-const joined = (segments, between) => segments.flatMap((segment, i) => (i === 0 ? segment : [['text', between], ...segment]));
-
-// "Q14 tossup" or "Q14 bonus 12, part 2" (no number when the cycle has none): the question words of protestText's third line.
-export const questionWords = (dc, part) => (part === 'tossup'
-  ? `Q${dc.number} tossup`
-  : `Q${dc.number} bonus${dc.bonusNumber === null ? '' : ` ${dc.bonusNumber}`}, part ${part}`);
-
-// "Replacement bonus: floor 10, ceiling 20" from a cycle's replacementBounds, or '' when it has none.
-export const boundsWords = bounds => (bounds ? `Replacement bonus: floor ${bounds.floor}, ceiling ${bounds.ceiling}` : '');
-
-// Every protest in the record, in question order: { cycleId, index, protest }.
-export const allProtests = match => match.cycles.flatMap(cycle => (cycle.protests ?? []).map((protest, index) => ({ cycleId: cycle.id, index, protest })));
-
-// A protest's line (Task 7 ruling 5): "Q14 tossup: Team A (Smith), 10 points at stake. Open. The reason", with " (Smith)" left out
-// when no player is named and the reason when there is none. From 1.13.0 a protest with an answer given or an answer line adds
-// "Answer given: X." and "Answer line: Y." after the status, and its reason is then labelled "Explanation: ", so it cannot be read as
-// part of the answer line; a protest with neither (every one saved before 1.13.0) prints exactly as before. [] when the cycle or
-// the protest is not there.
-export function protestPieces(match, d, cycleId, index) {
-  const dc = d.cycles.find(c => c.id === cycleId);
-  const given = match.cycles.find(c => c.id === cycleId)?.protests?.[index];
-  if (!dc || !given) return [];
-  const who = playerName(match, given.team, given.player);
-  const { answer, line, explanation } = protestWords(given);
-  const answered = answer !== '' || line !== '';
-  return [
-    ['text', `${questionWords(dc, given.part)}: `], ['name', teamName(match, given.team)],
-    ...(who === '' ? [] : [['text', ' ('], ['name', who], ['text', ')']]),
-    ['text', `, ${given.points} ${given.points === 1 ? 'point' : 'points'} at stake. ${STATUS_WORDS[given.status] ?? given.status}.`],
-    ...(answer === '' ? [] : [['text', ' Answer given: '], ['name', answer], ['text', '.']]),
-    ...(line === '' ? [] : [['text', ' Answer line: '], ['name', line], ['text', '.']]),
-    ...(explanation === '' ? [] : [['text', answered ? ' Explanation: ' : ' '], ['name', explanation]]),
-  ];
-}
-export const protestLine = (match, d, cycleId, index) => plain(protestPieces(match, d, cycleId, index));
-
-// What a thrown-out bonus set scored: the controlling team's own parts (or its typed total), the other team's bounce-backs and the
-// sweep reward, worked out by the engine. A set is a fact from the moment it was thrown out, so it is scored on its own, on a copy of
-// the match holding one blank question that a made-up correct buzz has answered and that carries this set; nothing on the cycle as it
-// is now (a tossup thrown out since, an edit that took the correct buzz away) can change the figure. The made-up buzz is team 0's,
-// which is the same as the real team's: the figure adds both teams' parts, so it does not depend on who controlled the set.
-// 0 for a set that is not there.
-function setWorth(match, set) {
-  if (!set) return 0;
-  const cycle = {
-    id: 'c1', type: 'normal', format: 'normal', clue: 0, streak: [], eligible: null, buzzes: [{ team: 0, seat: 0, result: 'ten' }],
-    lostTurn: [], dead: false, noBonus: false, bonus: set, bonusNumberOverride: null, allowAfterTime: null, note: '', protests: [], thrownOut: [],
-  };
-  const scored = derive({ ...match, markers: [], clock: [], cycles: [cycle] }).cycles[0];
-  return [...scored.ownBonus, ...scored.bounce, ...scored.reward].reduce((sum, points) => sum + points, 0);
-}
-
-function buzzWords(rules, buzz, format) {
-  const word = RESULT_WORDS[buzz.result] ?? buzz.result;
-  if (format !== 'jackpot') return word;
-  const clue = buzz.clue ?? 0;
-  return isCorrect(buzz) ? `jackpot clue ${clue + 1} (${rules.trivia?.jackpot?.[clue] ?? word})` : `jackpot clue ${clue + 1}, ${word}`;
-}
-
-// The words after "Thrown out: " for one entry of a cycle's `thrownOut`, as pieces. A bonus throw-out: "bonus 20", then ", part 2
-// went wrong" when a part was named. A tossup throw-out: the original's entries that were not kept, worded as the sheet words
-// them (the player who sat in the seat that question and the result, "<team> lost its turn", "dead"), then "bonus 30" when its
-// bonus was played. A kept team's buzz and lost turn show only on the live line; with nothing else entered the words are "the tossup".
-function thrownOutWords(match, entry, lineup) {
-  const { original, keepTeam = null, badPart = null } = entry;
-  if (entry.part === 'bonus') return [['text', `bonus ${setWorth(match, original?.bonus)}${badPart === null ? '' : `, part ${badPart} went wrong`}`]];
-  const buzzes = original?.buzzes ?? [];
-  const sitter = (team, seat) => playerName(match, team, lineup[team][seat]) || `seat ${seat + 1}`;
-  const streakValue = match.rules.trivia?.streak ?? 0;
-  const segments = [
-    ...buzzes.filter(b => b.team !== keepTeam).map(b => [['name', sitter(b.team, b.seat)], ['text', ` ${buzzWords(match.rules, b, original.format)}`]]),
-    ...(original?.streak ?? []).map(s => [['name', sitter(s.team, s.seat)], ['text', ` streak ${s.answers}${s.wrong ? ', wrong' : ` (${s.answers * streakValue})`}`]]),
-    ...(original?.lostTurn ?? []).filter(team => team !== keepTeam).map(team => [['name', teamName(match, team)], ['text', ' lost its turn']]),
-    ...(original?.dead ? [[['text', 'dead']]] : []),
-  ];
-  if (original?.bonus && !original.noBonus && buzzes.some(isCorrect)) segments.push([['text', `bonus ${setWorth(match, original.bonus)}`]]);
-  return segments.length === 0 ? [['text', 'the tossup']] : joined(segments, ', ');
-}
-
-// One line a thrown-out entry, in question order: { cycleId, number, entryIndex, pieces, text }, `text` being "Thrown out: ...".
-export function thrownOutLines(match, d) {
-  const lineups = lineupsOf(match);
-  return match.cycles.flatMap((cycle, at) => (cycle.thrownOut ?? []).map((entry, entryIndex) => {
-    const pieces = [['text', 'Thrown out: '], ...thrownOutWords(match, entry, lineups[at])];
-    return { cycleId: cycle.id, number: d.cycles[at].number, entryIndex, pieces, text: plain(pieces) };
-  }));
-}
+export { allProtests, boundsWords, protestLine, protestPieces, questionWords, thrownOutLines } from './protest-words.js';
 
 // ---- Style ------------------------------------------------------------------------------------
 
@@ -131,7 +41,7 @@ const CSS = `
 const CANCEL = { label: 'Cancel', value: 'cancel' };
 const parts = count => Array.from({ length: count }, (_, i) => i + 1);
 
-// Protest's "which part?" as one row (review 19/10/2026, change 18): Tossup | Bonus 1 | Bonus 2 | Bonus 3.
+// Protest's "which part?" as one row: Tossup | Bonus 1 | Bonus 2 | Bonus 3.
 export const partChoices = count => [{ label: 'Tossup', value: 'tossup' }, ...parts(count).map(n => ({ label: `Bonus ${n}`, value: `part${n}` }))];
 
 // How many bonus parts a protest can name on this cycle: the rules' parts when it has a bonus, or had one thrown out (with the
@@ -157,7 +67,7 @@ export async function protestFlow({ api, match, cycleId }) {
   const dc = derive(match).cycles[index];
 
   const teamChoice = await api.ask({
-    title: `Protest on Q${dc.number}: which team?`, row: 2,   // the two teams side by side, the left team on the left (change 18)
+    title: `Protest on Q${dc.number}: which team?`, row: 2,   // the two teams side by side, the left team on the left
     buttons: [...leftRight(match).map(t => ({ label: teamName(match, t), value: `team${t}` })), CANCEL],
   });
   if (!/^team[0-3]$/.test(teamChoice ?? '') || Number(teamChoice.slice(4)) >= match.teams.length) return false;
@@ -222,7 +132,7 @@ function standing(match, cycle) {
   });
 }
 
-// How Throw out from the menu begins (review 19/10/2026, change 18): 'choose' asks the tossup or the bonus, when the question has
+// How Throw out from the menu begins: 'choose' asks the tossup or the bonus, when the question has
 // one; with no bonus there is nothing to choose, so 'team' goes straight to the both-teams-or-one card (which has Cancel), and
 // 'confirm', when nothing stands for either team, asks once "Throw out the tossup on Q6?".
 export const throwOutStart = (match, cycle) => (cycle.bonus ? 'choose' : standing(match, cycle).length > 0 ? 'team' : 'confirm');
@@ -289,7 +199,7 @@ export async function throwOutFlow({ api, match, cycleId, part = null, patch = {
 
 // Under a protest, on the cycle editor and the scoresheet: a status select (Open, Upheld, Denied, Withdrawn), which sends
 // protestStatus at once, and Copy for Discord. Upheld then says "A protest never changes the score. Fix the question with Edit."
-// (the scorer never works out whether a protest matters, v2 5.1). `getMatch` is read when a control is used, so the block copied is
+// (the scorer never works out whether a protest matters). `getMatch` is read when a control is used, so the block copied is
 // never older than the screen. `patch` goes to the screen with the status, and `onRefused` is told a refusal's reason.
 export function protestControls({ api, getMatch, d, cycleId, index, patch = {}, onRefused = () => {} }) {
   ensureStyles('protest-style', CSS);

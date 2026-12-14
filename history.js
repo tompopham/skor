@@ -1,4 +1,4 @@
-// Undo and redo (spec section 4). Every change to the match makes a new version; this keeps the
+// Undo and redo. Every change to the match makes a new version; this keeps the
 // versions in memory, so undo gives back the earlier record exactly. Choosing a seat or any
 // half-entered action is not a version, so the screens push only when applyAction has returned.
 // The versions are never copied or looked inside: the engine returns a new record every time and
@@ -38,7 +38,7 @@ export function createHistory(initial, limit = 200) {
 }
 
 // Whether the match in memory is the same version as the stored copy: the same match, at the same rev, last changed at the
-// same moment. Leaving for Home and pressing Resume then keeps the undo history (review 19/10/2026), since nothing else
+// same moment. Leaving for Home and pressing Resume then keeps the undo history, since nothing else
 // can have changed the record in between; anything else (another tab's save, an import) starts a fresh history.
 export function sameVersion(a, b) {
   if (!a || !b) return false;

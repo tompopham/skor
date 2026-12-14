@@ -1,7 +1,7 @@
-// Buzzer sessions (Skor 1.12.0, SPEC-partB section 6): a practice, not a game, with up to 10 named players a team and an
+// Buzzer sessions (Skor 1.12.0): a practice, not a game, with up to 10 named players a team and an
 // Other place for everyone not named, where people arrive, leave and change team as numbers even out. Games are untouched.
 //
-// The record (spec 6.3). `match.session = true` marks a session; a game has no `session` field at all, so every older
+// The record. `match.session = true` marks a session; a game has no `session` field at all, so every older
 // match, backup, link and Games file reads exactly as before. In a session each team's `seats` holds 11 places: 0 to 9
 // for named players and 10 for Other. Place 10 is written 'Other' and always read as Other, whatever it holds: Other is
 // the player with id 's10' on the team's list (playersOf gives it `other: true`), it sits in place 10 from start to end,
@@ -19,31 +19,29 @@
 //   next question and are never back-dated.
 // Both are refused 'team-full' when the receiving team already has 10 named players seated, with the words the page shows
 // (fullTeamText). Leaving ("Take off") is the swap { type: 'sub', team, seat, player: null }; in a session no swap is
-// refused for being outside the rules' windows (decision 5b).
+// refused for being outside the rules' windows.
 //
-// engine.js and lineup.js import this file, and it imports them for RefusedError, lineupAt and playerName,
-// used only inside functions, so the files importing each other is safe in any order (as protests.js does).
+// engine.js imports this file, and this file imports lineup.js for lineupAt and playerName, used only inside functions, so
+// the files importing each other (this one reaches engine.js through lineup.js) is safe in any order. What lineup.js
+// needs of a session (the number of places, who is Other, which team a move goes to) is in record.js, below both, and is
+// handed on from here, so everything about a session can still be imported from this file.
 
-import { RefusedError } from './engine.js';
+import { GAME_SEATS, OTHER_NAME, OTHER_PLACE, RefusedError, isSession, moveTo, seatCount } from './record.js';
 import { lineupAt, playerName } from './lineup.js';
+import { isTeam, teamWords } from './util.js';
 
-export const GAME_SEATS = 4;           // a game's seats a team
+export { GAME_SEATS, OTHER_NAME, OTHER_PLACE, SESSION_PLACES, isSession, moveTo, seatCount } from './record.js';
+
 export const NAMED_PLACES = 10;        // a session's named places, 0 to 9
-export const OTHER_PLACE = 10;         // Other's place in a session
-export const SESSION_PLACES = 11;      // a session's places a team: the named ones, then Other
 export const OTHER_ID = 's10';
-export const OTHER_NAME = 'Other';
 
-export const isSession = match => match?.session === true;
-
-// Trivia rules in a session (1.15.0, Tom's answers of 22 Nov 2026). Only the named places go to jail in a Jailbreak, never
+// Trivia rules in a session (1.15.0). Only the named places go to jail in a Jailbreak, never
 // Other, which is several people. `trivia.sessionBreak` says when a team breaks out: 'four' when four of its named players are
 // out (the default, and what a rules record without the field means), 'all' when every named player sitting is out.
-export const SESSION_BREAKS = ['four', 'all'];
 export const jailPlaces = () => Array.from({ length: NAMED_PLACES }, (_, place) => place);
 export const sessionBreakOf = rules => (rules?.trivia?.sessionBreak === 'all' ? 'all' : 'four');
 
-// A session's length (1.23.0, Tom's answers of 5 Dec 2026). A session reads every question in the packet, even under a timed
+// A session's length (1.23.0). A session reads every question in the packet, even under a timed
 // format, so its length comes from the packet, not from the format's game rules (20 starters, halftime after 10):
 // - with a packet of n tossups loaded: n starters, halftime after half of them rounded down (24 gives 12, PACE's 21 gives 10);
 // - with no packet, Skor cannot know the length: no fixed length and no halftime line of its own (Halftime in the Menu adds
@@ -68,9 +66,6 @@ export function sessionRules(rules, presetRules, tossups) {
 export const OTHER_NAME_TEXT = 'Other is already on every team. Use another name.';
 export const isOtherName = name => String(name ?? '').trim().toLowerCase() === OTHER_NAME.toLowerCase();
 
-// The places a team has: 4 in a game, 11 in a session. Every seat loop in engine.js, lineup.js and app.js runs to this.
-export const seatCount = match => (isSession(match) ? SESSION_PLACES : GAME_SEATS);
-
 // A team's `seats` given its full number of places (newMatch, and app.js withDefaults for a match from outside): a game
 // is padded or cut to 4 as before; a session to 11, with Other written into place 10.
 export function paddedSeats(match, seats) {
@@ -82,7 +77,7 @@ export function paddedSeats(match, seats) {
 // The team's name as the screen shows it (view-common.js teamName).
 const teamWord = (match, team) => String(match.teams[team]?.name ?? '').trim() || `Team ${'ABCD'[team]}`;
 
-// The refusal when a team has no named place left: "Nick already has 10 named players. Take one off first."
+// The refusal when a team has no named place left: "Team A already has 10 named players. Take one off first."
 export const fullTeamText = (match, team) => `${teamWord(match, team)} already has ${NAMED_PLACES} named players. Take one off first.`;
 
 // Who sits in each of the team's places for the next question: ids, or null for an empty place.
@@ -98,7 +93,7 @@ export function firstEmptyPlace(match, team) {
 // How many named players sit for the next question (Other not counted).
 export const namedCount = (match, team) => namedOnly(nextSeats(match, team)).filter(id => id !== null).length;
 
-// How many named places the scoring screen shows for a team (spec 6.5): up to the highest named place used so far in the
+// How many named places the scoring screen shows for a team: up to the highest named place used so far in the
 // match, typed at setup or filled since by an arrival, a swap or a move (even one undone by a later swap before any
 // question was played), so the grid never shrinks as players leave: an empty place stays as a blank box. 0 for a team
 // with nobody named yet. Other is drawn after them. A game always shows its 4 seats.
@@ -122,10 +117,6 @@ export function screenPlaces(match, team) {
 
 // ---- Engine hooks ------------------------------------------------------------------------------------
 
-// A move's receiving team (1.24.0): `toTeam` with more than two teams; with two, the other team, so older markers read as before.
-export const moveTo = marker => (Number.isInteger(marker?.toTeam) ? marker.toTeam : 1 - marker.team);
-const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
-const teamWords = match => ((match?.teams?.length ?? 2) === 2 ? 'team 0 or 1' : `team 0 to ${match.teams.length - 1}`);
 const isPlace = (match, seat) => Number.isInteger(seat) && seat >= 0 && seat < seatCount(match);
 const OTHER_FIXED = 'Other always sits in its own place: it cannot be swapped, moved or taken off';
 

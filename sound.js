@@ -1,4 +1,4 @@
-// Sound (v2 3.3): the gong at the end of a countdown and the short tone at the end of a timeout, made
+// Sound: the gong at the end of a countdown and the short tone at the end of a timeout, made
 // with Web Audio. There is no sound file. Every function here does nothing, and throws nothing, when the
 // browser has no audio, when it has refused to start it, or when nobody has tapped yet: an iPhone plays
 // nothing until a tap has unlocked sound, and its ring/silent switch silences a page, so the banner on

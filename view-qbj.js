@@ -1,4 +1,4 @@
-// Save QBJ file (Skor 1.11.0, SPEC-partB 3.2, 3.6 and 3.7), the seventh of the scoresheet's Print or save actions: the
+// Save QBJ file (Skor 1.11.0), the seventh of the scoresheet's Print or save actions: the
 // dialog that names the file, says what it is for and what to watch, and hands the file over inside its own button's tap
 // (iPhone Safari's rule), as Send match does. The file itself is made in qbj.js.
 
@@ -13,7 +13,7 @@ export const QBJ_TWICE = 'buzzpoints.org counts every game uploaded, so one uplo
 export const QBJ_NO_ROUND = 'No round was typed, so the file has none inside. YellowFruit takes it only from the round’s own Import button (Games, the round); buzzpoints.org reads the first number in the file name as the round, so put the round at the start, as R03.';
 
 // The dialog's lines for a match, for the page and the tests: whether it has ended, the file name, and the round note.
-// `packetRound` (1.16.0, SPEC-partB 7.7) is there only when Round and the packet's number differ.
+// `packetRound` (1.16.0) is there only when Round and the packet's number differ.
 export function qbjWords(match, d = derive(match)) {
   const packetRound = roundPacketWarning(match.details?.round, matchPacket(match)?.ref);
   return {
@@ -42,12 +42,12 @@ export function qbjDialog(state, api) {
       else if (result.cancelled) say('');
       else say(`Could not save ${file.name}: ${result.error ?? 'the browser refused.'}`, true);
     } catch (error) {
-      say(`Could not make the file: ${error?.message ?? error}. Save a backup instead and send it to Tom.`, true);
+      say(`Could not make the file: ${error?.message ?? error}. Save a backup instead, and report the problem at github.com/tompopham/skor.`, true);
     } finally {
       busy = false;
     }
   };
-  // Round 4 read packet 5 (7.7): one line, and a button that changes the match's Round, so the file and its name say 5.
+  // Round 4 read packet 5: one line, and a button that changes the match's Round, so the file and its name say 5.
   const changeRound = async () => {
     const warning = roundPacketWarning(state.match.details?.round, matchPacket(state.match)?.ref);
     if (!warning) return;

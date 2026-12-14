@@ -1,22 +1,22 @@
-// Packet mode's record (Skor 1.14.0, SPEC-partB 5.3), no screen code: the packet a match keeps, the tossup each cycle
+// Packet mode's record (Skor 1.14.0), no screen code: the packet a match keeps, the tossup each cycle
 // reads, and the two actions packet mode adds, marking a buzz's word after the result ('word') and typing a tossup number
 // ('tossupNumber'). engine.js lists the actions and checks a word as a buzz is entered; this file imports engine.js for
-// derive and the refusals, used only inside functions, so the two importing each other is safe in either order.
+// derive, used only inside functions, so the two importing each other is safe in either order.
 //
-// The record (Claude's design, from the spec): `match.packet` is { ref: { source, name, setName, packetNumber, fileName,
+// The record: `match.packet` is { ref: { source, name, setName, packetNumber, fileName,
 // loadedAt }, tossups, bonuses }, copied in at Start; a match with no packet has no such field (every record before 1.14.0
 // reads as having none). A buzz's word is `word`, the index under the site's word rule (packet.js), present only when
 // marked, with `wordTossup`, the tossup it was marked on (22 Nov 2026). A cycle's typed tossup number is `tossupNumberOverride`, present only when typed. Every version of a match
 // shares one packet object (applyAction copies the rest), and nothing changes a packet once it is in a match.
 
-import { RefusedError, cycleIndex, derive } from './engine.js';
+import { RefusedError, cycleIndex } from './record.js';
+import { derive } from './engine.js';
 import { readPacket, readQuestion } from './packet.js';
 
-// The formats packet mode is offered for: the quizbowl ones from 1.14.0 (Claude's choice, told to Tom on 20 Nov 2026), and
-// University Challenge from 1.25.0 (Tom, 9 Dec 2026: "can i not just use the university challenge rules in the dropdown
-// menu"). The 1.14.0 reason for leaving UC out was that its picture and music starters and 5-point parts "do not fit a
-// quizbowl packet"; nothing in packet mode reads a part's value (a match scores at the rules' value) or a starter's type, so
-// the private Series 49 packets, one bonus per starter with parts worth 5, fit as they are. The trivia formats still do not fit.
+// The formats packet mode is offered for: the quizbowl ones from 1.14.0, and University Challenge from 1.25.0. The 1.14.0
+// reason for leaving UC out was that its picture and music starters and 5-point parts do not fit a quizbowl packet; nothing
+// in packet mode reads a part's value (a match scores at the rules' value) or a starter's type, so University Challenge
+// packets, one bonus per starter with parts worth 5, fit as they are. The trivia formats still do not fit.
 export const PACKET_FORMATS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace', 'uc'];
 export const packetAllowed = rules => PACKET_FORMATS.includes(rules?.presetId) && !rules?.trivia;
 
@@ -46,13 +46,13 @@ export function checkBonusRead(match, number) {
 export const metaLabel = text => (typeof text === 'string' ? text : '')
   .split(' - ').map(piece => piece.trim()).filter(piece => piece !== '' && piece !== 'undefined' && piece !== 'null').join(' - ');
 
-// Whether a bonus's Got and Missed go under each part in the reading pane (1.20.0, Tom's option A, 30 Nov 2026), in a window
+// Whether a bonus's Got and Missed go under each part in the reading pane (1.20.0), in a window
 // that matches PARTS_IN_PANE_MEDIA (index.html). Not with bounce-backs, whose four buttons a part stay in the right-hand column.
 export const partsInPane = rules => rules?.bonus?.bounce == null;
 
 // The windows whose pane shows the part rows (1.21.0): from 1200 x 640, where each part with its buttons fits the pane on its
-// own for 258 of the 260 MRNA V bonuses (1.20.0 asked for all three at once, hence 900 px tall, which left out Tom's Mac at
-// 100%: 1680 x 898). Narrower, the pane is too slim for the buttons; shorter, a part may not fit. index.html has the same rule.
+// own for 258 of the 260 MRNA V bonuses (1.20.0 asked for all three at once, hence 900 px tall, which left out a 1680 x 898
+// window at 100%). Narrower, the pane is too slim for the buttons; shorter, a part may not fit. index.html has the same rule.
 export const PARTS_IN_PANE_MEDIA = '(min-width: 1200px) and (min-height: 640px)';
 
 // After part `index` of a bonus is marked, the part the reader goes on to: the first later part with no mark yet, or null.
@@ -63,7 +63,7 @@ export function nextPartToShow(parts, index) {
   return null;
 }
 
-// Where the pane scrolls to so that a part shows whole (1.21.0, Tom's option 2: "the pane follows you"): the new scroll
+// Where the pane scrolls to so that a part shows whole (1.21.0): the new scroll
 // position, or null to stay put. Positions are in the pane's content, top = 0. Just far enough that the part's foot (its
 // buttons) sits `gap` px above the pane's foot; a part taller than the pane shows from its top. Never back up, never past
 // the end, so a part already in sight, or one above, leaves the pane where the reader put it.
@@ -91,21 +91,21 @@ export const packetForMatch = kept => ({
   tossups: kept.tossups, bonuses: kept.bonuses,
 });
 
-// The packet's number (1.16.0, SPEC-partB 7.7): qbreader's packet number; else a number named as one in the packet file's
-// name ("Packet 05", "Round_3", "R3"); else the first run of digits followed by _, a space, . or the end (section 3.6's rule,
-// buzzpoints.org's). Null for none, or one outside 1 to 999 ("Fall 2025.docx" is not packet 2025). Claude's call: the named
-// number first, as 3.6's rule alone reads "ACF Winter 2025 - Packet 05" as packet 2025.
+// The packet's number (1.16.0): qbreader's packet number; else a number named as one in the packet file's
+// name ("Packet 05", "Round_3", "R3"); else the first run of digits followed by _, a space, . or the end (buzzpoints.org's
+// rule). Null for none, or one outside 1 to 999 ("Fall 2025.docx" is not packet 2025). The named
+// number comes first, as that rule alone reads "ACF Winter 2025 - Packet 05" as packet 2025.
 export function packetNumberOf(ref) {
   if (Number.isInteger(ref?.packetNumber) && ref.packetNumber >= 1 && ref.packetNumber <= 999) return ref.packetNumber;
   const name = String(ref?.fileName ?? ref?.name ?? '').replace(/\.(json|qbj|docx|txt)$/i, '');
-  // "Packet" before "Round": "Round 3 Packet 7" is packet 7 (fixed after the stage 4 review).
+  // "Packet" before "Round": "Round 3 Packet 7" is packet 7.
   const found = /(?:^|[^A-Za-z])packet\.?[\s_-]*(\d+)(?!\d)/i.exec(name) ?? /(?:^|[^A-Za-z])(?:round|rd|r)\.?[\s_-]*(\d+)(?!\d)/i.exec(name)
     ?? /(\d+)(?=[_ .]|$)/.exec(name);
   const number = found ? Number(found[1]) : NaN;
   return number >= 1 && number <= 999 ? number : null;
 }
 
-// The round-vs-packet warning (7.7): when Round is a number and the packet has one and they differ, { round, packet, text,
+// The round-vs-packet warning: when Round is a number and the packet has one and they differ, { round, packet, text,
 // change }: "Round 4, but this is packet 5. Round 4 usually reads packet 4." and "Change Round to 5". QBJ assumes the same
 // pairing (Round.packets, quizbowl/schema). Null otherwise: it never blocks, and says nothing for a packet with no number.
 export function roundPacketWarning(round, ref) {
@@ -177,10 +177,10 @@ export function currentTossup(match, d = derive(match)) {
   return open >= 0 && numbers.cycles[open] ? numbers.cycles[open].read : numbers.next;
 }
 
-// Power or 10 from where the buzz came (1.22.0, Tom, 4 Dec 2026: "you should be unable to put this as a ten if it is in
-// power"). A word up to the last one before the power mark (*) is in power, any later word or the end slot is not; this is
-// the line MODAQ draws (packet.js readQuestion's powerAfter, checked against its 1,725 Deep Bench buzzes). 'power' or
-// 'ten' for a word in a question with a power mark, else null: no mark, no word, or a word past the end.
+// Power or 10 from where the buzz came (1.22.0). A word up to the last one before the power mark (*) is in power, any later
+// word or the end slot is not; this is the line MODAQ draws (packet.js readQuestion's powerAfter, checked against its 1,725
+// Deep Bench buzzes). 'power' or 'ten' for a word in a question with a power mark, else null: no mark, no word, or a word
+// past the end.
 export function powerSide(question, word) {
   if (!question || question.powerAfter === null || !isWord(word) || word > question.end) return null;
   return word <= question.powerAfter ? 'power' : 'ten';

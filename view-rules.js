@@ -1,4 +1,4 @@
-// The Rules screen (review 19/10/2026, change 13; SPEC-v2 9, Tom's decision 7): one screen for the rules, reached from
+// The Rules screen: one screen for the rules, reached from
 // New match (Rules) and from the scoring screen's menu (Edit rules). Its header stays at the top with the title and its
 // buttons: Cancel and Review changes for a match being scored, Reset to this format and Done on New match. Below 900 px wide
 // or 700 px tall the four groups of rules are chips (Starters, Bonuses or Trivia, Length, Clock), one group showing at a
@@ -138,9 +138,9 @@ function bounceField(rules) {
 }
 
 // A group of the rules, keyed for the Rules screen's chips (Starters, Bonuses, Length, Clock, Trivia).
-const group = (key, title, ...fields) => h('section', { class: 'group', 'data-group': key }, h('h3', {}, title), h('div', { class: 'grid2' }, fields));
+const group = (key, title, ...fields) => h('section', { class: 'group', 'data-group': key }, h('h2', {}, title), h('div', { class: 'grid2' }, fields));
 
-// Clock and timeouts (v2 3.1), written into `rules.clock`: a countdown that is off or a number of whole
+// Clock and timeouts, written into `rules.clock`: a countdown that is off or a number of whole
 // minutes for a half or the whole game, the timeouts a team may take (a number, or no limit) and how long
 // one lasts. A record from before version 2 has no clock rules, so the defaults are put in first. The boxes
 // of a switched-off value keep what they last showed, so ticking a box back on gives that back
@@ -187,11 +187,11 @@ function clockFields(rules) {
       pathNumber(rules, 'clock.timeoutSeconds', { min: 1, max: 600, label: 'Timeout length in seconds' })));
 }
 
-// Every value of the rules as an input (spec 5, "the values a preset holds"), plus the trivia
-// values for Consensus and GradWrite (spec 5.1). Edits go straight into `rules`.
+// Every value of the rules as an input, plus the trivia
+// values for Consensus and GradWrite. Edits go straight into `rules`.
 // `session` (1.15.0) adds the buzzer-session Jailbreak rule to the trivia group; a game never shows it.
 // `teams` (1.24.0): with three or four, a line says how the negs and bounce-backs work then.
-export function rulesPanel(rules, { session = false, teams = 2 } = {}) {
+function rulesPanel(rules, { session = false, teams = 2 } = {}) {
   const panels = [];
 
   const musicNeg = pathNumber(rules, 'starterTypes.musicNeg', { neg: true, label: 'Music starter neg' });
@@ -235,7 +235,7 @@ export function rulesPanel(rules, { session = false, teams = 2 } = {}) {
     const jackpot = h('div', { class: 'four' }, [0, 1, 2, 3].map(clue =>
       h('label', { class: 'f' }, h('span', {}, `Jackpot clue ${clue + 1}`),
         pathNumber(rules, `trivia.jackpot.${clue}`, { max: 1000, label: `Jackpot clue ${clue + 1}` }))));
-    panels.push(h('section', { class: 'group', 'data-group': 'trivia' }, h('h3', {}, 'Trivia formats'), jackpot,
+    panels.push(h('section', { class: 'group', 'data-group': 'trivia' }, h('h2', {}, 'Trivia formats'), jackpot,
       h('div', { class: 'grid2' },
         optionalNumber(rules, 'Streak (points an answer)', 'trivia.streak', 5, { min: 1, max: 100 }),
         selectField(rules, 'A short team under Jailbreak', 'trivia.shortJail', [['brick', 'Brick'], ['noAdvantage', 'No Advantage']]),

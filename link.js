@@ -1,4 +1,4 @@
-// Send match (SPEC-partB section 1): a whole match carried in a link, with no server. The link is the address the scorer
+// Send match: a whole match carried in a link, with no server. The link is the address the scorer
 // runs from, then "#m1.", then the saved record as JSON (UTF-8), squeezed with raw deflate (CompressionStream
 // 'deflate-raw', iOS 16.4) and written in base64url (RFC 4648 section 5) with no padding. "m1" is the link format's version.
 // Everything after the # stays on the phone: a browser never sends it to a server (RFC 3986, RFC 9110). Reading a link
@@ -25,10 +25,12 @@ export const isMatchLink = text => typeof text === 'string' && /#m\d+\./.test(te
 // The address a link opens: the page the scorer is running from, without index.html or anything after it.
 export const linkBase = ({ origin, pathname }) => `${origin}${pathname.replace(/index\.html$/, '')}`;
 
-// The record a link carries: the saved record, less a packet's text (packet mode, section 5), which would make it ten times
+// The record a link carries: the saved record, less a packet's text (packet mode), which would make it ten times
 // longer, and less the mark Past matches gives a copy a sent match replaced here, which says nothing on another device.
 export function sentRecord(match) {
-  const { packet, keptCopy, ...record } = match;
+  const record = { ...match };
+  delete record.packet;
+  delete record.keptCopy;
   return record;
 }
 

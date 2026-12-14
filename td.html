@@ -1,17 +1,57 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.qbreader.org https://www.quizbowlreader.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <title>Skor: check a tournament's game files</title>
 <meta name="description" content="Checks a folder of QBJ game files for what YellowFruit 4 misses: games filed in the wrong round, rounds where a team has no game or two, and names not in the tournament file.">
+<link rel="modulepreload" href="clock.js">
+<link rel="modulepreload" href="dom.js">
+<link rel="modulepreload" href="engine-actions.js">
+<link rel="modulepreload" href="engine-core.js">
+<link rel="modulepreload" href="engine-derive.js">
+<link rel="modulepreload" href="engine-edit.js">
+<link rel="modulepreload" href="engine-flow.js">
+<link rel="modulepreload" href="engine-refuse.js">
+<link rel="modulepreload" href="engine-score.js">
+<link rel="modulepreload" href="engine.js">
+<link rel="modulepreload" href="files.js">
+<link rel="modulepreload" href="lineup.js">
+<link rel="modulepreload" href="link.js">
+<link rel="modulepreload" href="packet-match.js">
+<link rel="modulepreload" href="packet.js">
+<link rel="modulepreload" href="protest-words.js">
+<link rel="modulepreload" href="protests.js">
+<link rel="modulepreload" href="record.js">
+<link rel="modulepreload" href="schedule-link.js">
+<link rel="modulepreload" href="schedule.js">
+<link rel="modulepreload" href="session.js">
+<link rel="modulepreload" href="standings.js">
+<link rel="modulepreload" href="storage.js">
+<link rel="modulepreload" href="td-check-gaps.js">
+<link rel="modulepreload" href="td-check-grid.js">
+<link rel="modulepreload" href="td-check-items.js">
+<link rel="modulepreload" href="td-check-names.js">
+<link rel="modulepreload" href="td-check-phases.js">
+<link rel="modulepreload" href="td-check-read.js">
+<link rel="modulepreload" href="td-check-report.js">
+<link rel="modulepreload" href="td-check-rounds.js">
+<link rel="modulepreload" href="td-check-teams.js">
+<link rel="modulepreload" href="td-check.js">
+<link rel="modulepreload" href="td-schedule.js">
+<link rel="modulepreload" href="td-standings.js">
+<link rel="modulepreload" href="td.js">
+<link rel="modulepreload" href="util.js">
+<link rel="modulepreload" href="version.js">
+<link rel="modulepreload" href="view-common.js">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* The TD check page (Skor 1.8.0, SPEC-partB 4.2). The same plain look as index.html, whose base rules are copied here:
+/* The TD check page (Skor 1.8.0). The same plain look as index.html, whose base rules are copied here:
    black on white, grey square buttons, Arial, bordered tables, no colour, no rounded corners or shadows. */
 :root { --bg: #ffffff; --fg: #000000; --muted: #555555; --line: #999999; --btn: #eeeeee; --off: #f6f6f6; --offfg: #767676; --bad: #b00000; color-scheme: light; }
 * { box-sizing: border-box; }
@@ -115,7 +155,7 @@ body.dropping .shell { outline: 2px dashed var(--fg); outline-offset: -4px; }
 <body>
 <main class="shell" id="td">
 <div class="top"><div><h1>Check a tournament's game files</h1><p class="tagline">Skor, for tournament directors</p></div><a class="btn noprint" href="./" id="back">Back to Skor</a></div>
-<p class="hint about" id="about">Finds what YellowFruit 4 misses in a folder of QBJ game files: a game filed in the wrong round, a round where a team has no game or two, and names that are not in the tournament file. It only reads the files. Nothing is changed, and nothing leaves this device.</p>
+<p class="hint about" id="about">Finds what YellowFruit 4 misses in a folder of QBJ game files: a game filed in the wrong round, a round where a team has no game or two, and names that are not in the tournament file. It only reads the files. Nothing is changed, and no file is uploaded anywhere.</p>
 
 <section class="step noprint" id="step1" aria-labelledby="step1-title">
 <h2 id="step1-title">1. The tournament file</h2>

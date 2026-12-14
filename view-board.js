@@ -1,11 +1,11 @@
-// The room board (spec 6.5): both teams and scores in very large type, the question number, halftime or
+// The room board: both teams and scores in very large type, the question number, halftime or
 // overtime (the quarter under trivia rules) and the last event, for a projector or a second screen. It is a
 // screen of this same page: a second tab or window opened at #board, or the Room board button on Home.
 //
 // It only listens. Asking and answering go over a BroadcastChannel named 'skor': the board says
 // { kind: 'hello' } when it opens, and the scorer answers, and then says it again after every change, with
 // { kind: 'state', match } (app.js). If no answer comes within 2 s the board says "Waiting for the scorer". When the scorer's
-// page closes or reloads it says { kind: 'gone' } (version 1.9.0, review 19/10/2026 change 21), and the board says these are the
+// page closes or reloads it says { kind: 'gone' } (version 1.9.0), and the board says these are the
 // last scores until it hears from a scorer again.
 // The board never saves or changes anything; what it reads from the device is the "hide player names" setting, which
 // the scorer's menu sets, and from 1.10.0 Win %'s ratings file and its "Show on the room board" tick (view-win.js).
@@ -44,7 +44,7 @@ function lastActor(match, d) {
   return null;
 }
 
-// derive()'s "Q12: Smith, power", naming whoever sat in the seat in that question (v2 4.4). With names hidden the
+// derive()'s "Q12: Smith, power", naming whoever sat in the seat in that question. With names hidden the
 // player becomes their team: "Q12: Edinburgh A, power". If the line is not in the shape this expects, only the
 // question number is shown, so a name never leaks.
 function lastEventText(match, d, hideNames) {
@@ -57,7 +57,7 @@ function lastEventText(match, d, hideNames) {
   return `Q${actor.number}: ${teamName(match, actor.team)}, ${text.slice(named.length)}`;
 }
 
-// A name over 28 characters is shown smaller on a landscape screen (review change 21), so two lines hold about 50 of them.
+// A name over 28 characters is shown smaller on a landscape screen, so two lines hold about 50 of them.
 export const longName = name => Array.from(String(name).trim()).length > 28;
 
 // The last-event row once the scorer's page has closed: the scores stay, said to be the last ones, with the question they stand at.
@@ -205,8 +205,7 @@ export function renderBoard(root, state, api) {
     h('p', { class: 'board-waiting' }, 'Waiting for the scorer'),
     h('p', { class: 'hint' }, 'Start or resume a match in the scorer, in another tab or window of this browser. The board follows it.'));
 
-  // In fullscreen (a projector) the two buttons are hidden, and Esc, which the browser names as it goes full, brings them back
-  // (review change 21; Tom's decision 15).
+  // In fullscreen (a projector) the two buttons are hidden, and Esc, which the browser names as it goes full, brings them back.
   const fullscreen = h('button', { type: 'button', class: 'btn', id: 'board-fullscreen', onclick: toggleFullscreen }, 'Fullscreen');
   const syncFullscreen = () => {
     fullscreen.textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';

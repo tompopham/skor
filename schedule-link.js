@@ -1,14 +1,14 @@
-// The afternoon link (Skor 1.16.0, SPEC-partB 7.5): the afternoon's rounds, once the TD check page has filled the
+// The afternoon link (Skor 1.16.0): the afternoon's rounds, once the TD check page has filled the
 // brackets, carried in a link the TD posts in Discord, with no server. The link is Skor's address, then "#s1.", then the
 // schedule as JSON (UTF-8), squeezed with raw deflate and written in base64url, the machinery of the match link (link.js,
 // "#m1."). "s1" is the format's version. What it carries is Skor's compact form, not QBJ: { v: 1, t: the tournament's name,
 // made: when the TD made it (ISO time), teams: [names], rooms: [names], rounds: [{ r: round number, g: [[room, left team,
 // right team], ...] }] }, teams and rooms by their place in the lists. Names only: the players are already on the phone in
 // the tournament file. Compact because Discord caps a message at 2,000 characters on a free account, and a 40-team
-// afternoon in QBJ's own form comes to about 1,700 (7.5's table). No screen code here; view-schedule.js draws it.
+// afternoon in QBJ's own form comes to about 1,700. No screen code here; view-schedule.js draws it.
 
 import { toBase64Url, fromBase64Url, pipe, canLink, LINK_UNSUPPORTED } from './link.js';
-import { fold } from './td-check.js';
+import { fold, pad } from './util.js';
 
 const FORMAT = 1;
 const LINK = /#s(\d+)\.([A-Za-z0-9_-]*)([\s\S]*)$/;
@@ -22,7 +22,6 @@ export const NOT_A_SCHEDULE = 'This link does not hold a schedule Skor can read.
 export const TOO_LONG = 'Too long for one Discord message: save the tournament file with the afternoon filled and post that instead.';
 export const NOT_PLACED = 'Every afternoon place needs a team before the link can be made.';
 export const NO_AFTERNOON = 'The schedule has no afternoon rounds, so there is nothing to send.';
-export { LINK_UNSUPPORTED };
 
 // Whether some text (an address, its # part, or a pasted message) holds an afternoon link.
 export const isScheduleLink = text => typeof text === 'string' && /#s\d+\./.test(text);
@@ -63,26 +62,36 @@ export function afternoonFrom(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload) || payload.v !== FORMAT) return null;
   const { t, made, teams, rooms, rounds } = payload;
   if (typeof t !== 'string' || typeof made !== 'string' || !Number.isFinite(Date.parse(made))) return null;
-  if (!Array.isArray(teams) || !teams.length || !teams.every(isName)) return null;
-  if (!Array.isArray(rooms) || !rooms.length || !rooms.every(isName)) return null;
-  if (!Array.isArray(rounds) || !rounds.length) return null;
+  if (!isNameList(teams) || !isNameList(rooms) || !Array.isArray(rounds) || !rounds.length) return null;
   const seen = new Set();
   const out = [];
   for (const round of rounds) {
-    if (!round || !Number.isInteger(round.r) || round.r < 1 || round.r > 999 || seen.has(round.r)) return null;
-    seen.add(round.r);
-    if (!Array.isArray(round.g) || !round.g.length) return null;
-    const games = [];
-    for (const game of round.g) {
-      if (!Array.isArray(game) || game.length !== 3) return null;
-      const [room, left, right] = game;
-      if (!isIndex(room, rooms.length) || !isIndex(left, teams.length) || !isIndex(right, teams.length) || left === right) return null;
-      games.push({ room: rooms[room], sides: [{ team: teams[left] }, { team: teams[right] }] });
-    }
-    out.push({ round: round.r, games });
+    const read = roundFrom(round, rooms, teams, seen);
+    if (!read) return null;
+    out.push(read);
   }
   out.sort((a, b) => a.round - b.round);
   return { name: t, made, teams: [...teams], rounds: out };
+}
+
+const isNameList = list => Array.isArray(list) && list.length > 0 && list.every(isName);
+
+// One game of a round, [room, left, right] by place in the lists, as { room, sides: [{ team }, { team }] }; null when a number
+// is past its list or a team is against itself.
+function gameFrom(game, rooms, teams) {
+  if (!Array.isArray(game) || game.length !== 3) return null;
+  const [room, left, right] = game;
+  if (!isIndex(room, rooms.length) || !isIndex(left, teams.length) || !isIndex(right, teams.length) || left === right) return null;
+  return { room: rooms[room], sides: [{ team: teams[left] }, { team: teams[right] }] };
+}
+
+// One round of the payload as { round, games }, or null: a number outside 1 to 999 or one already `seen`, no games, or a game out of place.
+function roundFrom(round, rooms, teams, seen) {
+  if (!round || !Number.isInteger(round.r) || round.r < 1 || round.r > 999 || seen.has(round.r)) return null;
+  seen.add(round.r);
+  if (!Array.isArray(round.g) || !round.g.length) return null;
+  const games = round.g.map(game => gameFrom(game, rooms, teams));
+  return games.every(Boolean) ? { round: round.r, games } : null;
 }
 
 // Reads the afternoon in a link (or in pasted text holding one): { ok: true, afternoon, link } with the link itself out of
@@ -108,7 +117,6 @@ export async function readScheduleLink(text) {
   return { ok: true, afternoon, link: AROUND.exec(text)[0] };
 }
 
-const pad = n => String(n).padStart(2, '0');
 
 // "13:52" for a time today (`now`, in ms), "22/11 13:52" for another day, in the phone's own time; '' for no time.
 export function madeAt(iso, now = Date.now()) {

@@ -1,4 +1,4 @@
-// The TD check page's Add a schedule (Skor 1.16.0, SPEC-partB 7.3), in step 1 beside the tournament file it is saved into.
+// The TD check page's Add a schedule (Skor 1.16.0), in step 1 beside the tournament file it is saved into.
 // The TD pastes the schedule from a spreadsheet; the page says what it read and every fault, line by line, and Save
 // tournament file with schedule hands over the loaded file with the schedule in it, the file scorers then load in Setup.
 // Every rule and line is in schedule.js; this file only draws them. Names go in as text only.
@@ -9,7 +9,7 @@ import { readScheduleTable, scheduleTable, withSchedule, scheduleFileName } from
 const $ = id => document.getElementById(id);
 const SHOWN_FAULTS = 40;
 
-// The box after another tournament file is loaded (fixed after the stages 1-2 review): while it is empty or still holds
+// The box after another tournament file is loaded: while it is empty or still holds
 // the table the last file put in (`shown`), it takes the new file's schedule as a table, or empties for a file with none; a
 // table the TD has typed or changed stays. { text, shown }.
 export function tableAfterLoad(text, shown, schedule) {
@@ -44,7 +44,7 @@ export function initSchedule(now) {
     if (read.schedule) lines.push(`Read: ${read.summary}.`);
     if (!tournament) lines.push('Load the tournament file above to check the names and save.');
     status.textContent = lines.join(' ');
-    const shown = read.faults.slice(0, SHOWN_FAULTS).map(line => document.createElement('li'));
+    const shown = read.faults.slice(0, SHOWN_FAULTS).map(() => document.createElement('li'));
     shown.forEach((item, i) => { item.textContent = read.faults[i]; });
     if (read.faults.length > SHOWN_FAULTS) {
       const more = document.createElement('li');

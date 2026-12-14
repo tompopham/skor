@@ -3,24 +3,31 @@
 
 import { FORMATS, derive } from './engine.js';
 import { h } from './dom.js';
+import { fmt, joinAnd, leftRight, teamName } from './util.js';
+
+// What the screens share with the engine and the file writers (the minus sign, score and team wording, a buzz that
+// scored, the screen order of the teams) is written once in util.js, which has no screen code. It is re-exported here so
+// the views keep taking everything they draw with from this file.
+export { MINUS, fmt, isCorrect, leftRight, repeatText, teamName } from './util.js';
 
 // ---- Words and numbers -----------------------------------------------------------------------
 
-export const MINUS = '\u2212';
-export const fmt = number => (number < 0 ? `${MINUS}${-number}` : String(number));
-export const teamName = (match, team) => String(match.teams[team].name ?? '').trim() || `Team ${'ABCD'[team]}`;
-export const seatName = (match, team, seat) => String(match.teams[team].seats[seat] ?? '').trim();
-export const isCorrect = buzz => buzz.result === 'power' || buzz.result === 'ten';
+// The accessible name of a seat button on the scoring screen. It starts with the text the button shows (the player's name
+// and points) so a voice-control user can say what they see (WCAG 2.5.3, Label in Name), then adds what the screen leaves
+// out: the points' unit, the team and the seat. `place` is the seat number from 1, or null in a buzzer session, whose
+// places the screen already names by player.
+export function seatLabel({ team, place, name, out = false, points = 0 }) {
+  const where = place === null ? team : `${team}, seat ${place}`;
+  if (!name) return `Empty, ${where}`;
+  return `${name}${out ? ' (out)' : ''} ${fmt(points)} points, ${where}`;
+}
+
 // A match still being played: one that is there and has not ended. Home offers Resume only for such a match, and Past
-// matches tags only it "In progress" (review 19/10/2026, change 10).
+// matches tags only it "In progress".
 export const isLive = match => Boolean(match) && !derive(match).phase.ended;
-// The team shown on the left, then the one on the right.
-// The teams in screen order: the left team, the right team, then (a session of three or four teams, 1.24.0) teams 3 and 4.
-export const leftRight = match => [...(match.display?.leftTeam === 1 ? [1, 0] : [0, 1]), ...match.teams.slice(2).map((_, k) => k + 2)];
-// "Parth and Nick", "Parth, Nick and Mei": some teams' names in screen order (1.24.0, three or four teams).
+// "Team A and Team B", "Team A, Team B and Team C": some teams' names in screen order (1.24.0, three or four teams).
 export function namesAnd(match, teams) {
-  const names = leftRight(match).filter(team => teams.includes(team)).map(team => teamName(match, team));
-  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return joinAnd(leftRight(match).filter(team => teams.includes(team)).map(team => teamName(match, team)));
 }
 // The most answers a Streak turn can be given: the scoring screen's counter and the editor's box stop here.
 export const STREAK_MAX = 20;
@@ -34,8 +41,6 @@ const FLAG_TEXT = {
   'replacement-missing': 'replacement not entered',
 };
 export const flagText = flag => FLAG_TEXT[flag] ?? flag;
-// The warning for a typed bonus number that was already played (v2 2.1): `question` is the Q number that first played it.
-export const repeatText = (number, question) => `Bonus ${number} was already played at Q${question}`;
 
 // A refusal as a sentence for the person: the engine's "code: detail" without its code.
 export function refusalText(error) {
@@ -45,12 +50,12 @@ export function refusalText(error) {
 }
 
 // The question formats the rules allow, as [key, label] pairs: every format, less Streak where the
-// rules have none (spec 5.1). Only asked under trivia rules.
+// rules have none. Only asked under trivia rules.
 export const triviaFormats = rules => Object.keys(FORMATS)
   .filter(key => key !== 'streak' || rules.trivia.streak != null)
   .map(key => [key, FORMATS[key]]);
-// The same, worded for the scoring screen's Format box, whose closed text then names itself: "Format: Normal" (review change
-// 11), so it needs no label beside it on a phone.
+// The same, worded for the scoring screen's Format box, whose closed text then names itself: "Format: Normal",
+// so it needs no label beside it on a phone.
 export const formatOptions = rules => triviaFormats(rules).map(([key, label]) => [key, `Format: ${label}`]);
 
 // ---- Small form controls ---------------------------------------------------------------------
@@ -115,7 +120,7 @@ export async function copyText(text, box = null) {
 // ---- Style -----------------------------------------------------------------------------------
 
 // Adds a view's own stylesheet once, the first time the view is drawn. What the shared controls need (a long
-// name wrapping rather than pushing a row wider than its card, Review Focus 3) is in index.html.
+// name wrapping rather than pushing a row wider than its card) is in index.html.
 export function ensureStyles(id, css) {
   if (!document.getElementById(id)) document.head.append(h('style', { id }, css));
 }

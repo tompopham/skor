@@ -1,26 +1,24 @@
-// The schedule (Skor 1.16.0, SPEC-partB 7.3 and 7.4). No screen code here, so the tests run it. It reads the table a TD
+// The schedule (Skor 1.16.0). No screen code here, so the tests run it. It reads the table a TD
 // pastes from a spreadsheet on the TD check page (one row per game: Round, Room, Team, Team, and an optional Bracket),
 // says what it read and every fault line by line, and writes and reads the schedule where QBJ keeps one: the Tournament's
 // `phases`, each with `pools` and `rounds`, each round with `matches` naming a room (`location`) and two `match_teams`, and
 // no scores. A team not known until the morning is played is a slot, "A1" for pool A's first place, written in the
 // MatchTeam's `card`, which QBJ 2.1.1 types as a String (quizbowl/schema 85abfc1, match.graphql, checked 23 Nov 2026). The
 // phases go under the Tournament's own Skor key, `_skor_schedule`, not `phases`: see withSchedule.
-// Setup's Round and Room pickers use the read schedule: they are a shortcut that fills the teams, never a lock (7.2).
+// Setup's Round and Room pickers use the read schedule: they are a shortcut that fills the teams, never a lock.
 //
 // The model: { rounds: [{ round, playoff, games: [{ room, sides: [side, side], bracket? }] }], pools: [{ key, name, teams }],
 // brackets: [{ name, slots }] }, where a side is { team }, { slot } or, once the afternoon is filled, both.
 
-import { fold, bigram, readTournament, locateTournament } from './td-check.js';
+import { bigram, readTournament, locateTournament } from './td-check.js';
+import { fold, list, plural, joinAnd } from './util.js';
 
 // A slot: one to three letters (the pool) then one or two digits (the place), "A1", "b12". A registered team of that name
 // is read as the team.
-export const SLOT = /^[A-Za-z]{1,3}\d{1,2}$/;
+const SLOT = /^[A-Za-z]{1,3}\d{1,2}$/;
 const ROUND = /^(?:r|round)?\s*(\d{1,3})$/i;
 const POOL_ROW = /^pool\b\s*(.*)$/i;
 export const NOT_FILLED = 'not filled yet: open the afternoon link from Discord';
-const list = value => (Array.isArray(value) ? value : []);
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const joinAnd = items => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
 // "3", "R3", "Round 3": 3; anything else, or a number outside 1 to 999, null.
 export function roundNumber(text) {
@@ -81,7 +79,7 @@ function cellsOf(line, sep) {
 // cells at its end.
 function rowsOf(text) {
   const rows = [];
-  String(text ?? '').replace(/^﻿/, '').split(/\r\n|\r|\n/).forEach((raw, i) => {
+  String(text ?? '').replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).forEach((raw, i) => {
     const cells = splitLine(raw);
     while (cells.length && cells.at(-1) === '') cells.pop();
     if (cells.length) rows.push({ line: i + 1, cells });
@@ -185,138 +183,187 @@ export function scheduleSummary(schedule) {
   return text;
 }
 
-// Reads the pasted table against the tournament file's teams (`teams`, readTournament's list; [] with no file, when no
-// name is checked). Gives { schedule, summary, faults }: `faults` is a list of lines, empty when the schedule can be saved;
-// `schedule` is null when no game could be read.
-export function readScheduleTable(text, teams = []) {
-  const faults = [];
-  const rows = rowsOf(text);
+// ---- Reading the table, one step at a time --------------------------------------------------------------------------------------
+
+const sideKey = s => (s.team !== undefined ? `t:${fold(s.team)}` : `s:${s.slot}`);
+const sideText = s => (s.team !== undefined ? s.team : `Slot ${s.slot}`);
+
+// Adds `item` to the list `map` holds under `key` (a new list when there is none).
+const appendTo = (map, key, item) => map.set(key, [...(map.get(key) ?? []), item]);
+
+// The reader of one team cell, and the names it met that the tournament file does not have (a name -> its lines). `side(name,
+// line, slotsAllowed)` is { team } for a registered team (spelt as the file does), { slot } for a slot name where slots are
+// allowed, else { team } with the name as typed, noted in `unknown` when a file is loaded to check it against.
+function sideReader(teams) {
   const checking = teams.length > 0;
-  const unknown = new Map();   // a name not in the file: its lines
+  const unknown = new Map();
   const side = (name, line, slotsAllowed = true) => {
     const registered = checking ? registeredName(name, teams) : null;
     if (registered) return { team: registered };
     if (slotsAllowed && SLOT.test(name)) return { slot: name.toUpperCase() };
-    if (checking) unknown.set(name, [...(unknown.get(name) ?? []), line]);
+    if (checking) appendTo(unknown, name, line);
     return { team: name };
   };
+  return { side, unknown };
+}
 
-  // The header: the first row that is not a Pools row, when its first cell is not a round.
+// The header: the first row that is not a Pools row, when its first cell is not a round (or a slot). A table with no header
+// has a Bracket column; one with a header has it when the header's fifth cell says so.
+function findHeader(rows) {
   const firstGameRow = rows.find(row => !POOL_ROW.test(row.cells[0]));
   const header = firstGameRow && roundNumber(firstGameRow.cells[0]) === null && !SLOT.test(firstGameRow.cells[0]) ? firstGameRow : null;
-  const bracketColumn = !header || BRACKET_HEADER.test(header.cells[4] ?? '');
+  return { header, bracketColumn: !header || BRACKET_HEADER.test(header.cells[4] ?? '') };
+}
 
+// A Pools row (`match` is POOL_ROW's match of its first cell): { pool, fault }, the fault null unless the name has no letter
+// after "Pool".
+function readPoolRow(row, match, side) {
+  const name = `Pool ${match[1]}`.trim();
+  const pool = { name, key: poolKey(name), teams: row.cells.slice(1).filter(Boolean).map(cell => side(cell, row.line, false).team), line: row.line };
+  const fault = pool.key ? null : `Line ${row.line}: "${row.cells[0]}" needs a letter after Pool, as in Pool A, so slots can name it.`;
+  return { pool, fault };
+}
+
+// A game row: { game: { round, room, sides, bracket, line } }, or { fault } when it is not a game.
+function readGameRow(row, bracketColumn, side) {
+  const [first, room, left, right, bracket] = row.cells;
+  const round = roundNumber(first);
+  if (round === null) return { fault: `Line ${row.line}: "${first}" is not a round. A round is a number from 1 to 999, as 3, R3 or Round 3.` };
+  if (!room || !left || !right) return { fault: `Line ${row.line}: a game needs a round, a room and two teams.` };
+  const sides = [side(left, row.line), side(right, row.line)];
+  const holdsSlot = sides.some(s => s.slot);
+  return { game: { round, room: roomName(room), sides, bracket: bracketColumn && holdsSlot ? (bracket ?? '') : '', line: row.line } };
+}
+
+// Every row but the header, in order: { poolRows, games, faults }, the faults those of the rows that are neither.
+function readRows(rows, { header, bracketColumn }, side) {
   const poolRows = [];
-  const games = [];   // { round, room, sides, bracket, line }
+  const games = [];
+  const faults = [];
   for (const row of rows) {
     if (row === header) continue;
-    const [first, room, left, right, bracket] = row.cells;
-    const pool = first.match(POOL_ROW);
-    if (pool) {
-      const name = `Pool ${pool[1]}`.trim();
-      poolRows.push({ name, key: poolKey(name), teams: row.cells.slice(1).filter(Boolean).map(cell => side(cell, row.line, false).team), line: row.line });
-      if (!poolKey(name)) faults.push(`Line ${row.line}: "${first}" needs a letter after Pool, as in Pool A, so slots can name it.`);
-      continue;
-    }
-    const round = roundNumber(first);
-    if (round === null) { faults.push(`Line ${row.line}: "${first}" is not a round. A round is a number from 1 to 999, as 3, R3 or Round 3.`); continue; }
-    if (!room || !left || !right) { faults.push(`Line ${row.line}: a game needs a round, a room and two teams.`); continue; }
-    const sides = [side(left, row.line), side(right, row.line)];
-    const holdsSlot = sides.some(s => s.slot);
-    games.push({ round, room: roomName(room), sides, bracket: bracketColumn && holdsSlot ? (bracket ?? '') : '', line: row.line });
+    const match = row.cells[0].match(POOL_ROW);
+    const read = match ? readPoolRow(row, match, side) : readGameRow(row, bracketColumn, side);
+    if (read.pool) poolRows.push(read.pool);
+    if (read.game) games.push(read.game);
+    if (read.fault) faults.push(read.fault);
   }
+  return { poolRows, games, faults };
+}
 
-  for (const [name, lines] of unknown) {
+// A line for each name the tournament file does not have: where it is, and the closest name that is registered.
+function unknownFaults(unknown, teams) {
+  return [...unknown].map(([name, lines]) => {
     const near = closestName(name, teams);
-    faults.push(`${name} is not in the tournament file (line${lines.length === 1 ? '' : 's'} ${joinAnd(lines.map(String))})${near ? `: the closest is ${near}` : ''}.`);
-  }
+    return `${name} is not in the tournament file (line${lines.length === 1 ? '' : 's'} ${joinAnd(lines.map(String))})${near ? `: the closest is ${near}` : ''}.`;
+  });
+}
 
-  // Each round: a team or slot with two games, a room with two games, a team on both sides.
+const gamesByRound = games => {
   const byRound = new Map();
-  for (const game of games) byRound.set(game.round, [...(byRound.get(game.round) ?? []), game]);
-  const sideKey = s => (s.team !== undefined ? `t:${fold(s.team)}` : `s:${s.slot}`);
-  const sideText = s => (s.team !== undefined ? s.team : `Slot ${s.slot}`);
-  for (const [round, played] of [...byRound].sort((a, b) => a[0] - b[0])) {
-    const seen = new Map();
-    const rooms = new Map();
-    for (const game of played) {
-      if (sideKey(game.sides[0]) === sideKey(game.sides[1])) faults.push(`Line ${game.line}: ${sideText(game.sides[0])} is on both sides of the game.`);
-      for (const s of new Map(game.sides.map(x => [sideKey(x), x])).values()) seen.set(sideKey(s), [...(seen.get(sideKey(s)) ?? []), { s, game }]);
-      rooms.set(roomKey(game.room), [...(rooms.get(roomKey(game.room)) ?? []), game]);
-    }
-    for (const entries of seen.values()) {
-      if (entries.length > 1) faults.push(`Round ${round}: ${sideText(entries[0].s)} has ${entries.length} games (${joinAnd(entries.map(e => e.game.room))}).`);
-    }
-    for (const inRoom of rooms.values()) {
-      if (inRoom.length > 1) faults.push(`Round ${round}: ${inRoom[0].room} has ${inRoom.length} games (lines ${joinAnd(inRoom.map(g => String(g.line)))}).`);
-    }
-  }
+  for (const game of games) appendTo(byRound, game.round, game);
+  return byRound;
+};
 
-  // Morning and afternoon: the afternoon starts at the first round holding a slot.
-  const firstSlotRound = Math.min(...games.filter(game => game.sides.some(s => s.slot)).map(game => game.round));
-  const morningTeams = [];
+// One round's faults: a team on both sides, a team or slot with two games, a room with two games.
+function roundFaults(round, played) {
+  const faults = [];
+  const seen = new Map();
+  const rooms = new Map();
+  for (const game of played) {
+    if (sideKey(game.sides[0]) === sideKey(game.sides[1])) faults.push(`Line ${game.line}: ${sideText(game.sides[0])} is on both sides of the game.`);
+    for (const s of new Map(game.sides.map(x => [sideKey(x), x])).values()) appendTo(seen, sideKey(s), { s, game });
+    appendTo(rooms, roomKey(game.room), game);
+  }
+  for (const entries of seen.values()) {
+    if (entries.length > 1) faults.push(`Round ${round}: ${sideText(entries[0].s)} has ${entries.length} games (${joinAnd(entries.map(e => e.game.room))}).`);
+  }
+  for (const inRoom of rooms.values()) {
+    if (inRoom.length > 1) faults.push(`Round ${round}: ${inRoom[0].room} has ${inRoom.length} games (lines ${joinAnd(inRoom.map(g => String(g.line)))}).`);
+  }
+  return faults;
+}
+
+const roundsFaults = byRound => [...byRound].sort((a, b) => a[0] - b[0]).flatMap(([round, played]) => roundFaults(round, played));
+
+// Morning and afternoon: the afternoon starts at the first round holding a slot (Infinity when none does).
+const firstSlotRoundOf = games => Math.min(...games.filter(game => game.sides.some(s => s.slot)).map(game => game.round));
+
+// The teams that play before the afternoon, by name, in order of first appearance.
+function morningTeamsOf(games, firstSlotRound) {
+  const teams = [];
   for (const game of games) {
     if (game.round >= firstSlotRound) continue;
-    for (const s of game.sides) if (s.team !== undefined && !morningTeams.includes(s.team)) morningTeams.push(s.team);
+    for (const s of game.sides) if (s.team !== undefined && !teams.includes(s.team)) teams.push(s.team);
   }
+  return teams;
+}
 
-  // Pools: the Pools block, else the sets of teams that meet in the morning, lettered by first appearance.
-  let pools;
-  if (poolRows.length) {
-    pools = poolRows.map(row => ({ key: row.key ?? '', name: row.name, teams: [...new Set(row.teams)] }));
-    const rowsFor = new Map();
-    for (const row of poolRows) if (row.key) rowsFor.set(row.key, [...(rowsFor.get(row.key) ?? []), row]);
-    for (const same of rowsFor.values()) {
-      if (same.length > 1) faults.push(`${same[0].name} has ${same.length} rows (lines ${joinAnd(same.map(row => String(row.line)))}): put its teams on one row.`);
-    }
-    const home = new Map();
-    for (const pool of pools) {
-      for (const team of pool.teams) home.set(fold(team), [...(home.get(fold(team)) ?? []), pool.name]);
-    }
-    for (const [, names] of home) if (names.length > 1) faults.push(`${pools.flatMap(p => p.teams).find(t => home.get(fold(t)) === names)} is in ${names.length} pools: ${joinAnd(names)}.`);
-    const missing = morningTeams.filter(team => !home.has(fold(team)));
-    if (missing.length) faults.push(`In no pool, though ${missing.length === 1 ? 'it plays' : 'they play'} in the morning: ${joinAnd(missing)}.`);
-  } else {
-    const pairs = games.filter(game => game.round < firstSlotRound).map(game => game.sides.map(s => s.team));
-    pools = connected(pairs).map((group, i) => ({ key: letters(i), name: `Pool ${letters(i)}`, teams: group }));
+// The pools a Pools block names, with its faults: a pool on two rows, a team in two pools, a morning team in none.
+function poolsFromBlock(poolRows, morningTeams) {
+  const faults = [];
+  const pools = poolRows.map(row => ({ key: row.key ?? '', name: row.name, teams: [...new Set(row.teams)] }));
+  const rowsFor = new Map();
+  for (const row of poolRows) if (row.key) appendTo(rowsFor, row.key, row);
+  for (const same of rowsFor.values()) {
+    if (same.length > 1) faults.push(`${same[0].name} has ${same.length} rows (lines ${joinAnd(same.map(row => String(row.line)))}): put its teams on one row.`);
   }
+  const home = new Map();
+  for (const pool of pools) for (const team of pool.teams) appendTo(home, fold(team), pool.name);
+  for (const [, names] of home) if (names.length > 1) faults.push(`${pools.flatMap(p => p.teams).find(t => home.get(fold(t)) === names)} is in ${names.length} pools: ${joinAnd(names)}.`);
+  const missing = morningTeams.filter(team => !home.has(fold(team)));
+  if (missing.length) faults.push(`In no pool, though ${missing.length === 1 ? 'it plays' : 'they play'} in the morning: ${joinAnd(missing)}.`);
+  return { pools, faults };
+}
 
-  // Slots: each must name a pool there is and a place inside it.
-  const slotFaults = new Set();
+// Pools: the Pools block, else the sets of teams that meet in the morning, lettered by first appearance.
+function readPools(poolRows, games, firstSlotRound) {
+  if (poolRows.length) return poolsFromBlock(poolRows, morningTeamsOf(games, firstSlotRound));
+  const pairs = games.filter(game => game.round < firstSlotRound).map(game => game.sides.map(s => s.team));
+  return { pools: connected(pairs).map((group, i) => ({ key: letters(i), name: `Pool ${letters(i)}`, teams: group })), faults: [] };
+}
+
+// Slots: each must name a pool there is and a place inside it. Each fault is given once.
+function slotFaults(games, pools) {
+  const faults = new Set();
   for (const game of games) {
     for (const s of game.sides) {
       if (!s.slot) continue;
       const { pool, place } = slotParts(s.slot);
       const found = pools.find(p => p.key === pool);
-      let fault = null;
-      if (!found) fault = `Line ${game.line}: slot ${s.slot} names pool ${pool}, and there is no pool ${pool}${pools.length ? ` (the pools are ${joinAnd(pools.map(p => p.key || p.name))})` : ''}.`;
-      else if (place < 1 || place > found.teams.length) fault = `Line ${game.line}: slot ${s.slot} is place ${place} in pool ${pool}, which has ${plural(found.teams.length, 'team')}.`;
-      if (fault && !slotFaults.has(fault)) { slotFaults.add(fault); faults.push(fault); }
+      if (!found) faults.add(`Line ${game.line}: slot ${s.slot} names pool ${pool}, and there is no pool ${pool}${pools.length ? ` (the pools are ${joinAnd(pools.map(p => p.key || p.name))})` : ''}.`);
+      else if (place < 1 || place > found.teams.length) faults.add(`Line ${game.line}: slot ${s.slot} is place ${place} in pool ${pool}, which has ${plural(found.teams.length, 'team')}.`);
     }
   }
+  return [...faults];
+}
 
-  // Brackets: named in the fifth column, else the sets of slots that meet in the afternoon.
-  const afternoon = games.filter(game => game.round >= firstSlotRound);
-  const named = afternoon.some(game => game.bracket);
-  let brackets;
-  if (named) {
-    const where = new Map();
-    for (const game of afternoon) {
-      if (!game.sides.some(s => s.slot)) continue;
-      if (!game.bracket) { faults.push(`Line ${game.line}: the Bracket cell is empty, though other rows name a bracket.`); continue; }
-      for (const s of game.sides) if (s.slot) where.set(s.slot, new Set([...(where.get(s.slot) ?? []), game.bracket]));
-    }
-    for (const [slot, names] of where) if (names.size > 1) faults.push(`Slot ${slot} is in ${names.size} brackets: ${joinAnd([...names])}.`);
-    const groups = new Map();
-    for (const [slot, names] of where) { const name = [...names][0]; groups.set(name, [...(groups.get(name) ?? []), slot]); }
-    brackets = orderBrackets([...groups].map(([name, slots]) => ({ name, slots })));
-  } else {
-    const pairs = afternoon.map(game => game.sides.filter(s => s.slot).map(s => s.slot)).filter(p => p.length).map(p => [p[0], p.at(-1)]);
-    brackets = orderBrackets(connected(pairs).map(slots => ({ name: undefined, slots })));
+// Brackets the fifth column names, and the faults of that column: an empty cell, a slot named in two brackets.
+function namedBrackets(afternoon) {
+  const faults = [];
+  const where = new Map();
+  for (const game of afternoon) {
+    if (!game.sides.some(s => s.slot)) continue;
+    if (!game.bracket) { faults.push(`Line ${game.line}: the Bracket cell is empty, though other rows name a bracket.`); continue; }
+    for (const s of game.sides) if (s.slot) where.set(s.slot, new Set([...(where.get(s.slot) ?? []), game.bracket]));
   }
+  for (const [slot, names] of where) if (names.size > 1) faults.push(`Slot ${slot} is in ${names.size} brackets: ${joinAnd([...names])}.`);
+  const groups = new Map();
+  for (const [slot, names] of where) appendTo(groups, [...names][0], slot);
+  return { brackets: orderBrackets([...groups].map(([name, slots]) => ({ name, slots }))), faults };
+}
+
+// Brackets: named in the fifth column, else the sets of slots that meet in the afternoon.
+function readBrackets(afternoon) {
+  if (afternoon.some(game => game.bracket)) return namedBrackets(afternoon);
+  const pairs = afternoon.map(game => game.sides.filter(s => s.slot).map(s => s.slot)).filter(p => p.length).map(p => [p[0], p.at(-1)]);
+  return { brackets: orderBrackets(connected(pairs).map(slots => ({ name: undefined, slots }))), faults: [] };
+}
+
+// The schedule's rounds in order, each game with the bracket its slot is in.
+function buildRounds(byRound, firstSlotRound, brackets) {
   const bracketOf = slot => brackets.find(bracket => bracket.slots.includes(slot))?.name;
-
-  const rounds = [...byRound.keys()].sort((a, b) => a - b).map(round => ({
+  return [...byRound.keys()].sort((a, b) => a - b).map(round => ({
     round,
     playoff: round >= firstSlotRound,
     games: byRound.get(round).map(game => {
@@ -324,10 +371,26 @@ export function readScheduleTable(text, teams = []) {
       return { room: game.room, sides: game.sides.map(s => ({ ...s })), ...(slot && bracketOf(slot) ? { bracket: bracketOf(slot) } : {}) };
     }),
   }));
-  const schedule = rounds.length ? { rounds, pools: pools.map(p => ({ ...p })), brackets } : null;
+}
+
+// Reads the pasted table against the tournament file's teams (`teams`, readTournament's list; [] with no file, when no
+// name is checked). Gives { schedule, summary, faults }: `faults` is a list of lines, empty when the schedule can be saved;
+// `schedule` is null when no game could be read. The faults come in the order of the steps: the rows, the names, the rounds,
+// the pools, the slots, the brackets.
+export function readScheduleTable(text, teams = []) {
+  const rows = rowsOf(text);
   if (!rows.length) return { schedule: null, summary: '', faults: [] };
-  if (!schedule && !faults.length) faults.push('No games in the table: one row a game, Round, Room, Team, Team.');
-  return { schedule, summary: schedule ? scheduleSummary(schedule) : '', faults };
+  const { side, unknown } = sideReader(teams);
+  const { poolRows, games, faults: rowFaults } = readRows(rows, findHeader(rows), side);
+  const byRound = gamesByRound(games);
+  const firstSlotRound = firstSlotRoundOf(games);
+  const pools = readPools(poolRows, games, firstSlotRound);
+  const brackets = readBrackets(games.filter(game => game.round >= firstSlotRound));
+  const faults = [...rowFaults, ...unknownFaults(unknown, teams), ...roundsFaults(byRound), ...pools.faults, ...slotFaults(games, pools.pools), ...brackets.faults];
+  const rounds = buildRounds(byRound, firstSlotRound, brackets.brackets);
+  if (!rounds.length) return { schedule: null, summary: '', faults: faults.length ? faults : ['No games in the table: one row a game, Round, Room, Team, Team.'] };
+  const schedule = { rounds, pools: pools.pools.map(p => ({ ...p })), brackets: brackets.brackets };
+  return { schedule, summary: scheduleSummary(schedule), faults };
 }
 
 // ---- QBJ out and in -------------------------------------------------------------------------------------------------------
@@ -349,7 +412,7 @@ export function scheduleToPhases(schedule, teamRef) {
   const morning = schedule.rounds.filter(round => !round.playoff);
   const afternoon = schedule.rounds.filter(round => round.playoff);
   // The Prelims phase holds the pools, so it is written whenever there is an afternoon, even one with no morning rounds: the
-  // reader takes the first phase as the morning's (fixed after the stages 1-2 review, 23 Nov 2026).
+  // reader takes the first phase as the morning's.
   if (morning.length || afternoon.length) {
     phases.push({
       id: 'phase_prelims', name: 'Prelims',
@@ -432,19 +495,19 @@ export function scheduleFromData(data) {
 export function readTournamentFile(text) {
   const read = readTournament(text);
   if (!read.ok) return read;
-  let schedule = null;
-  try { schedule = scheduleFromData(JSON.parse(String(text ?? '').replace(/^﻿/, ''))); } catch { schedule = null; }
+  let schedule;
+  try { schedule = scheduleFromData(JSON.parse(String(text ?? '').replace(/^\uFEFF/, ''))); } catch { schedule = null; }
   return schedule ? { ...read, schedule } : read;
 }
 
-// The tournament file with the schedule, as the TD saves it (7.3): the loaded file's own registrations, untouched but for
+// The tournament file with the schedule, as the TD saves it: the loaded file's own registrations, untouched but for
 // an id added to each team that lacks one (a match names its teams by id), inside a Tournament object, which gains the
 // schedule under `_skor_schedule`, laid out as QBJ phases. Not in `phases` itself: YellowFruit 4.0.18's Open QBJ Tournament
 // fails on scheduled matches there (no carryover_phases, a slot with no team, a bracket with no teams), and would read any
-// it could as 0-0 games; with `_skor_schedule` it opens the file as if there were no schedule (run 23 Nov 2026,
-// Workings/Build 1.16.0). Any `phases` the file had are left as they were. A file that was a bare list of registrations, or registrations alone, is put in a Tournament.
+// it could as 0-0 games; with `_skor_schedule` it opens the file as if there were no schedule (run 23 Nov 2026).
+// Any `phases` the file had are left as they were. A file that was a bare list of registrations, or registrations alone, is put in a Tournament.
 export function withSchedule(text, schedule) {
-  const data = JSON.parse(String(text ?? '').replace(/^﻿/, ''));
+  const data = JSON.parse(String(text ?? '').replace(/^\uFEFF/, ''));
   let file;
   let tournament;
   if (Array.isArray(data)) {
@@ -487,13 +550,14 @@ export function withSchedule(text, schedule) {
 }
 
 // "<Tournament> - tournament file with schedule.qbj", with the characters a file name cannot hold taken out; "... with
-// afternoon filled.qbj" for the file the standings step saves (7.6), once the afternoon's slots have teams.
+// afternoon filled.qbj" for the file the standings step saves, once the afternoon's slots have teams.
 export function scheduleFileName(tournamentName, filled = false) {
+  // eslint-disable-next-line no-control-regex -- strips control characters from file names
   const name = String(tournamentName ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/^\.+|\.+$/g, '');
   return `${name || 'Tournament'} - tournament file with ${filled ? 'afternoon filled' : 'schedule'}.qbj`;
 }
 
-// ---- The Round and Room pickers (7.4) -------------------------------------------------------------------------------------
+// ---- The Round and Room pickers -------------------------------------------------------------------------------------------
 
 const sideLabel = s => s.team ?? s.slot;
 const filled = game => game.sides.every(s => s.team !== undefined);
@@ -566,14 +630,14 @@ export function scheduleTable(schedule) {
   ].join('\n');
 }
 
-// What a fresh Setup starts with after a match (7.4: scorers stay in one room): the next round's game in the last match's
+// What a fresh Setup starts with after a match (scorers stay in one room): the next round's game in the last match's
 // room, as pickGame gives it, when the last match was a game (not a session) changed in the last 12 hours, so a match from
 // another day never steers a new tournament. `last` is that match's record (or null); `at` is now, in ms.
-export const SAME_DAY_MS = 12 * 60 * 60 * 1000;
+const SAME_DAY_MS = 12 * 60 * 60 * 1000;
 export function nextPick(schedule, last, at) {
   if (!schedule || !last || last.session === true || !(at - (last.changedAt ?? last.createdAt ?? 0) <= SAME_DAY_MS)) return null;
   // The last match must be this schedule's game in its round and room (either order, folded), so another event's Round 1,
-  // Room 3 never steers this one; a game still holding slots cannot be checked by name (fixed after the stages 1-2 review).
+  // Room 3 never steers this one; a game still holding slots cannot be checked by name.
   const played = scheduledGame(schedule, last.details?.round, last.details?.room);
   if (!played) return null;
   if (filled(played)) {
@@ -584,7 +648,7 @@ export function nextPick(schedule, last, at) {
   return place ? pickGame(schedule, place.round, place.room) : null;
 }
 
-// What the Round and Room pickers set when one changes (7.4; fixed after the stages 1-2 review): { round, room, teams,
+// What the Round and Room pickers set when one changes: { round, room, teams,
 // picked }. `round` and `room` are Match details' new values, or null to leave the box; `teams` the two name boxes', each a
 // name, '' to empty it, or null to leave it. Only what the pickers themselves put in (`picked`: { round, room, teams }, or
 // null) is ever emptied, and only while the box (`current`: { room, teams }) still holds it, so a name typed by hand stays
@@ -604,7 +668,7 @@ export function pickerPlan(schedule, round, room, picked, current) {
 }
 
 // Match details with Round and Room emptied while they still hold what the schedule put there (`picked`), for a switch to a
-// buzzer session, which has no round (7.4). A Round or Room typed since stays.
+// buzzer session, which has no round. A Round or Room typed since stays.
 export function withoutPicked(details, picked) {
   const out = { ...details };
   for (const key of ['round', 'room']) {
@@ -613,7 +677,7 @@ export function withoutPicked(details, picked) {
   return out;
 }
 
-// ---- The afternoon link's rounds in the kept schedule (7.5) ---------------------------------------------------------------
+// ---- The afternoon link's rounds in the kept schedule ---------------------------------------------------------------------
 
 // The schedule with an afternoon link's rounds put in (`afternoon` as schedule-link.js afternoonFrom gives it): each of
 // the link's rounds replaces the round of that number, and the other rounds (the morning's) stay as they were. A game in
@@ -622,8 +686,8 @@ export function withoutPicked(details, picked) {
 export function mergeAfternoon(schedule, afternoon, name = team => team) {
   const base = schedule ?? { rounds: [], pools: [], brackets: [] };
   const old = new Map(base.rounds.map(round => [round.round, round]));
-  // A link round numbered as one of this phone's morning rounds is left out: the morning is kept (spec 7.5; fixed after the
-  // stage 4 review, for a link from another tournament whose kept file has no name).
+  // A link round numbered as one of this phone's morning rounds is left out: the morning is kept (for a link from
+  // another tournament, whose kept file has no name).
   const incoming = afternoon.rounds.filter(round => old.get(round.round)?.playoff !== false).map(round => {
     const was = old.get(round.round);
     return {

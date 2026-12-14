@@ -1,10 +1,10 @@
-// The tournament file on Setup (Skor 1.11.0, SPEC-partB 3.4 and 3.5): a QBJ registration or tournament file, the one the
+// The tournament file on Setup (Skor 1.11.0): a QBJ registration or tournament file, the one the
 // TD makes at quizbowlreader.com/createTournamentFile.html (MODAQ links it) or in YellowFruit, read by the TD check page's
 // own reader (td-check.js readTournament: the three shapes MODAQ reads, $ref followed). It is kept as its text under
 // scorer.tournament until removed, and read again each time Setup draws, so a damaged copy is ignored with a message. No
 // screen code here, for the tests; view-setup.js draws it.
 
-import { fold } from './td-check.js';
+import { fold } from './util.js';
 import { readTournamentFile, scheduleToPhases, mergeAfternoon } from './schedule.js';
 import { loadTournamentText, saveTournamentText } from './storage.js';
 
@@ -57,7 +57,7 @@ export function saveTournamentFile(text, store) {
   return { ok: true, tournament: read };
 }
 
-// Use this schedule (the afternoon link, 7.5): the link's rounds go into the kept copy, replacing those rounds and keeping
+// Use this schedule (the afternoon link): the link's rounds go into the kept copy, replacing those rounds and keeping
 // the morning's and the rosters, and the link's time is recorded, so an older link can be questioned. A team the link
 // names is written as the registered team it folds to. With no kept copy (or `fresh`, when the person chose to replace one
 // for another tournament), a copy is kept with the link's teams and no players, which the scorer then types.
@@ -78,7 +78,7 @@ export function tournamentLine(tournament) {
 }
 
 // The registered team a typed name means: the same name, else the same after folding case, accents, apostrophes and
-// repeated spaces (td-check.js fold). Null for none, or with no file.
+// repeated spaces (util.js fold). Null for none, or with no file.
 export function findTeam(tournament, name) {
   if (!tournament?.ok) return null;
   const typed = String(name ?? '').trim();

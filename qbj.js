@@ -1,23 +1,23 @@
-// QBJ export (Skor 1.11.0, SPEC-partB section 3; Tom, 5 Nov 2026, decisions 5 and 12, Q1): one bare QB Schema Match per
+// QBJ export (Skor 1.11.0): one bare QB Schema Match per
 // game, in the shape MODAQ exports, which YellowFruit 4 imports (File, QBJ Schema, Import Games Only), buzzpoints.org
 // takes as an upload, and NAQT gets inside the TD's YellowFruit file. Pure functions of the match record and derive()'s
 // result, so the tests run them in Node; the scoresheet's Save QBJ file hands the text to offerFile.
 //
-// What each reader needs (SPEC-partB 3.1, checked on their code): snake_case keys only, since YellowFruit wipes camelCase
+// What each reader needs (checked on their code): snake_case keys only, since YellowFruit wipes camelCase
 // ones (its own YfData aside); exactly two teams, the left team first; every named player, with tossups heard and
 // answer_counts (an empty list when none, which buzzpoints.org reads as "this line-up is complete"); bonus_points,
 // never points; one match_questions entry per tossup read, dead ones too, with each buzz's points as Skor scored them (a
 // wrong answer after the end is 0: the site does not re-score); overtime counted apart, since YellowFruit refuses 21
 // tossups in a 20-tossup game otherwise; _round as a number. Lineups carry the `reason` the schema requires (MODAQ leaves
-// it out; neither reader reads lineups). Packet mode (1.14.0, SPEC-partB 5.5) adds buzz_position.word_index on each buzz with a
+// it out; neither reader reads lineups). Packet mode (1.14.0) adds buzz_position.word_index on each buzz with a
 // word, `packets` (the packet's name), and the tossup numbers of packet-match.js (a typed number, a throw-out's replacement).
 
 import { derive } from './engine.js';
 import { lineupsOf, playerName, playersOf } from './lineup.js';
-import { leftRight, teamName } from './view-common.js';
 import { isSession } from './session.js';
 import { protestWords } from './protests.js';
 import { matchPacket, tossupNumbers, countedWord } from './packet-match.js';
+import { leftRight, pad, teamName } from './util.js';
 
 export const QBJ_TRIVIA = 'QBJ files cannot hold trivia formats';
 
@@ -54,13 +54,103 @@ function lineupReason(match, d, team, index) {
   return 'segment_break';
 }
 
+// ---- One question of match_questions ----------------------------------------------------------------------------------------
+// `env` is what a question reads: { match, seatId(index, team, seat), nameOf(team, id), refs, partValue, bounceOn, bounceValue }.
+// `acc` is what the questions add up for the whole file, which each one adds to: { notes, statusLines, answerLines, cycleNotes,
+// answers, overtimeBuzzes, bonusPoints, bouncePoints }.
+
+// The buzzes of one cycle, counting each in the team's answers (and overtime's) as it goes.
+function buzzesOf({ dc, index, cycle }, numbers, env, acc) {
+  return dc.buzzes.map((b, k) => {
+    const id = env.seatId(index, b.team, b.seat);
+    tally(acc.answers[b.team].get(id) ?? acc.answers[b.team].set(id, new Map()).get(id), b.points);
+    if (dc.overtime) tally(acc.overtimeBuzzes[b.team], b.points);
+    const word = countedWord(cycle.buzzes[k], numbers);   // only a word marked on the tossup this question reads now
+    return { player: { name: env.nameOf(b.team, id) }, team: env.refs[b.team], result: { value: b.points }, ...(word !== null ? { buzz_position: { word_index: word } } : {}) };
+  });
+}
+
+// A bonus played: one part per part, a missed part 0 (and 0 bounced back when bounce-backs are on); a typed total is one
+// part holding it. Gives the keys the question gains, `bonus` (and `replacement_bonus` when the bonus was thrown out), or
+// none when no bonus was played.
+function bonusKeys(dc, cycle, bonusThrown, env) {
+  if (dc.bonusNumber === null || !cycle.bonus) return {};
+  const set = cycle.bonus;
+  const { partValue, bounceOn, bounceValue } = env;
+  const parts = set.total !== null
+    ? [{ controlled_points: set.total, ...(bounceOn ? { bounceback_points: 0 } : {}) }]
+    : set.parts.map(p => ({
+      controlled_points: p.ctrl === 'got' ? partValue : 0,
+      ...(bounceOn ? { bounceback_points: p.ctrl === 'missed' && p.other === 'got' ? bounceValue : 0 } : {}),
+    }));
+  const question = { question_number: dc.bonusNumber, type: 'bonus', parts: parts.length };
+  // As MODAQ writes a protest replacement: the set read first is a bare marker, the replacement holds the parts.
+  if (bonusThrown > 0) return { bonus: { question: { ...question }, parts: [] }, replacement_bonus: { question, parts } };
+  return { bonus: { question, parts } };
+}
+
+// The notes of a cycle's throw-outs: the tossups thrown out, and the bonuses thrown out after the last tossup throw-out (one
+// thrown out before it went with that tossup). Gives how many bonuses count as thrown.
+function thrownNotes(dc, cycle, numbers, acc) {
+  for (const n of numbers.thrown) acc.notes.push(`Tossup thrown out on question ${n}`);
+  const throws = cycle.thrownOut ?? [];
+  const lastTossupThrow = throws.map(t => t.part).lastIndexOf('tossup');
+  const bonusThrown = throws.filter((t, i) => t.part === 'bonus' && i > lastTossupThrow).length;
+  if (dc.bonusNumber !== null) for (let k = 0; k < bonusThrown; k++) acc.notes.push(`Bonus thrown out on question ${dc.bonusNumber}`);
+  return bonusThrown;
+}
+
+// Protests in MODAQ's words, by the tossup or bonus actually read; then Skor's own status line for each, the answer given and
+// the answer line (1.13.0, on a line of Skor's own after the status lines: MODAQ's note uses the reason only, its QBJ.ts, so it
+// is kept word for word), and the notes on the cycle's throw-outs and the cycle itself.
+function protestNotes(dc, cycle, read, env, acc) {
+  const protests = cycle.protests ?? [];
+  const tossupProtests = protests.filter(p => p.part === 'tossup');
+  const bonusProtests = protests.filter(p => p.part !== 'tossup');
+  const partText = p => (p.part === 'tossup' ? 'tossup' : `bonus part ${p.part}`);
+  for (const p of tossupProtests) {
+    acc.notes.push(`Tossup protest on tossup #${read.question_number}. Team "${teamName(env.match, p.team)}" protested because of this reason: "${oneLine(p.text)}".`);
+  }
+  for (const p of bonusProtests) {
+    acc.notes.push(`Bonus protest on bonus #${dc.bonusNumber ?? '?'}. Team "${teamName(env.match, p.team)}" protested part ${p.part} because of this reason: "${oneLine(p.text)}".`);
+  }
+  for (const p of [...tossupProtests, ...bonusProtests]) acc.statusLines.push(`Protest status: Q${dc.number} ${partText(p)}, ${STATUS[p.status] ?? 'open'}.`);
+  for (const p of [...tossupProtests, ...bonusProtests]) {
+    const { answer, line } = protestWords(p);   // text only, as the sheet and CSV read it: a hand-edited non-text value is blank
+    const answers = [answer && `answer given "${oneLine(answer)}"`, line && `answer line "${oneLine(line)}"`].filter(Boolean);
+    if (answers.length > 0) acc.answerLines.push(`Protest answers: Q${dc.number} ${partText(p)}, ${answers.join(', ')}.`);
+  }
+  for (const t of cycle.thrownOut ?? []) {
+    if (oneLine(t.note)) acc.cycleNotes.push(`Q${dc.number} ${t.part === 'tossup' ? 'tossup' : 'bonus'} thrown out: ${oneLine(t.note)}`);
+  }
+  if (oneLine(cycle.note)) acc.cycleNotes.push(`Q${dc.number} note: ${oneLine(cycle.note)}`);
+}
+
+// One counted cycle as a match_questions entry: the tossup read (and its replacement), the buzzes, the bonus played. `numbers`
+// is the cycle's tossup numbers (packet-match.js tossupNumbers).
+function questionOf({ dc, index, cycle }, numbers, env, acc) {
+  const read = { question_number: numbers.read, type: 'tossup', parts: 1 };
+  const bonusThrown = thrownNotes(dc, cycle, numbers, acc);
+  const q = { question_number: dc.number, tossup_question: read };
+  if (numbers.thrown.length > 0) q.replacement_tossup_question = { ...read };
+  q.buzzes = buzzesOf({ dc, index, cycle }, numbers, env, acc);
+  // The sweep reward is in the team's bonus_points but in no part.
+  for (const t of [0, 1]) {
+    acc.bonusPoints[t] += dc.ownBonus[t] + dc.reward[t];
+    acc.bouncePoints[t] += dc.bounce[t];
+  }
+  Object.assign(q, bonusKeys(dc, cycle, bonusThrown, env));
+  protestNotes(dc, cycle, read, env, acc);
+  return q;
+}
+
 // The QB Schema Match for a buzzer-format match. `d` is derive(match), passed in when the caller has it.
 export function toQbj(match, d = derive(match)) {
   if (!canSaveQbj(match)) throw new Error(qbjReason(match));
   const { rules } = match;
   const order = leftRight(match);
   const lineups = lineupsOf(match);
-  // The cycles that count: all but those an edit left after the end of the match (spec 6.4). An open question counts:
+  // The cycles that count: all but those an edit left after the end of the match. An open question counts:
   // its entries are in Skor's score, so they are in the file, which then adds up to it.
   const counted = d.cycles.map((dc, index) => ({ dc, index, cycle: match.cycles[index] })).filter(({ dc }) => !dc.flags.includes('after-end'));
 
@@ -95,75 +185,9 @@ export function toQbj(match, d = derive(match)) {
   const bounceOn = rules.bonus.bounce != null;
   const bounceValue = rules.bonus.bounce === 'same' ? partValue : (rules.bonus.bounce ?? 0);
 
-  const questions = counted.map(({ dc, index, cycle }) => {
-    const numbers = tossupsRead[index];
-    const thrown = numbers.thrown.length;
-    const read = { question_number: numbers.read, type: 'tossup', parts: 1 };
-    for (const n of numbers.thrown) notes.push(`Tossup thrown out on question ${n}`);
-    // A bonus thrown out before the cycle's tossup was thrown out went with that tossup; only one thrown out after the last
-    // tossup throw-out is the bonus in the file.
-    const throws = cycle.thrownOut ?? [];
-    const lastTossupThrow = throws.map(t => t.part).lastIndexOf('tossup');
-    const bonusThrown = throws.filter((t, i) => t.part === 'bonus' && i > lastTossupThrow).length;
-    if (dc.bonusNumber !== null) for (let k = 0; k < bonusThrown; k++) notes.push(`Bonus thrown out on question ${dc.bonusNumber}`);
-
-    const buzzes = dc.buzzes.map((b, k) => {
-      const id = seatId(index, b.team, b.seat);
-      tally(answers[b.team].get(id) ?? answers[b.team].set(id, new Map()).get(id), b.points);
-      if (dc.overtime) tally(overtimeBuzzes[b.team], b.points);
-      const word = countedWord(cycle.buzzes[k], numbers);   // only a word marked on the tossup this question reads now
-      return { player: { name: nameOf(b.team, id) }, team: refs[b.team], result: { value: b.points }, ...(word !== null ? { buzz_position: { word_index: word } } : {}) };
-    });
-    const q = { question_number: dc.number, tossup_question: read };
-    if (thrown > 0) q.replacement_tossup_question = { ...read };
-    q.buzzes = buzzes;
-
-    // A bonus played: one part per part, a missed part 0 (and 0 bounced back when bounce-backs are on); a typed total is
-    // one part holding it. The sweep reward is in the team's bonus_points but in no part.
-    for (const t of [0, 1]) {
-      bonusPoints[t] += dc.ownBonus[t] + dc.reward[t];
-      bouncePoints[t] += dc.bounce[t];
-    }
-    if (dc.bonusNumber !== null && cycle.bonus) {
-      const set = cycle.bonus;
-      const parts = set.total !== null
-        ? [{ controlled_points: set.total, ...(bounceOn ? { bounceback_points: 0 } : {}) }]
-        : set.parts.map(p => ({
-          controlled_points: p.ctrl === 'got' ? partValue : 0,
-          ...(bounceOn ? { bounceback_points: p.ctrl === 'missed' && p.other === 'got' ? bounceValue : 0 } : {}),
-        }));
-      const question = { question_number: dc.bonusNumber, type: 'bonus', parts: parts.length };
-      if (bonusThrown > 0) {
-        // As MODAQ writes a protest replacement: the set read first is a bare marker, the replacement holds the parts.
-        q.bonus = { question: { ...question }, parts: [] };
-        q.replacement_bonus = { question, parts };
-      } else q.bonus = { question, parts };
-    }
-
-    // Protests in MODAQ's words, by the tossup or bonus actually read; then Skor's own status line for each, and the note.
-    const protests = cycle.protests ?? [];
-    for (const p of protests.filter(p => p.part === 'tossup')) {
-      notes.push(`Tossup protest on tossup #${read.question_number}. Team "${teamName(match, p.team)}" protested because of this reason: "${oneLine(p.text)}".`);
-    }
-    for (const p of protests.filter(p => p.part !== 'tossup')) {
-      notes.push(`Bonus protest on bonus #${dc.bonusNumber ?? '?'}. Team "${teamName(match, p.team)}" protested part ${p.part} because of this reason: "${oneLine(p.text)}".`);
-    }
-    for (const p of [...protests.filter(p => p.part === 'tossup'), ...protests.filter(p => p.part !== 'tossup')]) {
-      statusLines.push(`Protest status: Q${dc.number} ${p.part === 'tossup' ? 'tossup' : `bonus part ${p.part}`}, ${STATUS[p.status] ?? 'open'}.`);
-    }
-    // The answer given and the answer line (1.13.0), on a line of Skor's own after the status lines: MODAQ's note above uses the
-    // reason only (its QBJ.ts), so it is kept word for word. Only for a protest with either typed.
-    for (const p of [...protests.filter(p => p.part === 'tossup'), ...protests.filter(p => p.part !== 'tossup')]) {
-      const { answer, line } = protestWords(p);   // text only, as the sheet and CSV read it: a hand-edited non-text value is blank
-      const answers = [answer && `answer given "${oneLine(answer)}"`, line && `answer line "${oneLine(line)}"`].filter(Boolean);
-      if (answers.length > 0) answerLines.push(`Protest answers: Q${dc.number} ${p.part === 'tossup' ? 'tossup' : `bonus part ${p.part}`}, ${answers.join(', ')}.`);
-    }
-    for (const t of cycle.thrownOut ?? []) {
-      if (oneLine(t.note)) cycleNotes.push(`Q${dc.number} ${t.part === 'tossup' ? 'tossup' : 'bonus'} thrown out: ${oneLine(t.note)}`);
-    }
-    if (oneLine(cycle.note)) cycleNotes.push(`Q${dc.number} note: ${oneLine(cycle.note)}`);
-    return q;
-  });
+  const env = { match, seatId, nameOf, refs, partValue, bounceOn, bounceValue };
+  const acc = { notes, statusLines, answerLines, cycleNotes, answers, overtimeBuzzes, bonusPoints, bouncePoints };
+  const questions = counted.map(({ dc, index, cycle }) => questionOf({ dc, index, cycle }, tossupsRead[index], env, acc));
 
   const read = counted.length;
   const overtimeRead = counted.filter(({ dc }) => dc.overtime).length;
@@ -207,12 +231,12 @@ export function toQbj(match, d = derive(match)) {
 // The file's text: the Match as JSON, two spaces deep, ending in a newline.
 export const qbjText = (match, d = derive(match)) => `${JSON.stringify(toQbj(match, d), null, 2)}\n`;
 
-// ---- The file name (SPEC-partB 3.6) ----------------------------------------------------------------------------------
+// ---- The file name ---------------------------------------------------------------------------------------------------
 
-const pad = number => String(number).padStart(2, '0');
 // Text fit for a file name, as files.js cleans a team name: no characters a file system refuses, one space at a time,
 // accents and emoji kept, cut by letters so an emoji on the cut goes whole.
 const edges = text => text.replace(/^[\s.]+|[\s.]+$/g, '');
+// eslint-disable-next-line no-control-regex -- strips control characters from file names
 const clean = (text, limit) => edges(Array.from(edges(String(text ?? '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f]/g, ' ').replace(/\s+/g, ' ')))
   .slice(0, limit).join(''));
 

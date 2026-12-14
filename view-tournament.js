@@ -1,4 +1,4 @@
-// The tournament file on Setup (Skor 1.11.0, SPEC-partB 3.4): its line under the format summary, its Load and Remove
+// The tournament file on Setup (Skor 1.11.0): its line under the format summary, its Load and Remove
 // buttons in Match details, and each team card's picker, which offers the registered teams by name and fills the seats
 // and bench from the one picked. The file is read and kept in tournament.js; view-setup.js calls these.
 
@@ -10,7 +10,7 @@ import { h } from './dom.js';
 
 // A tournament file is about 20 KB; anything far bigger is not one, and is not read.
 const MAX_BYTES = 5 * 1024 * 1024;
-export const TEAM_LIST_ID = 'tournament-teams';
+const TEAM_LIST_ID = 'tournament-teams';
 
 // The saved file as Setup uses it: { tournament, error }, either or both null.
 export function tournamentNow() {
@@ -137,7 +137,7 @@ export function teamPicker(now, draftTeam, fill, boxes, size = 4) {
   return { line, onName, listId: TEAM_LIST_ID };
 }
 
-// ---- The schedule's Round and Room pickers (1.16.0, SPEC-partB 7.4) -------------------------------------------------------
+// ---- The schedule's Round and Room pickers (1.16.0) ------------------------------------------------------------------------
 
 // Above the team cards when the tournament file has a schedule: Round lists its rounds, Room the chosen round's rooms with
 // their teams. Picking a room fills Round and Room in Match details and both team names, which the cards then treat as if

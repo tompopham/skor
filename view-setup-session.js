@@ -1,6 +1,6 @@
-// Buzzer sessions on the Setup screen (Skor 1.12.0, SPEC-partB 6.4). A choice under the format, Game (4 a side) or Buzzer
+// Buzzer sessions on the Setup screen (Skor 1.12.0). A choice under the format, Game (4 a side) or Buzzer
 // session (up to 10 a side, practice), with Game the default; offered for every format. Consensus and GradWrite were left out
-// in 1.12.0, since their Jailbreak and Split rules are written for 4 players, and added in 1.15.0 (Tom, 22 Nov 2026): in a
+// in 1.12.0, since their Jailbreak and Split rules are written for 4 players, and added in 1.15.0: in a
 // session Other is never jailed, a team breaks out when four named players are out (or every named player, a rule on the
 // Rules screen), and a Split set takes any number of a team's players (engine.js cycleEntries and checkSplitSeats). In a
 // session each team shows 4 name boxes and an Add player button that adds one more, up to 10; Other is never typed (the engine
@@ -45,12 +45,12 @@ export const sessionSeats = team => team.seats.map(name => name.trim()).filter(B
 // The message when a typed name is "Other" (any case): Other is on every team already. null when all is fine.
 export const otherNameProblem = draft => (sessionOn(draft) && draft.teams.slice(0, teamCount(draft)).some(team => sessionSeats(team).some(isOtherName)) ? OTHER_NAME_TEXT : null);
 
-// ---- Three or four teams (1.24.0, SPEC-partB 8.5) ----------------------------------------------------------------------
-// Tom, 5 Dec 2026: one reading and three buzzing, each on their own. A session of these formats may have 2, 3 or 4 teams; not
+// ---- Three or four teams (1.24.0) ---------------------------------------------------------------------------------------
+// The case this serves: one reading and three buzzing, each on their own. A session of these formats may have 2, 3 or 4 teams; not
 // Consensus or GradWrite (their Jailbreak and Split rules are written for two teams), and never a game. The draft keeps every
 // team typed (going from 4 to 3 and back keeps team D's names); teamCount says how many the match starts with.
-export const MULTI_TEAM_PRESETS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace', 'uc'];
-export const MAX_DRAFT_TEAMS = 4;
+const MULTI_TEAM_PRESETS = ['ukqb', 'acf', 'naqt-college', 'naqt-hs', 'pace', 'uc'];
+const MAX_DRAFT_TEAMS = 4;
 export const blankTeam = () => ({ name: '', seats: ['', '', '', ''], bench: ['', ''] });
 export const teamCountOffered = draft => sessionOn(draft) && MULTI_TEAM_PRESETS.includes(draft.presetId);
 export const teamCount = draft => (teamCountOffered(draft) ? Math.min(MAX_DRAFT_TEAMS, Math.max(2, draft.teamCount ?? 2)) : 2);
@@ -96,7 +96,7 @@ export function modeChoice(draft, redraw) {
       onclick: () => {
         if (on) return;
         draft.session = value === 'session';
-        // A session has no round (7.4): a Round and Room the schedule put in go, unless typed since (1.16.0 review fix).
+        // A session has no round: a Round and Room the schedule put in go, unless typed since (1.16.0).
         if (draft.session && draft.details) draft.details = withoutPicked(draft.details, draft.picked ?? null);
         redraw();
         document.getElementById(`setup-mode-${value}`)?.focus();   // the screen is drawn again: keep the keyboard on the choice

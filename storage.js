@@ -1,27 +1,29 @@
-// Saving on the device (spec section 7): the match records and a small index of them, the match
+// Saving on the device: the match records and a small index of them, the match
 // in progress, the saved player names and the settings, plus reading a backup file and the two
 // checks that stop one copy of a match writing over another. Every function takes the store as
 // its last argument (anything with getItem, setItem and removeItem, localStorage by default; a store
-// that also has keys() lets the list of matches be rebuilt from the records, v2 2.2) and none of
+// that also has keys() lets the list of matches be rebuilt from the records) and none of
 // them ever throws: a refused write comes back as { ok: false, error } and an unreadable entry as
 // null or an empty list, so a full or blocked store can never break the page.
 
-import { derive } from './engine.js';
+import { derive, RESULTS } from './engine.js';
 import { defaultClockRules } from './clock.js';
 import { defaultSubsRules } from './lineup.js';
 import { soundPacket } from './packet-match.js';
 import { readPacket } from './packet.js';
+import { seatCount } from './record.js';
+import { isObject } from './util.js';
 
 export const KEYS = {
   index: 'scorer.index',
   current: 'scorer.current',
   roster: 'scorer.roster',
   settings: 'scorer.settings',
-  ratings: 'scorer.ratings',      // win percentage's ratings file (SPEC-partB 0.3 and 2.1), as its text
-  tournament: 'scorer.tournament',   // the tournament file loaded on Setup (SPEC-partB 0.3 and 3.4), as its text
-  packets: 'scorer.packets',      // packet mode's list of packets ready on this device (SPEC-partB 0.3 and 5.2); each is scorer.packet.<id>
-  qbsets: 'scorer.qbsets',        // packet mode: qbreader's set names, kept after the first fetch for the suggestions (SPEC-partB 5.2)
-  tdRule: 'scorer.tdrule',        // the TD check page's tie rule for the standings (SPEC-partB 7.6): 'ppb', 'p20' or 'h2h'
+  ratings: 'scorer.ratings',      // win percentage's ratings file, as its text
+  tournament: 'scorer.tournament',   // the tournament file loaded on Setup, as its text
+  packets: 'scorer.packets',      // packet mode's list of packets ready on this device; each is scorer.packet.<id>
+  qbsets: 'scorer.qbsets',        // packet mode: qbreader's set names, kept after the first fetch for the suggestions
+  tdRule: 'scorer.tdrule',        // the TD check page's tie rule for the standings: 'ppb', 'p20' or 'h2h'
 };
 const MATCH_PREFIX = 'scorer.match.';
 export const matchKey = id => `${MATCH_PREFIX}${id}`;
@@ -78,7 +80,6 @@ function readJSON(store, key, fallback) {
   }
 }
 
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 // ---- Matches and the index ------------------------------------------------------------------
 
@@ -94,7 +95,7 @@ const summaryOf = match => ({
 // entry, and whether the text was a list of nothing but entries. Text that is missing or damaged
 // reads as an empty, unsound index (listMatchesReport rebuilds it when the store can list its keys).
 function parseIndex(text) {
-  let list = null;
+  let list;
   try {
     list = text === null || text === undefined ? null : JSON.parse(text);
   } catch {
@@ -150,7 +151,7 @@ const newest = (a, b) => (b.changedAt ?? 0) - (a.changedAt ?? 0) || (b.createdAt
 
 // The index entries, newest change first (the later-created match first when changes tie), and how
 // many saved records could not be read. The index is only a list of the records, so it is rebuilt
-// from them (v2 2.2) when the store can list its keys and the two disagree: the index is missing or
+// from them when the store can list its keys and the two disagree: the index is missing or
 // damaged, it names a record that is gone (that entry is dropped), or a record is not in it (found,
 // and listed if it can be read). The repaired index is saved. A record that cannot be read is
 // counted and left exactly where it is; an index entry whose record is there is kept as it is,
@@ -271,7 +272,7 @@ export function loadTournamentText(store = defaultStore()) {
 export const saveTournamentText = (text, store = defaultStore()) => attempt(() => store.setItem(KEYS.tournament, String(text)));
 export const removeTournamentText = (store = defaultStore()) => attempt(() => store.removeItem(KEYS.tournament));
 
-// ---- Packets ready on this device (packet mode, SPEC-partB 5.2) --------------------------------
+// ---- Packets ready on this device (packet mode) -------------------------------------------------
 
 // Each packet is kept under its own key with a short list in scorer.packets, so a scorer loads packets at home and scores
 // with no signal at the venue. A packet is about 50 KB; browsers give a site about 5 MB, so past 4 MB of Skor's own
@@ -370,7 +371,7 @@ export function removePacket(id, store = defaultStore()) {
 // ---- Backup files ---------------------------------------------------------------------------
 
 // A record saved before the trivia formats has none of these on its cycles, and derive() reads
-// them (R28). Fields that are there are left alone.
+// them. Fields that are there are left alone.
 function fillTriviaDefaults(cycle) {
   if (typeof cycle.format !== 'string') cycle.format = 'normal';
   if (typeof cycle.clue !== 'number') cycle.clue = 0;
@@ -378,8 +379,8 @@ function fillTriviaDefaults(cycle) {
   if (cycle.eligible === undefined) cycle.eligible = null;
 }
 
-// A record saved before version 2 has no clock list, no times on its cycles and no clock rules, and the
-// clock code reads them (v2 1.1). They read as the defaults: the clock never started, nothing stamped, no
+// A record saved before the clock existed has no clock list, no times on its cycles and no clock rules, and the
+// clock code reads them. They read as the defaults: the clock never started, nothing stamped, no
 // countdown and no limit on timeouts. Fields that are there are left alone.
 function fillClockDefaults(match) {
   if (!Array.isArray(match.clock)) match.clock = [];
@@ -390,15 +391,15 @@ function fillClockDefaults(match) {
   }
 }
 
-// A record saved before substitutions (v2 4) has no bench and no swap rules, and the line-up code reads them
-// (v2 1.1). They read as the defaults: an empty bench, and no windows listed, so a swap never warns. A bench
+// A record saved before substitutions has no bench and no swap rules, and the line-up code reads them.
+// They read as the defaults: an empty bench, and no windows listed, so a swap never warns. A bench
 // that is not a list reads as empty. Fields that are there are left alone.
 function fillLineupDefaults(match) {
   for (const team of match.teams) if (!Array.isArray(team.bench)) team.bench = [];
   match.rules.subs = { ...defaultSubsRules(), ...(isObject(match.rules.subs) ? match.rules.subs : {}) };
 }
 
-// A record saved before protests and thrown-out questions (v2 5) has neither list on its cycles. They read as empty
+// A record saved before protests and thrown-out questions has neither list on its cycles. They read as empty
 // (a list that is not a list too). Lists that are there are left alone.
 function fillProtestDefaults(match) {
   for (const cycle of match.cycles) {
@@ -421,12 +422,151 @@ function fillPacketDefaults(match) {
 
 const unreadable = error => ({ ok: false, error });
 
+// The most a backup may hold. Each is far above anything a real match reaches, and low enough that reading a record at the limit
+// stays quick. A real match is 10 to 15 thousand characters, 40 or so questions, a handful of markers; a long buzzer session is a
+// few hundred questions, and a packet-mode record adds its packet, about a tenth of a megabyte.
+export const LIMITS = Object.freeze({
+  chars: 5_000_000,   // the text: the same limit as a link's (link.js), about 300 times a real match with its packet
+  values: 500_000,    // every value in the record, counted once: 2,000 questions of a session come to about 100,000
+  depth: 24,          // how far records nest: a real one goes about 8 deep (the packet's bonus parts)
+  cycles: 3_000,      // questions: a 24-hour marathon is about 1,500; reading time grows with the square, 3,000 takes about 40 ms
+  perCycle: 200,      // buzzes, lost turns, Streak turns or protests on one question: 4 teams buzz twice on 12 clues is 96
+  markers: 10_000,    // halftime, timeouts, swaps and moves
+  clock: 10_000,      // the clock's starts and stops
+  bench: 500,         // a team's reserves
+  parts: 20,          // parts in a bonus (the rules screen stops at 6)
+  clues: 50,          // clues in a Jackpot
+});
+
+const damaged = why => unreadable(`That backup is damaged: ${why}.`);
+
+// Whether the parsed JSON is bigger or deeper than any match could be, found by walking it once with a list of what is still to
+// visit (so a value nested 50,000 deep cannot overflow the stack). A phrase for "That backup is damaged: ...", or null.
+function sizeProblem(root) {
+  let values = 0;
+  const todo = [[root, 1]];
+  while (todo.length > 0) {
+    const [node, depth] = todo.pop();
+    if (node === null || typeof node !== 'object') continue;
+    if (depth > LIMITS.depth) return 'it is nested far more deeply than a match is';
+    for (const child of Array.isArray(node) ? node : Object.values(node)) {
+      values += 1;
+      if (values > LIMITS.values) return 'it holds far more than any match does';
+      if (child !== null && typeof child === 'object') todo.push([child, depth + 1]);
+    }
+  }
+  return null;
+}
+
+// What the checks below ask of a number: that it names a team of this match, or a seat (one of the most a team has), or is a whole
+// number from 0 up to `most`; and a score may be left out.
+const isTeamNo = (match, value) => Number.isInteger(value) && value >= 0 && value < match.teams.length;
+const isSeatNo = (match, value) => Number.isInteger(value) && value >= 0 && value < seatCount(match);
+const whole = (value, most = Infinity) => Number.isInteger(value) && value >= 0 && value <= most;
+const isScore = value => value === undefined || value === null || Number.isFinite(value);   // a number of points, or not there
+
+// A list of no more than `most` entries that all pass `fits`; says what is wrong, or null.
+function listProblem(value, most, fits, what) {
+  if (!Array.isArray(value)) return `${what} is not a list`;
+  if (value.length > most) return `${what} is far longer than a match's`;
+  return value.every(fits) ? null : `${what} holds something that is not one of its entries`;
+}
+
+// The first problem `check(item, at)` finds in a list of items, or null; it stops there, so a long list is not read past it.
+function firstProblem(items, check) {
+  for (const [at, item] of items.entries()) {
+    const found = check(item, at);
+    if (found) return found;
+  }
+  return null;
+}
+
+// The rules: the score of a tossup and of a bonus, a bonus's number of parts, a Jackpot's list of clues.
+function rulesProblem({ rules: { tossup, bonus, trivia } }) {
+  if (isObject(tossup) && !['ten', 'power', 'neg', 'secondNeg'].every(key => isScore(tossup[key]))) return 'the rules give a tossup a score that is not a number';
+  if (isObject(bonus) && !(isScore(bonus.partValue) && isScore(bonus.reward))) return 'the rules give a bonus a score that is not a number';
+  if (bonus !== undefined && (!isObject(bonus) || (bonus.parts !== undefined && !whole(bonus.parts, LIMITS.parts)))) return 'the rules give a bonus a number of parts that is not possible';
+  if (isObject(trivia) && trivia.jackpot !== undefined) return listProblem(trivia.jackpot, LIMITS.clues, () => true, 'the rules\' list of clues');
+  return null;
+}
+
+// A team's list of seats, then its reserves (the bench).
+function teamProblem(match, team, at) {
+  const who = `team ${at + 1}`;
+  return (team.seats !== undefined && listProblem(team.seats, seatCount(match), () => true, `${who}'s list of seats`))
+    || (team.bench !== undefined && listProblem(team.bench, LIMITS.bench, () => true, `${who}'s list of reserves`))
+    || null;
+}
+
+// A marker's team is optional (halftime has none), but a timeout without one cannot be drawn on the sheet.
+const markerFits = match => marker => isObject(marker) && typeof marker.type === 'string'
+  && (marker.team === undefined ? marker.type !== 'timeout' : isTeamNo(match, marker.team));
+const markersProblem = match => listProblem(match.markers, LIMITS.markers, markerFits(match), 'the list of timeouts, swaps and other marks');
+
+// The clock's starts and stops each need a time.
+const clockEventFits = event => isObject(event) && typeof event.type === 'string' && (!['start', 'stop'].includes(event.type) || Number.isFinite(event.at));
+const clockProblem = match => listProblem(match.clock, LIMITS.clock, clockEventFits, 'the clock\'s list of starts and stops');
+
+// What one question's lists may hold: a buzz or a Streak turn names a team and a seat that exist, a protest or a throw-out a team.
+const buzzFits = match => buzz => isObject(buzz) && isTeamNo(match, buzz.team) && isSeatNo(match, buzz.seat) && RESULTS.includes(buzz.result)
+  && (buzz.word == null || whole(buzz.word)) && (buzz.wordTossup == null || whole(buzz.wordTossup));
+const streakTurnFits = match => turn => isObject(turn) && isTeamNo(match, turn.team) && isSeatNo(match, turn.seat) && whole(turn.answers);
+const protestFits = match => protest => isObject(protest) && isTeamNo(match, protest.team);
+const throwOutFits = match => out => isObject(out) && (out.keepTeam == null || isTeamNo(match, out.keepTeam));
+
+function questionListsProblem(match, cycle, q) {
+  const part = (value, fits, what) => listProblem(value, LIMITS.perCycle, fits, `${q}'s ${what}`);
+  return part(cycle.buzzes, buzzFits(match), 'list of buzzes')
+    || part(cycle.lostTurn, team => isTeamNo(match, team), 'list of lost turns')
+    || part(cycle.streak, streakTurnFits(match), 'list of Streak turns')
+    || part(cycle.protests, protestFits(match), 'list of protests')
+    || part(cycle.thrownOut, throwOutFits(match), 'list of throw-outs');
+}
+
+// A Split set's seats, one list for each team: null when the question has no Split set.
+function splitSeatsProblem(match, cycle, q) {
+  const seatsFit = seats => Array.isArray(seats) && seats.length <= seatCount(match) && seats.every(seat => isSeatNo(match, seat));
+  if (cycle.eligible === null || listProblem(cycle.eligible, match.teams.length, seatsFit, '') === null) return null;
+  return `${q}'s list of seats on a Split set does not fit the teams`;
+}
+
+// A question's bonus, when it has one, and its list of parts.
+function bonusSetProblem(cycle, q) {
+  if (cycle.bonus === null || cycle.bonus === undefined) return null;
+  if (!isObject(cycle.bonus)) return `${q}'s bonus is not a bonus`;
+  return listProblem(cycle.bonus.parts, LIMITS.parts, isObject, `${q}'s list of bonus parts`);
+}
+
+function questionProblem(match, cycle, at) {
+  const q = `question ${at + 1}`;
+  return questionListsProblem(match, cycle, q)
+    || (whole(cycle.clue, 999) ? null : `${q} has a Jackpot clue that is not possible`)
+    || splitSeatsProblem(match, cycle, q)
+    || bonusSetProblem(cycle, q);
+}
+
+// The first thing wrong with the lists and numbers of a record that has the right pieces, as a phrase for "That backup is
+// damaged: ...", or null. It refuses only what would make a screen or derive() misbehave: an entry that is not an entry, a team
+// or seat that does not exist (a buzz from team 10,000,000 made derive() build a list that long), a list longer than LIMITS. An
+// older record that simply lacks a newer field passes, since the fill... functions have given those fields their defaults.
+// One check for each part of the record, in this order; the first to find something is the answer.
+function damageIn(match) {
+  if (match.cycles.length > LIMITS.cycles) return `it has more than ${LIMITS.cycles.toLocaleString('en-GB')} questions`;
+  return rulesProblem(match)
+    || firstProblem(match.teams, (team, at) => teamProblem(match, team, at))
+    || markersProblem(match)
+    || clockProblem(match)
+    || firstProblem(match.cycles, (cycle, at) => questionProblem(match, cycle, at));
+}
+
 // Reads a backup file's text, or a saved record: { ok: true, match } or { ok: false, error } with
-// a sentence for the person. Checks the pieces a match cannot do without, fills the trivia, clock,
-// substitution and protest fields an older record lacks, then runs derive() once, so a file that is JSON but not a scorer match is
-// refused here and cannot crash a screen later.
+// a sentence for the person. Refuses text, or a record, bigger than any match could be (LIMITS); checks the pieces a match cannot
+// do without and the lists and numbers in them (damageIn), fills the trivia, clock, substitution and protest fields an older
+// record lacks, then runs derive() once, so a file that is JSON but not a scorer match is refused here and cannot crash or hang a
+// screen later. A refusal is always a plain sentence: what derive() says when it throws is not passed on.
 export function parseBackup(text) {
   if (typeof text !== 'string' || text.trim() === '') return unreadable('There is nothing to read: the text is empty, so it is not valid JSON.');
+  if (text.length > LIMITS.chars) return unreadable('That is too big to be a scorer backup: a match is a few thousand characters, and this is millions.');
   let match;
   try {
     match = JSON.parse(text);
@@ -434,6 +574,8 @@ export function parseBackup(text) {
     return unreadable('That is not a scorer backup: it is not valid JSON.');
   }
   if (!isObject(match)) return unreadable('That is not a scorer backup: it is not a match.');
+  const tooBig = sizeProblem(match);
+  if (tooBig) return damaged(tooBig);
   if (typeof match.id !== 'string' || match.id === '') return unreadable('That backup has no match id.');
   if (!isObject(match.rules)) return unreadable('That backup has no rules.');
   // A game has two teams; a buzzer session two to four (1.24.0).
@@ -441,22 +583,25 @@ export function parseBackup(text) {
     && (match.teams.length === 2 || (match.session === true && match.teams.length >= 2 && match.teams.length <= 4));
   if (!teamsOk) return unreadable(match.session === true ? 'That backup does not have two to four teams.' : 'That backup does not have two teams.');
   if (!Array.isArray(match.cycles) || !match.cycles.every(isObject)) return unreadable('That backup has no list of cycles.');
+  if (match.cycles.length > LIMITS.cycles) return damaged(`it has more than ${LIMITS.cycles.toLocaleString('en-GB')} questions`);
   match.cycles.forEach(fillTriviaDefaults);
   fillClockDefaults(match);
   fillLineupDefaults(match);
   fillProtestDefaults(match);
   fillPacketDefaults(match);
+  const wrong = damageIn(match);
+  if (wrong) return damaged(wrong);
   try {
     derive(match);
-  } catch (error) {
-    return unreadable(`That backup could not be read as a match (${messageOf(error)}).`);
+  } catch {
+    return damaged('it could not be read as a match');
   }
   return { ok: true, match };
 }
 
 // What to do with a loaded copy of a match, given the copy already saved: 'new' (none saved),
 // 'same', 'incomingNewer' or 'existingNewer'. The higher rev is newer; with equal revs the later
-// changedAt is, since undo hands back an older record whose rev can repeat (R27). 'same' needs both
+// changedAt is, since undo hands back an older record whose rev can repeat. 'same' needs both
 // to match.
 export function mergeDecision(existing, incoming) {
   if (!isObject(existing)) return 'new';
@@ -474,7 +619,7 @@ export function detectForeignChange(lastSavedRev, storedMatch) {
   return Number.isFinite(stored) && Number.isFinite(lastSavedRev) && stored > lastSavedRev;
 }
 
-// The TD check page's tie rule (1.16.0, SPEC-partB 7.6), kept on the device so the TD picks it once. Null when none is kept
+// The TD check page's tie rule (1.16.0), kept on the device so the TD picks it once. Null when none is kept
 // or the store cannot be read; saving says whether it stuck, and the page works the same either way.
 export function loadTdRule(store = defaultStore()) {
   try { return store.getItem(KEYS.tdRule); } catch { return null; }

@@ -1,7 +1,8 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XEci1YaufCxevz0/5hH6szxcDM2n+2ldBuA4bLFUo3k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.qbreader.org https://www.quizbowlreader.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
@@ -13,13 +14,79 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Skor">
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="clock.js">
+<link rel="modulepreload" href="dom.js">
+<link rel="modulepreload" href="engine-actions.js">
+<link rel="modulepreload" href="engine-core.js">
+<link rel="modulepreload" href="engine-derive.js">
+<link rel="modulepreload" href="engine-edit.js">
+<link rel="modulepreload" href="engine-flow.js">
+<link rel="modulepreload" href="engine-refuse.js">
+<link rel="modulepreload" href="engine-score.js">
+<link rel="modulepreload" href="engine.js">
+<link rel="modulepreload" href="files.js">
+<link rel="modulepreload" href="history.js">
+<link rel="modulepreload" href="keys.js">
+<link rel="modulepreload" href="lineup.js">
+<link rel="modulepreload" href="link.js">
+<link rel="modulepreload" href="packet-files.js">
+<link rel="modulepreload" href="packet-match.js">
+<link rel="modulepreload" href="packet.js">
+<link rel="modulepreload" href="presets.js">
+<link rel="modulepreload" href="protest-words.js">
+<link rel="modulepreload" href="protests.js">
+<link rel="modulepreload" href="qbj.js">
+<link rel="modulepreload" href="qbreader.js">
+<link rel="modulepreload" href="record.js">
+<link rel="modulepreload" href="schedule-link.js">
+<link rel="modulepreload" href="schedule.js">
+<link rel="modulepreload" href="session.js">
+<link rel="modulepreload" href="sound.js">
+<link rel="modulepreload" href="storage.js">
+<link rel="modulepreload" href="td-check-gaps.js">
+<link rel="modulepreload" href="td-check-grid.js">
+<link rel="modulepreload" href="td-check-items.js">
+<link rel="modulepreload" href="td-check-names.js">
+<link rel="modulepreload" href="td-check-phases.js">
+<link rel="modulepreload" href="td-check-read.js">
+<link rel="modulepreload" href="td-check-report.js">
+<link rel="modulepreload" href="td-check-rounds.js">
+<link rel="modulepreload" href="td-check-teams.js">
+<link rel="modulepreload" href="td-check.js">
+<link rel="modulepreload" href="tournament.js">
+<link rel="modulepreload" href="util.js">
+<link rel="modulepreload" href="version.js">
+<link rel="modulepreload" href="view-banners.js">
+<link rel="modulepreload" href="view-board.js">
+<link rel="modulepreload" href="view-common.js">
+<link rel="modulepreload" href="view-editor.js">
+<link rel="modulepreload" href="view-menu.js">
+<link rel="modulepreload" href="view-packet.js">
+<link rel="modulepreload" href="view-pane.js">
+<link rel="modulepreload" href="view-players.js">
+<link rel="modulepreload" href="view-protest.js">
+<link rel="modulepreload" href="view-qbj.js">
+<link rel="modulepreload" href="view-rules.js">
+<link rel="modulepreload" href="view-schedule.js">
+<link rel="modulepreload" href="view-score.js">
+<link rel="modulepreload" href="view-send.js">
+<link rel="modulepreload" href="view-session-grid.js">
+<link rel="modulepreload" href="view-setup-session.js">
+<link rel="modulepreload" href="view-setup.js">
+<link rel="modulepreload" href="view-sheet.js">
+<link rel="modulepreload" href="view-side.js">
+<link rel="modulepreload" href="view-swap.js">
+<link rel="modulepreload" href="view-tournament.js">
+<link rel="modulepreload" href="view-win.js">
+<link rel="modulepreload" href="winprob.js">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-/* Plain look on purpose (spec 2): black on white, grey square buttons, Arial, bordered tables, no
+/* Plain look on purpose: black on white, grey square buttons, Arial, bordered tables, no
    colour, no rounded corners or shadows, one light theme with an explicit white background.
-   A selected state is shown inverted (black). The base rules are copied from bare/scorer.html. */
+   A selected state is shown inverted (black). */
 :root { --bg: #ffffff; --fg: #000000; --muted: #555555; --line: #999999; --btn: #eeeeee; --off: #f6f6f6; --offfg: #767676; --bad: #b00000; color-scheme: light; }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
@@ -50,8 +117,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-touc
 .seat .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seat .pt { font-variant-numeric: tabular-nums; }
 .seat .key { color: var(--muted); font-size: 12px; margin-right: 6px; }
+/* The key hint is drawn from data-key, so its number is not part of the seat's text (a checker, and a voice-control name, read "A1 0", not "1A1 0"). */
+.seat .key::before { content: attr(data-key); }
 .pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-/* A buzzer session's place (spec 6.5, layout A): name on top, points under in smaller text, 6 px each side so a long name
+/* A buzzer session's place: name on top, points under in smaller text, 6 px each side so a long name
    keeps more letters, and 48 px high on a touch screen (44 px with a mouse, so 11 places fit a laptop window). */
 .seat.pl { grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0; padding: 2px 6px; min-height: 44px; }
 .seat.pl .nm { display: block; }
@@ -77,7 +146,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; -webkit-touc
 label { font-size: 14px; display: grid; gap: 2px; min-width: 0; }
 input, select, textarea { font: 16px/1.3 Arial, Helvetica, sans-serif; padding: 8px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--fg); min-width: 0; width: 100%; min-height: 40px; }
 input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--fg); }
-/* A box or dropdown that does nothing looks it (review 19/10/2026, change 8): the greyed button's colours, #767676 on #f6f6f6
+/* A box or dropdown that does nothing looks it: the greyed button's colours, #767676 on #f6f6f6
    (4.2:1, readable but plainly off). Safari would otherwise fade it to 40%, so the opacity and text fill are set too. */
 input:disabled, select:disabled, textarea:disabled { color: var(--offfg); background: var(--off); border-color: #cccccc; opacity: 1; -webkit-text-fill-color: var(--offfg); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -91,8 +160,7 @@ td.n, th.n { text-align: right; }
 @media (max-width: 899px) { .keys { display: none; } }
 .dialog { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; padding: 16px; }
 .dialog .card { max-width: 420px; width: 100%; }
-/* Scrolling inside a dialog stops at its ends: the page behind never scrolls, and is never left moved (review 19/10/2026,
-   change 17). */
+/* Scrolling inside a dialog stops at its ends: the page behind never scrolls, and is never left moved. */
 .dialog, .dialog .card { overscroll-behavior: contain; }
 
 /* Save status, above every screen. */
@@ -103,7 +171,7 @@ td.n, th.n { text-align: right; }
 .menu { display: grid; gap: 8px; max-width: 640px; }
 .menu .btn { width: 100%; min-height: 56px; text-align: left; }
 .menu .card { margin: 0; }
-/* Home (review 19/10/2026, change 10): Resume is one button of two lines, the result wrapping under it; an ended match is a
+/* Home: Resume is one button of two lines, the result wrapping under it; an ended match is a
    line with its Scoresheet button; the other four buttons are a 2 x 2. */
 .menu .btn.resume { min-height: 64px; justify-items: start; text-align: left; padding: 6px 12px; font-weight: bold; }
 .menu .btn.resume .sub { font-size: 14px; font-weight: normal; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: left; }
@@ -111,7 +179,7 @@ td.n, th.n { text-align: right; }
 .lastmatch .hint { overflow-wrap: anywhere; }
 .lastmatch .btn { width: auto; }
 .homegrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-/* The link to the TD check page (SPEC-partB 4.2): plain, black, as tall as a button to tap. */
+/* The link to the TD check page: plain, black, as tall as a button to tap. */
 .tdlink { color: var(--fg); justify-self: start; display: inline-flex; align-items: center; min-height: 48px; }
 .card .msg:empty { display: none; }
 .notes { display: grid; gap: 8px; margin-top: 12px; max-width: 480px; }
@@ -134,7 +202,7 @@ details.fold[open] > summary { border-bottom: 1px solid var(--line); }
 details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .group { display: grid; gap: 8px; }
 .group + .group { border-top: 1px solid var(--line); padding-top: 12px; }
-.group > h3 { font-size: 16px; margin: 0; }
+.group > h2, .group > h3 { font-size: 16px; margin: 0; }
 .chk.wide { grid-column: 1 / -1; }
 .group > .grid2 { align-items: end; }
 .f { display: grid; gap: 2px; min-width: 0; align-content: end; }
@@ -144,7 +212,7 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .optnum.wide { grid-template-columns: 1fr; }
 .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 @media (max-width: 560px) { .four { grid-template-columns: 1fr 1fr; } }
-/* New match on one window (review 19/10/2026, change 3). The format dropdown, Rules and Details sit in the top bar from
+/* New match on one window. The format dropdown, Rules and Details sit in the top bar from
    640 px, and on a row of their own under the title below that; the summary line under it has a fixed slot (one line
    from 640 px, two below), so nothing moves when the format changes. A team card has no labels: the seat number sits in
    a 20 px gutter and the name box is bold; 4 px gaps. Its heading shows only in a window taller than 520 px. Rules and
@@ -162,9 +230,9 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .tcards { gap: 8px; }
 .card.tcard { padding: 8px; gap: 4px; margin-bottom: 0; }
 .tcard h2 { font-size: 14px; }
-/* Buzzer session (1.12.0, SPEC-partB 6.4): the Game or Session choice under the format, and a session card's name boxes. */
+/* Buzzer session (1.12.0): the Game or Session choice under the format, and a session card's name boxes. */
 /* Game / Buzzer session (1.12.0): two chips side by side, 48 px like every button. With a mouse the name boxes give back 8 px each
-   (only where the choice is offered), so Setup still fits Tom's 756 x 470 window and a 900 px laptop screen without a scroll bar. */
+   (only where the choice is offered), so Setup still fits a 756 x 470 window and a 900 px laptop screen without a scroll bar. */
 .modes { margin: 0 0 4px; }
 .modes .mode { min-height: 48px; flex: 1 1 0; font-size: 14px; padding: 4px 8px; }
 @media (pointer: fine) { #app[data-screen="setup"] .modes ~ .tcards input { min-height: 30px; padding-block: 3px; } }
@@ -174,9 +242,9 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .trow .gut { align-self: center; text-align: center; font-size: 14px; color: var(--muted); }
 .trow .btn { min-width: 0; padding: 0 6px; }
 .trow > input:last-child { grid-column: 2 / -1; }   /* a seat or bench box runs to the card's edge (Captain went in 1.9.0) */
-/* Two seats whose names look alike (review 19/10/2026, change 19): a 2 px border on both boxes, and one short line under seat 4. */
+/* Two seats whose names look alike: a 2 px border on both boxes, and one short line under seat 4. */
 .trow input.alike { border: 2px solid var(--fg); }
-/* Win % (1.10.0, SPEC-partB 2.3), drawn only with a ratings file loaded: "not rated" in the slot beside a name box on Setup;
+/* Win % (1.10.0), drawn only with a ratings file loaded: "not rated" in the slot beside a name box on Setup;
    beside each score a slot of fixed width, where the favourite's says "Win 62%", so nothing moves as it changes; a line
    under the scores on the room board; and on the scoresheet the chances as a black line on white, which prints. */
 .trow > .unrated { align-self: center; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; }
@@ -192,7 +260,7 @@ details.fold .inner { padding: 10px; display: grid; gap: 12px; }
 .winchart .wc-line { fill: none; stroke: var(--fg); stroke-width: 2.5; stroke-linejoin: round; }
 .winchart .wc-text { fill: var(--fg); font: 12px Arial, Helvetica, sans-serif; }
 @media print { .winchart .wc-bg { fill: #fff; } .winchart .wc-line, .winchart .wc-mid { stroke: #000; } .winchart .wc-text { fill: #000; } .winsheet { break-inside: avoid; } }
-/* The tournament file (1.11.0, SPEC-partB 3.4): under a team's name, "not in the tournament file", or the offer of a
+/* The tournament file (1.11.0): under a team's name, "not in the tournament file", or the offer of a
    registered team's players; nothing at all while it has nothing to say. Save QBJ file shows its file name in bold. */
 .tline { margin: 0 0 0 24px; font-size: 13px; overflow-wrap: anywhere; }
 .tline:empty { display: none; }
@@ -220,7 +288,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .startbar.withforget .packetround { flex: 1 0 100%; }
 .startbar.withforget #start-match { width: auto; flex: 1 1 0; }
 .startbar.withforget .forgetrow { flex: none; margin: 0; }
-/* One line from 640 px, cut short rather than wrapped, so a scroll bar's 15 px cannot push the page past Tom's window. */
+/* One line from 640 px, cut short rather than wrapped, so a scroll bar's 15 px cannot push the page past the window. */
 @media (min-width: 640px) { #setup-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 @media (pointer: coarse) {
   #app[data-screen="setup"] input:not([type="checkbox"]):not([type="radio"]), #app[data-screen="setup"] select,
@@ -233,7 +301,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .dialog { z-index: 10; }
 .dialog .card { grid-template-columns: minmax(0, 1fr); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .stack { display: grid; gap: 6px; }
-/* Packet mode's scoring screen (1.14.0, SPEC-partB 5.4): from 1024 px, the reading pane on the left and the scoring layout
+/* Packet mode's scoring screen (1.14.0): from 1024 px, the reading pane on the left and the scoring layout
    on the right at its narrowest fitting width; the keys and recent questions only from 1700 px. The pane scrolls inside
    itself, never the page; the marker is black with white text, a buzz already in is underlined in grey. */
 #app[data-screen="score"][data-packet] { max-width: none; }
@@ -265,10 +333,10 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .pane .ppart { margin: 0 0 12px; font-size: 20px; line-height: 1.4; }
 .pane .pmarkline { font-weight: bold; font-size: 16px; min-height: 1.2em; }
 .pane .pbuzzline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
-/* A bonus's part buttons (1.20.0, Tom's option A, 30 Nov 2026): Got and Missed sit under each part's answer line in the pane
+/* A bonus's part buttons (1.20.0, 30 Nov 2026): Got and Missed sit under each part's answer line in the pane
    and leave the right-hand column, which keeps the head line, All got, None got, Done, Set number and Enter total. From
-   1200 x 640 (1.21.0; was 900 px tall, which left out Tom's Mac at 100%, 1680 x 898): there each part with its buttons fits
-   the pane on its own, and after a mark the pane slides the next part into sight (view-score.js, Tom's option 2). Smaller,
+   1200 x 640 (1.21.0; was 900 px tall, which left out a 1680 x 898 window): there each part with its buttons fits
+   the pane on its own, and after a mark the pane slides the next part into sight (view-score.js). Smaller,
    the rows stay in the column. Both are drawn; only one shows. packet-match.js PARTS_IN_PANE_MEDIA is the same rule. */
 .pane .part.inpane { display: none; }
 @media (min-width: 1200px) and (min-height: 640px) {
@@ -291,16 +359,16 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
    all seven and Close show without scrolling. Touch screens keep 48 px. */
 @media (max-height: 520px) and (pointer: fine) { #files-choices .btn { min-height: 40px; } }
 .dtext { margin: 0; overflow-wrap: anywhere; }
-/* Choices side by side (review 19/10/2026, change 18): a dialog's first buttons in one row (Which team?, left team on the left;
+/* Choices side by side: a dialog's first buttons in one row (Which team?, left team on the left;
    Which part?), and Swap players' two columns, the teams' seats as on the scoring screen, then who comes in. */
 .stack .rowof { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .stack .rowof .btn { text-align: center; padding: 0 6px; overflow-wrap: anywhere; }
 .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: start; min-width: 0; }
 .cols2 .col { display: grid; gap: 6px; min-width: 0; }
-.cols2 h3 { margin: 0; font-size: 14px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cols2 h2 { margin: 0; font-size: 14px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cols2 .btn { width: 100%; min-width: 0; text-align: left; padding: 0 8px; overflow-wrap: anywhere; }
 /* A dialog with a fixed header (ask's `head`): the title, with Close at the right (and a way back at the left), stays at
-   the top while the card scrolls. The menu's card (review 19/10/2026, change 2) is fixed to the top of the screen, and from
+   the top while the card scrolls. The menu's card is fixed to the top of the screen, and from
    640 px is wider, with its three groups side by side; on a phone two buttons share a row. A greyed button keeps its label
    and gives the reason on a second line. */
 .dialog.anchored { place-items: start center; }
@@ -312,7 +380,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .dbody { padding: 6px 10px 10px; display: grid; gap: 6px; min-width: 0; }
 .mgroups { display: grid; gap: 6px; }
 .mgroup { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.mgroup h3 { margin: 0; font-size: 13px; line-height: 16px; font-weight: bold; color: var(--muted); }
+.mgroup h2 { margin: 0; font-size: 13px; line-height: 16px; font-weight: bold; color: var(--muted); }
 .mbtns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .mbtns .btn { width: 100%; min-width: 0; text-align: left; padding: 0 10px; overflow-wrap: anywhere; }
 .mbtns .btn.full { grid-column: 1 / -1; }
@@ -326,18 +394,18 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
   .mbtns .btn.full { grid-column: auto; }
 }
 
-/* Shared controls: a long name wraps rather than pushing a row wider than its card (Review Focus 3). */
+/* Shared controls: a long name wraps rather than pushing a row wider than its card. */
 .splitset { display: grid; gap: 2px; min-width: 0; }
 .splitset legend { max-width: 100%; overflow-wrap: anywhere; }
 .chk span { min-width: 0; overflow-wrap: anywhere; }
 
-/* The scoring screen (spec 6.3): the plain look above, plus what this screen adds. */
-/* No bottom padding at any width, so a University Challenge bonus fits Tom's 470 px window and a 375 x 812 phone. */
+/* The scoring screen: the plain look above, plus what this screen adds. */
+/* No bottom padding at any width, so a University Challenge bonus fits a 470 px window and a 375 x 812 phone. */
 #app[data-screen="score"] { padding-bottom: 0; }
 .score-layout { display: grid; gap: 12px; }
 .score-layout > .main { min-width: 0; }
 .side { display: none; }
-/* From 640 px wide (Tom's 756 px Chrome window, laptops, tablets) two blocks side by side (review 19/10/2026, change 1):
+/* From 640 px wide (a 756 px Chrome window, laptops, tablets) two blocks side by side:
    the team names, scores and seats on the left; the status line, the UC chips or trivia Format, and the action bar or
    bonus panel in a column on the right, so the whole screen fits without scrolling. The five parts are siblings in .main,
    so only the grid places them. Power, 10, Neg and Wrong are a 2 x 2 of 56 px (with three, the first goes across), Dead
@@ -370,7 +438,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
   .side { grid-template-columns: minmax(0, 1fr); }
   #app[data-screen="score"] { max-width: 1200px; }
 }
-/* A phone in a bonus (Tom's decision 4, option A): the eight seats cannot be pressed while a bonus is open, so they go
+/* A phone in a bonus: the eight seats cannot be pressed while a bonus is open, so they go
    below the bonus panel, and the team names and scores stay where they were. The only move the scoring screen makes
    within a question, and only on a phone. */
 @media (max-width: 639px) {
@@ -411,14 +479,14 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
   #others2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
   #others2 > #lose-fourth { grid-column: 3; }
 }
-/* A phone (review 19/10/2026, change 16): the result buttons have 6 px at each side, so "Power 15" is one line in an 83 px
+/* A phone: the result buttons have 6 px at each side, so "Power 15" is one line in an 83 px
    button; the Dead row is 1fr 2fr 1fr, so Dead, used every few questions, is the big target, and Lose turn, used rarely, the
    small one (84, 168 and 84 px on a 375 px phone). From 640 px Dead already has a row of its own. */
 @media (max-width: 639px) {
   #results > .btn { padding: 0 6px; }
   #others { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 4px; }
 }
-/* Key hints (review 19/10/2026, change 9): the seat numbers, J K L and the key printed on each button show whenever there is a
+/* Key hints: the seat numbers, J K L and the key printed on each button show whenever there is a
    mouse, whatever the width, and never on a touch screen or with the single-key shortcuts off. */
 @media (hover: none), (pointer: coarse) { .seat .key, .part .kh, .kk { display: none; } }
 .keysoff .seat .key, .keysoff .part .kh, .keysoff .kk { display: none; }
@@ -432,7 +500,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .chip:disabled { color: var(--offfg); background: var(--off); border-color: #cccccc; cursor: default; }
 .chip.on:disabled { background: #777777; border-color: #777777; color: #ffffff; }
 .picker select { min-height: 48px; }
-/* The trivia row (review 19/10/2026, change 11): Format, Next clue and End quarter in one 48 px row on a phone; from 640 px,
+/* The trivia row: Format, Next clue and End quarter in one 48 px row on a phone; from 640 px,
    at the top of the right column, the Format box across it and the two buttons under it. */
 .picker.trivia { display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; gap: 4px; }
 @media (max-width: 639px) { .picker.trivia { margin-bottom: 4px; } }
@@ -457,7 +525,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .banner { border: 1px solid var(--line); padding: 8px 10px; display: grid; gap: 6px; min-width: 0; }
 .banner p { margin: 0; overflow-wrap: anywhere; }
 .banner.warn { border-color: var(--bad); }
-/* The score line to read out (review 19/10/2026, change 15): all of it, wrapped, 20 px bold in a 1 px box that one tap
+/* The score line to read out: all of it, wrapped, 20 px bold in a 1 px box that one tap
    selects; Copy is a full-width button under it. */
 .scoreline { border: 1px solid var(--line); padding: 6px 8px; font: bold 20px/26px Arial, Helvetica, sans-serif; overflow-wrap: anywhere; min-width: 0; -webkit-user-select: all; user-select: all; }
 .copybtn { width: 100%; }
@@ -465,7 +533,7 @@ html:has(.startbar) { scrollbar-gutter: stable; }   /* New match: a message abov
 .legend dt { font-weight: bold; white-space: nowrap; }
 .legend dd { margin: 0; color: var(--muted); }
 .legend .off { color: var(--offfg); }
-/* Recent questions (review 19/10/2026, change 12): a box of its own that scrolls inside, so the page never grows past the window
+/* Recent questions: a box of its own that scrolls inside, so the page never grows past the window
    mid-match, and the scoring screen keeps a scroll bar's gutter, so a scroll bar coming or going never moves a button. Each
    row is two lines in 48 px: "Q5   50 : 50" in bold, then what happened, wrapped. */
 html:has(#app[data-screen="score"]) { scrollbar-gutter: stable; }
@@ -477,7 +545,7 @@ html:has(#app[data-screen="score"]) { scrollbar-gutter: stable; }
 .rc .what { font-size: 13px; line-height: 17px; overflow-wrap: anywhere; }
 .rc .flag { color: var(--bad); font-size: 12px; }
 
-/* The clock (v2 3.3). The scoring screen has a fixed slot for it: one box, 48 px tall, in every state (a button under a
+/* The clock. The scoring screen has a fixed slot for it: one box, 48 px tall, in every state (a button under a
    countdown, plain text without one or after the match has ended, whatever it says), so no button moves when the match
    ends, is undone, or has its rules edited. From 640 px wide it sits in the top bar, between the title and Undo, Redo
    and Menu. On a phone the title row has no room for it, and a row of its own would push the longest scoring pages
@@ -489,8 +557,8 @@ html:has(#app[data-screen="score"]) { scrollbar-gutter: stable; }
 .scoretop .acts { grid-area: acts; }
 .clockslot { display: grid; place-items: center; margin: 0; height: 48px; padding: 0 8px; border: 1px solid var(--line); background: var(--bg); font: bold 18px/1.2 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.clockslot { background: var(--btn); }
-/* Without a countdown the slot is only a reading, so it is plain 18 px text with no box, which no one takes for a button
-   (review 19/10/2026, change 16). It keeps its 48 px, so nothing moves when a countdown starts. */
+/* Without a countdown the slot is only a reading, so it is plain 18 px text with no box, which no one takes for a button.
+   It keeps its 48 px, so nothing moves when a countdown starts. */
 div.clockslot { border: 0; font-size: 18px; }
 @media (max-width: 639px) {
   .top.scoretop { position: relative; }
@@ -509,16 +577,16 @@ div.clockslot { border: 0; font-size: 18px; }
 .timebox .timetext { flex: 1 1 0; min-width: 0; font-weight: bold; overflow-wrap: anywhere; }
 .timebox .timeleft { flex: none; font: bold 28px/1 Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; }
 .timebox .btn { flex: none; min-width: 80px; }
-/* The screen-lock line (review 19/10/2026, changes 16 and 23; Tom's decision 13): in this layer, so it is always on screen and
+/* The screen-lock line: in this layer, so it is always on screen and
    nothing moves; one line and its button, Keep awake or Hide. */
 .timebox.wakebox { border-width: 1px; }
-/* The halftime box (review change 22): the title with its Close at the top, then the score line, Copy and a backup. */
+/* The halftime box: the title with its Close at the top, then the score line, Copy and a backup. */
 .timebox.halfbox { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 6px; padding: 6px 10px 10px; }
 .halfbox .halfhead { display: flex; align-items: center; gap: 8px; }
 .halfbox .halfhead b { flex: 1 1 0; min-width: 0; font-size: 18px; }
 .halfbox p { margin: 0; }
 .halfbox .btn { min-width: 0; }
-/* From 640 px the layer keeps to the team block's column (review change 14, option A), so a box never covers a button in the
+/* From 640 px the layer keeps to the team block's column, so a box never covers a button in the
    right-hand column: the layer's columns copy the scoring screen's, its first one the team block. From 1100 px the screen
    also has the side column (300 px and a 12 px gap) and the two blocks share what is left. */
 @media (min-width: 640px) {
@@ -529,14 +597,14 @@ div.clockslot { border: 0; font-size: 18px; }
   .timelayer { max-width: 1200px; grid-template-columns: minmax(0, 1fr) calc(clamp(300px, (100% - 312px) * 0.4, 320px) + 328px); }
 }
 
-/* Update notice (spec 3.1): shown above Home, Past matches, Setup and the scoresheet when a new version is waiting;
-   never above the scoring screen (it would move the buttons: R36, there it is one line in the menu) or the room
+/* Update notice: shown above Home, Past matches, Setup and the scoresheet when a new version is waiting;
+   never above the scoring screen (it would move the buttons; there it is one line in the menu) or the room
    board. Plain black border, not the red of a warning: nothing is wrong. */
 .update { border: 1px solid var(--fg); padding: 8px; margin-top: 8px; display: grid; gap: 6px; overflow-wrap: anywhere; }
 .updateline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .updateline span { overflow-wrap: anywhere; }
 
-/* Room board (spec 6.5): black on white, very large tabular numerals, no colour. The score is sized from the
+/* Room board: black on white, very large tabular numerals, no colour. The score is sized from the
    screen so that four characters (a minus sign and three digits) fit in half the width on a phone and a
    projector alike; a team name takes two lines at most (a box of two lines plus its 3 px rule, which border-box
    counts in the height), so nothing under it moves. */
@@ -559,7 +627,7 @@ div.clockslot { border: 0; font-size: 18px; }
 .board-waiting { font-size: clamp(24px, 5vw, 64px); font-weight: bold; margin: 0; }
 .board-acts { display: flex; justify-content: flex-end; gap: 8px; }
 .board-acts .btn { min-width: 120px; }
-/* Long names and an upright screen (review 19/10/2026, change 21). On a landscape screen a name over 28 characters is 0.75 of
+/* Long names and an upright screen. On a landscape screen a name over 28 characters is 0.75 of
    the size, so two lines hold about 50 characters; its box keeps the usual height, so both scores stay level. An upright screen
    (a phone held up) has the two teams one above the other, each the full width, and the score at min(30vw, 17vh). */
 @media (orientation: landscape) { .board-name.long { font-size: calc(var(--nm) * 0.75); } }
@@ -571,7 +639,7 @@ div.clockslot { border: 0; font-size: 18px; }
 /* The scoresheet is wide, so on a big screen it may use more than the usual column. */
 #app[data-screen="sheet"] { max-width: 1700px; }
 
-/* Print (spec 8): the scoresheet screen only. A4 landscape, everything but the sheet hidden, a row never
+/* Print: the scoresheet screen only. A4 landscape, everything but the sheet hidden, a row never
    split across pages, the column headings repeated on each page, and the stats on a page of their own.
    Plain black on white, like the saved scoresheet file (files.js SHEET_CSS), which these rules match. */
 @page { size: A4 landscape; margin: 10mm; }

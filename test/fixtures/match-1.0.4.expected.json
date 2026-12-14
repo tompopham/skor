@@ -1,0 +1,306 @@
+[
+  {
+    "scores": [
+      170,
+      145
+    ],
+    "stats": {
+      "players": [
+        [
+          {
+            "name": "Tom",
+            "seat": 0,
+            "powers": 1,
+            "tens": 2,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 35,
+            "heard": 12,
+            "pp20": 58.333333333333336
+          },
+          {
+            "name": "Priya",
+            "seat": 1,
+            "powers": 0,
+            "tens": 1,
+            "negs": 1,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 5,
+            "heard": 12,
+            "pp20": 8.333333333333334
+          },
+          {
+            "name": "Ewan",
+            "seat": 2,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 12,
+            "pp20": 16.666666666666668
+          },
+          {
+            "name": "Zoe",
+            "seat": 3,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 12,
+            "pp20": 16.666666666666668
+          }
+        ],
+        [
+          {
+            "name": "Callum",
+            "seat": 0,
+            "powers": 1,
+            "tens": 0,
+            "negs": 1,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 12,
+            "pp20": 16.666666666666668
+          },
+          {
+            "name": "Isla",
+            "seat": 1,
+            "powers": 1,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 25,
+            "heard": 12,
+            "pp20": 41.666666666666664
+          },
+          {
+            "name": "Rory",
+            "seat": 2,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 12,
+            "pp20": 16.666666666666668
+          },
+          {
+            "name": "Fiona",
+            "seat": 3,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 12,
+            "pp20": 16.666666666666668
+          }
+        ]
+      ],
+      "teams": [
+        {
+          "score": 170,
+          "tossupPoints": 60,
+          "ownBonus": 110,
+          "bonusesHeard": 6,
+          "ppb": 18.33,
+          "partsHeard": 18,
+          "partsGot": 11,
+          "conversion": 0.6111111111111112,
+          "bounce": {
+            "points": 0,
+            "partsHeard": 0,
+            "partsGot": 0,
+            "conversion": 0
+          },
+          "rewards": 0,
+          "powers": 1,
+          "negs": 1,
+          "powersPerNeg": 1
+        },
+        {
+          "score": 145,
+          "tossupPoints": 55,
+          "ownBonus": 90,
+          "bonusesHeard": 5,
+          "ppb": 18,
+          "partsHeard": 15,
+          "partsGot": 9,
+          "conversion": 0.6,
+          "bounce": {
+            "points": 0,
+            "partsHeard": 0,
+            "partsGot": 0,
+            "conversion": 0
+          },
+          "rewards": 0,
+          "powers": 2,
+          "negs": 1,
+          "powersPerNeg": 2
+        }
+      ]
+    }
+  },
+  {
+    "scores": [
+      40,
+      50
+    ],
+    "stats": {
+      "players": [
+        [
+          {
+            "name": "Morag",
+            "seat": 0,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 1,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 30,
+            "heard": 6,
+            "pp20": 100
+          },
+          {
+            "name": "Dougal",
+            "seat": 1,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 6,
+            "pp20": 33.333333333333336
+          },
+          {
+            "name": "Elspeth",
+            "seat": 2,
+            "powers": 0,
+            "tens": 0,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 0,
+            "heard": 6,
+            "pp20": 0
+          },
+          {
+            "name": "",
+            "seat": 3,
+            "powers": 0,
+            "tens": 0,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 0,
+            "heard": 0,
+            "pp20": 0
+          }
+        ],
+        [
+          {
+            "name": "Alasdair",
+            "seat": 0,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 30,
+            "heard": 6,
+            "pp20": 100
+          },
+          {
+            "name": "Kirsty",
+            "seat": 1,
+            "powers": 0,
+            "tens": 0,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 0,
+            "heard": 6,
+            "pp20": 0
+          },
+          {
+            "name": "Murdo",
+            "seat": 2,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 6,
+            "pp20": 33.333333333333336
+          },
+          {
+            "name": "Shona",
+            "seat": 3,
+            "powers": 0,
+            "tens": 1,
+            "negs": 0,
+            "wrongs": 0,
+            "interruptsNoPenalty": 0,
+            "tossupPoints": 10,
+            "heard": 6,
+            "pp20": 33.333333333333336
+          }
+        ]
+      ],
+      "teams": [
+        {
+          "score": 40,
+          "tossupPoints": 40,
+          "ownBonus": 0,
+          "bonusesHeard": 0,
+          "ppb": 0,
+          "partsHeard": 0,
+          "partsGot": 0,
+          "conversion": 0,
+          "bounce": {
+            "points": 0,
+            "partsHeard": 0,
+            "partsGot": 0,
+            "conversion": 0
+          },
+          "rewards": 0,
+          "powers": 0,
+          "negs": 0,
+          "powersPerNeg": null
+        },
+        {
+          "score": 50,
+          "tossupPoints": 50,
+          "ownBonus": 0,
+          "bonusesHeard": 0,
+          "ppb": 0,
+          "partsHeard": 0,
+          "partsGot": 0,
+          "conversion": 0,
+          "bounce": {
+            "points": 0,
+            "partsHeard": 0,
+            "partsGot": 0,
+            "conversion": 0
+          },
+          "rewards": 0,
+          "powers": 0,
+          "negs": 0,
+          "powersPerNeg": null
+        }
+      ]
+    }
+  }
+]

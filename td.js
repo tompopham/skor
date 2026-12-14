@@ -1,7 +1,7 @@
-// The TD check page's screen (Skor 1.8.0, SPEC-partB 4.2). Step 1 loads the tournament file, step 2 the game files (a
+// The TD check page's screen (Skor 1.8.0). Step 1 loads the tournament file, step 2 the game files (a
 // folder, chosen files, or a drop), and the report below them is drawn from td-check.js, which holds every rule and
 // every line. Files are read one at a time, so 500 of them keep the page responsive; each is judged on its own, so a
-// damaged one never stops the rest. The page reads files and writes none (Tom, 5 Nov 2026, T2): nothing is kept and
+// damaged one never stops the rest. The page reads files and writes none: nothing is kept and
 // nothing leaves the page except by Copy report and Print.
 
 import { h } from './dom.js';
@@ -206,7 +206,7 @@ function drawReport() {
   if (!state.entries) return;
   let report;
   try { report = checkGames(state.entries, state.tournament); } catch {
-    root.replaceChildren(h('p', { class: 'msg', id: 'report-error' }, 'Something in these files stopped the check. Try a smaller folder, one round at a time, to find the file, and send it to Tom.'));
+    root.replaceChildren(h('p', { class: 'msg', id: 'report-error' }, 'Something in these files stopped the check. Try a smaller folder, one round at a time, to find the file, and report the problem at github.com/tompopham/skor.'));
     root.hidden = false;
     return;
   }
@@ -281,4 +281,9 @@ document.addEventListener('drop', async event => {
 // The same offline copy as the scorer, so the page opens with no signal once either has been opened (sw.js keeps both).
 // Registered after the page has loaded, as app.js does. An update waits until every Skor tab is closed: the scorer's own
 // "Update ready" line is where an update is applied.
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+// An insecure address or a private window is silent (the page works, just not offline); any other failure is said in the console.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(error => {
+    if (error?.name !== 'SecurityError' && error?.name !== 'InvalidStateError') console.error('Skor: the offline copy could not be installed', error);
+  }));
+}

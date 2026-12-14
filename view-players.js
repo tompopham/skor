@@ -1,9 +1,9 @@
-// The Players screen of a buzzer session (Skor 1.12.0, SPEC-partB 6.5), from the scoring screen's Menu and built the way the
+// The Players screen of a buzzer session (Skor 1.12.0), from the scoring screen's Menu and built the way the
 // swap screen is (view-swap.js): a card that stays open, so several changes can be made one after another, closed by Close,
 // Cancel or the back button with nothing more recorded. It lists each team's named players in the order the grid shows them.
 // Tap a player for "Move to <other team>" or "Take off"; "Add player" under each team asks for a name. Every change is one
 // engine action and so one undoable version; the engine alone decides, and a refusal is shown in plain words in the card
-// (refusalText), e.g. "Nick already has 10 named players. Take one off first." Only between questions (the Menu greys the
+// (refusalText), e.g. "Team A already has 10 named players. Take one off first." Only between questions (the Menu greys the
 // entry while one is open, and the engine refuses it anyway). Other is never listed: it cannot move, leave or be added.
 // playerColumns and personChoices are pure, for the tests.
 
@@ -72,7 +72,7 @@ export async function playersFlow(c) {
       title: 'Players',
       body: finish => [
         h('div', { class: 'cols2', id: 'players-cols' }, playerColumns(match, seats).map(column => h('div', { class: 'col', 'data-team': column.team },
-          h('h3', { title: column.name }, column.name),
+          h('h2', { title: column.name }, column.name),
           column.players.length === 0 ? h('p', { class: 'dtext' }, 'Nobody named: everyone is on Other.') : null,
           column.players.map(player => choiceButton(finish, player)),
           choiceButton(finish, column.add)))),

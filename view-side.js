@@ -1,6 +1,6 @@
 // The scoring screen's side column on a laptop (from 900 px): the Keys list and Recent questions. The Keys list greys the
-// rows whose keys do nothing at this stage (review 19/10/2026, change 9), and Recent questions is a box of its own that
-// scrolls inside, with two-line rows, so the page never grows mid-match and no button moves (change 12). legendRows() and
+// rows whose keys do nothing at this stage, and Recent questions is a box of its own that
+// scrolls inside, with two-line rows, so the page never grows mid-match and no button moves. legendRows() and
 // recentRows() are pure, for the tests; legend() and recentList() draw them.
 
 import { FORMATS } from './engine.js';

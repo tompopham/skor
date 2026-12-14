@@ -1,19 +1,18 @@
-// Protests and thrown-out questions (v2 5.1, 5.2). The record holds only facts: on each cycle,
+// Protests and thrown-out questions. The record holds only facts: on each cycle,
 // `protests` ({ team, player, part, points, status, text, givenAnswer?, answerLine?, at }; the two answers from 1.13.0, kept
 // only when typed, so a protest without them is the record 1.12.0 made) and `thrownOut` ({ part, at, note, keepTeam,
-// badPart, original }). A protest never changes a score (v2 1.4): the scorer fixes the question with Edit, and
+// badPart, original }). A protest never changes a score: the scorer fixes the question with Edit, and
 // nothing here works out whether a protest matters. A throw-out moves what was entered into `original` and
 // blanks the cycle for the replacement, which is scored on the same line.
 //
 // The three handlers are applyAction's; engine.js tables them (its PROTEST_ACTIONS), and calls the helpers
-// below from derive() for the bounds, the flag and the bonus numbers. engine.js imports this file and this file
-// imports engine.js for RefusedError, bareSet and cycleIndex, used only inside functions, so the two importing
-// each other is safe in either order (as with lineup.js). The handlers are function declarations, which an
-// importing module can use before this file has run.
+// below from derive() for the bounds, the flag and the bonus numbers. engine.js imports this file; this file does not
+// import engine.js (RefusedError, bareSet and cycleIndex are in record.js, below both), though it still reaches it through
+// lineup.js. The handlers are function declarations, which an importing module can use before this file has run.
 
-import { RefusedError, bareSet, cycleIndex } from './engine.js';
+import { RefusedError, bareSet, cycleIndex } from './record.js';
 import { playersOf, playerName } from './lineup.js';
-import { fmt, leftRight, teamName } from './view-common.js';
+import { fmt, isObject, isTeam, leftRight, teamName } from './util.js';
 
 export const PROTEST_STATUSES = ['open', 'upheld', 'denied', 'withdrawn'];
 export const STATUS_WORDS = { open: 'Open', upheld: 'Upheld', denied: 'Denied', withdrawn: 'Withdrawn' };
@@ -22,8 +21,6 @@ const CORRECT = ['power', 'ten'];
 // What a tossup throw-out moves into `original`: the cycle's entries.
 const MOVED = ['type', 'format', 'clue', 'streak', 'eligible', 'buzzes', 'lostTurn', 'dead', 'noBonus', 'bonus', 'bonusNumberOverride', 'allowAfterTime'];
 
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const isTeam = (team, match) => Number.isInteger(team) && team >= 0 && team < (match?.teams?.length ?? 2);
 
 // ---- Protests -------------------------------------------------------------------------------
 
@@ -128,7 +125,7 @@ export function throwOut(match, { cycleId, part, keepTeam = null, badPart = null
 // was a bonus with the part that went wrong named, the floor is the points the controlling team's own parts
 // before that part earned and the ceiling the floor plus that part and every later one. Bounce-backs and the
 // sweep reward are left out, and a set with a typed total has no known parts, so it has no bounds. Shown only:
-// it never limits or changes a point (v2 1.4).
+// it never limits or changes a point.
 export function replacementBounds(cycle, rules) {
   const last = cycle.thrownOut?.at(-1);
   const set = last?.part === 'bonus' ? last.original?.bonus : null;
@@ -146,13 +143,13 @@ export const replacementMissing = (cycle, closed, isOpen) => (cycle.thrownOut?.l
 export const keepsRecord = cycle => (cycle.protests?.length ?? 0) > 0 || (cycle.thrownOut?.length ?? 0) > 0;
 
 // The sets a cycle's thrown-out tossups had read (each original answered with a bonus), for the numbering: a set that
-// was read stays used (v2 5.2). Each is the original, with its typed number (`bonusNumberOverride`) if it had one.
+// was read stays used. Each is the original, with its typed number (`bonusNumberOverride`) if it had one.
 export const readBonuses = cycle => (cycle.thrownOut ?? []).flatMap(({ part, original }) => (
   part === 'tossup' && original.bonus && !original.noBonus && original.buzzes.some(b => CORRECT.includes(b.result)) ? [original] : []));
 
 // ---- Copy for Discord -----------------------------------------------------------------------
 
-// The block one protest puts on the clipboard (v2 5.1): the competition and round, the teams (the left team
+// The block one protest puts on the clipboard: the competition and round, the teams (the left team
 // first), the question, who protested, the answer given, the answer line and the explanation (each only when typed; the
 // explanation was "Reason:" until 1.13.0), the points at stake, the status and the score after that question.
 // Names go in as typed (a blank team name reads "Team A" or "Team B", as everywhere on the page). '' when the

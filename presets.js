@@ -1,16 +1,16 @@
-// Preset rules for the match scorer: one object per row of SPEC.md section 5, then the two
-// trivia formats of section 5.1. Every preset holds every field of the Rules shape, so a match can
-// keep a full copy and edit any value. `source` is the spec's Source column, shown on the setup
-// screen; "unverified" wording is kept in the text, and `verified: false` would mark a preset with
-// no primary source at all (none since Schools' Challenge was cut). The BuzzerQuiz, QLL buzzer and
-// Schools' Challenge presets were cut on 16/10/2026 at Tom's request; a match saved under one keeps
-// its own copy of the rules, and test/helpers.mjs keeps their values for the tests.
+// Preset rules for the match scorer: one object per quizbowl format, then the two trivia formats.
+// Every preset holds every field of the Rules shape, so a match can keep a full copy and edit any
+// value. `source` says where the rules come from, shown on the setup screen; "unverified" wording
+// is kept in the text, and `verified: false` would mark a preset with no primary source at all
+// (none since Schools' Challenge was cut). The BuzzerQuiz, QLL buzzer and Schools' Challenge presets
+// were cut on 16/10/2026; a match saved under one keeps its own copy of the rules, and
+// test/helpers.mjs keeps their values for the tests.
 
 export const DEFAULT_PRESET_ID = 'ukqb';
 
 const NO_STARTER_TYPES = { on: false, musicNeg: 0, pictureNeg: 0 };
 
-// The clock group (v2 3.1): `countdown` is null or { length in seconds, per: 'half' | 'game' }, and
+// The clock group: `countdown` is null or { length in seconds, per: 'half' | 'game' }, and
 // `timeoutsPerTeam` a number or null for no limit. `source` is the rulebook clause behind the limit,
 // for the page's question when a team asks for another timeout; empty where there is no limit. ACF C.8
 // (one 30 s timeout a team), NAQT F.2 and F.9 (11:00 a half college, 10:00 high school) and PACE C.8
@@ -21,15 +21,15 @@ const NO_STARTER_TYPES = { on: false, musicNeg: 0, pictureNeg: 0 };
 // `trivia.sessionBreak` (1.15.0) applies only in a buzzer session, where the rulebooks' four on the buzzers become up to 10
 // named players and Other: 'four' frees a team once four named players are out, 'all' once every named player sitting is.
 // Both rulebooks free a team once all four players are out and cap a team at four on the buzzers (Consensus Rules Summary
-// 2026-27, Gameplay; GradWrite Gameplay Rules, Team Composition), so this is Tom's call of 22 Nov 2026, not a rulebook rule.
+// 2026-27, Gameplay; GradWrite Gameplay Rules, Team Composition), so this is a choice made in this app, not a rulebook rule.
 //
-// The subs group (v2 4.1): `windows` lists when a swap is allowed, drawn from 'halftime', 'beforeOvertime',
+// The subs group: `windows` lists when a swap is allowed, drawn from 'halftime', 'beforeOvertime',
 // 'timeout' (straight after one) and 'quarter', or null when unknown (no warning); `source` is the clause
 // shown in the warning. ACF C.12 (halftime, before overtime), NAQT D.4 (adds after a timeout) and PACE C.13
 // (halftime, or after regulation if and only if the scores are level; never in a timeout) are from the
 // rulebooks. University Challenge's Eligibility Requirements 10 and 12 (Series 32 and 33) let a reserve replace a
-// player only between matches and for the rest of the series, so every swap there warns (research note of
-// 17/10/2026). Consensus and GradWrite swap between quarters, as both rulebooks have it.
+// player only between matches and for the rest of the series, so every swap there warns.
+// Consensus and GradWrite swap between quarters, as both rulebooks have it.
 
 export const PRESETS = [
   {
@@ -84,7 +84,6 @@ export const PRESETS = [
     subs: { windows: ['halftime', 'timeout', 'beforeOvertime'], source: 'NAQT D.4' },
   },
   {
-    // The spec's Source cell for this row reads "As above"; it points at the NAQT college row.
     presetId: 'naqt-hs',
     name: 'NAQT high school',
     source: 'NAQT Gameplay Rules, 1 Aug 2026',

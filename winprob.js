@@ -1,79 +1,110 @@
-// Win percentage (SPEC-partB.md section 2; Skor win percentage plan, 22/10/2026): each team's chance of winning,
-// from a ratings file kept on this device (scorer.ratings, made by Buzzpoints/Workings/tools/skor_export.py). No
-// screen code lives here, so every number can be tested in Node, and nothing here is ever stored in a match: the
-// record stays the only truth, and without the file Skor is exactly as before. No player's own rating leaves this
-// file: the screens are given team chances only.
+// Win percentage: each team's chance of winning, from a ratings file the user supplies and Skor keeps on this device
+// (scorer.ratings); nothing in this repository makes it. The file is JSON: { kind: 'skor-ratings', version: 1, league, uc,
+// players }, each player being { names, speed, acc, negs, wrong } (see readRatings). No screen code lives here, so every
+// number can be tested in Node, and nothing here is ever stored in a match: the record stays the only truth, and without
+// the file Skor is exactly as before. No player's own rating leaves this file: the screens are given team chances only.
 //
-// Each tossup is neg_elo.py's "chance each team gets it" (lines 345 to 354, read 5 Nov 2026) with the players
-// seated now, averaged over five trap levels around the league's average (league.tauSd; the held-out check of
-// 8 Nov 2026 chose 0.8). Then bonuses at each team's own rate so far, shrunk to the typical one; the tossups left
-// from the rules, or from the pace of the game for University Challenge; and the win chance added up exactly over
-// every way the rest of the match can go, with no random draws.
+// Each tossup is each team's chance of getting it, with the players seated now, averaged over five trap levels around the
+// league's average (league.tauSd; a held-out check chose 0.8). Then bonuses at each team's own rate so far, shrunk to the
+// typical one; the tossups left from the rules, or from the pace of the game for University Challenge; and the win
+// chance added up exactly over every way the rest of the match can go, with no random draws.
 
-import { fold } from './td-check.js';
+import { fold, isCorrect } from './util.js';
 import { lineupAt, playerName } from './lineup.js';
 import { played } from './clock.js';
 
-export const RATINGS_KIND = 'skor-ratings';
-export const RATINGS_VERSION = 1;
+const RATINGS_KIND = 'skor-ratings';
+const RATINGS_VERSION = 1;
 const LEAGUE_FIGURES = ['D1', 'D2', 'b2', 'tau', 'qL', 'eL', 'powerShare', 'ppb'];
 const UC_FIGURES = ['startersPerGame', 'startersSd', 'bonusConversion', 'pacePrior', 'paceSpread'];
-// Five trap levels and their weights (Gauss-Hermite for a normal spread of 1), the same five as skor_export.py.
+// Five trap levels and their weights (Gauss-Hermite for a normal spread of 1).
 const GH = [[-2.856970013872806, 0.011257411327721], [-1.355626179974266, 0.222075922005613], [0, 0.533333333333333],
   [1.355626179974266, 0.222075922005613], [2.856970013872806, 0.011257411327721]];
-const SHRINK = 5;
-const MAX_TOSSUPS = 60;   // a longer custom match would make the sum slow enough to hold up the scoring screen   // a team's own points per bonus counts as much as the typical one after 5 bonuses (the plan)
+const SHRINK = 5;   // a team's own points per bonus counts as much as the typical one after 5 bonuses
+const MAX_TOSSUPS = 60;   // a longer custom match would make the sum slow enough to hold up the scoring screen
 
 const finite = x => typeof x === 'number' && Number.isFinite(x);
 const sig = x => 1 / (1 + Math.exp(-x));
 
 // ---- The file -----------------------------------------------------------------------------------
 
-// The file's text, checked: { ok: true, ratings } or { ok: false, message } saying what is wrong. A player row
-// that is not in the right shape is left out and counted. ratings.index maps each folded name to its player, or
-// to null when two players share it; ratings.shared counts the players behind each shared name.
-export function readRatings(text) {
-  let data;
+// The text parsed as JSON: { ok: true, data } or { ok: false } when it is not readable.
+function parseRatingsText(text) {
   try {
-    data = JSON.parse(String(text));
+    return { ok: true, data: JSON.parse(String(text)) };
   } catch {
-    return { ok: false, message: 'This is not a ratings file: it is not readable as JSON.' };
+    return { ok: false };
   }
-  if (data === null || typeof data !== 'object' || data.kind !== RATINGS_KIND) {
-    return { ok: false, message: 'This is not a Skor ratings file. Use skor-ratings.json from Tom\'s Buzzpoints folder.' };
-  }
-  if (data.version !== RATINGS_VERSION) {
-    return { ok: false, message: `This ratings file is version ${String(data.version)}, which this Skor cannot read. Reload Skor to update it.` };
-  }
+}
+
+// The league and University Challenge figures a file lacks, by name, the league's first (newcomer needs a positive speed).
+function missingFigures(data) {
   const league = data.league ?? {};
   const missing = [...LEAGUE_FIGURES.filter(key => !finite(league[key])),
     ...(finite(league.newcomer?.speed) && league.newcomer.speed > 0 && finite(league.newcomer?.acc) ? [] : ['newcomer'])];
   const ucMissing = UC_FIGURES.filter(key => !finite(data.uc?.[key]));
-  if (missing.length > 0 || ucMissing.length > 0) {
-    return { ok: false, message: `This ratings file is damaged: ${[...missing, ...ucMissing.map(key => `uc ${key}`)].join(', ')} missing.` };
-  }
+  return [...missing, ...ucMissing.map(key => `uc ${key}`)];
+}
+
+// One player row as kept: its names that are text and not empty once folded, and its four figures; null when the row is not in
+// the right shape.
+function readPlayer(row) {
+  const names = Array.isArray(row?.names) ? row.names.filter(name => typeof name === 'string' && fold(name) !== '') : [];
+  const good = names.length > 0 && finite(row.speed) && row.speed > 0 && finite(row.acc)
+    && finite(row.negs) && row.negs >= 0 && finite(row.wrong) && row.wrong >= 0;
+  return good ? { names, speed: row.speed, acc: row.acc, negs: row.negs, wrong: row.wrong } : null;
+}
+
+// The rows of a file's player list that are in the right shape, and how many were left out.
+function readPlayers(rows) {
   const players = [];
   let skipped = 0;
-  for (const row of Array.isArray(data.players) ? data.players : []) {
-    const names = Array.isArray(row?.names) ? row.names.filter(name => typeof name === 'string' && fold(name) !== '') : [];
-    const good = names.length > 0 && finite(row.speed) && row.speed > 0 && finite(row.acc)
-      && finite(row.negs) && row.negs >= 0 && finite(row.wrong) && row.wrong >= 0;
-    if (good) players.push({ names, speed: row.speed, acc: row.acc, negs: row.negs, wrong: row.wrong });
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const player = readPlayer(row);
+    if (player) players.push(player);
     else skipped += 1;
   }
-  if (players.length === 0) return { ok: false, message: 'This ratings file has no players in it.' };
-  const index = new Map(), owners = new Map();
+  return { players, skipped };
+}
+
+// Each folded name against its player (null when two players share it), and how many players stand behind each shared name.
+function indexNames(players) {
+  const owners = new Map();
   for (const player of players) {
     for (const key of new Set(player.names.map(fold))) {
       if (!owners.has(key)) owners.set(key, new Set());
       owners.get(key).add(player);
     }
   }
-  const shared = new Map();
+  const index = new Map(), shared = new Map();
   for (const [key, set] of owners) {
     index.set(key, set.size === 1 ? [...set][0] : null);
     if (set.size > 1) shared.set(key, set.size);
   }
+  return { index, shared };
+}
+
+const notReadable = message => ({ ok: false, message });
+
+// The file's text, checked: { ok: true, ratings } or { ok: false, message } saying what is wrong. A player row that is not in
+// the right shape is left out and counted. ratings.index maps each folded name to its player, or to null when two players share
+// it; ratings.shared counts the players behind each shared name.
+export function readRatings(text) {
+  const parsed = parseRatingsText(text);
+  if (!parsed.ok) return notReadable('This is not a ratings file: it is not readable as JSON.');
+  const { data } = parsed;
+  if (data === null || typeof data !== 'object' || data.kind !== RATINGS_KIND) {
+    return notReadable('This is not a Skor ratings file. A ratings file is called skor-ratings.json.');
+  }
+  if (data.version !== RATINGS_VERSION) {
+    return notReadable(`This ratings file is version ${String(data.version)}, which this Skor cannot read. Reload Skor to update it.`);
+  }
+  const missing = missingFigures(data);
+  if (missing.length > 0) return notReadable(`This ratings file is damaged: ${missing.join(', ')} missing.`);
+  const { players, skipped } = readPlayers(data.players);
+  if (players.length === 0) return notReadable('This ratings file has no players in it.');
+  const { index, shared } = indexNames(players);
+  const league = data.league ?? {};
   return {
     ok: true,
     ratings: {
@@ -94,7 +125,7 @@ export function lookUp(ratings, name) {
 }
 
 // The seat a name plays as: { speed, acc, share }, share being the chance that a wrong first buzz is a neg rather
-// than a wrong answer at the end, (negs + 5 qL) / (wrong + 5) as neg_elo.py has it. Null for an empty seat.
+// than a wrong answer at the end, (negs + 5 qL) / (wrong + 5). Null for an empty seat.
 export function seatOf(ratings, name) {
   const key = fold(name);
   if (key === '') return null;
@@ -106,7 +137,7 @@ export function seatOf(ratings, name) {
 
 // ---- One tossup -----------------------------------------------------------------------------------
 
-// neg_elo.py's lines with the tossup's trap level at `tau`, written out by outcome. room = [team 0's seats, team 1's].
+// One tossup worked out with its trap level at `tau`, written out by outcome. room = [team 0's seats, team 1's].
 // right: first buzz and right; neg / endWrong: a wrong first buzz that is a neg / an answer at the end; negThen /
 // endThen: that, and then the other team takes it; nobody: no buzz at all; get: each team's chance to get it.
 export function splitAt(room, league, tau) {
@@ -177,7 +208,7 @@ export function bonusSpread(conversion, parts, value) {
 }
 
 // A team's chance per part: (typical x 5 + its bonus points so far) / (5 + bonuses heard), as a share of the most a
-// bonus can score (the plan's "Bonuses").
+// bonus can score.
 export const conversionOf = (typical, points, heard, most) => (most > 0 ? ((typical * most) * SHRINK + points) / (SHRINK + heard) / most : 0);
 
 // ---- Adding it up ---------------------------------------------------------------------------------
@@ -270,7 +301,7 @@ function wholeNumbers(mean, sd, from = 0) {
 }
 
 // University Challenge's starters still to come, after `played` starters and a share `share` of the game's time
-// (null when the clock has not been run): the pace model fitted on the 108 BBC games (skor_export.py, uc_pace).
+// (null when the clock has not been run): the pace model fitted on the 108 BBC games (its figures are the ratings file's `uc`).
 // `open`: one starter is under way now, which this leaves out of the count.
 export function ucLeft(uc, done, share, open) {
   if (share === null) {
@@ -301,7 +332,6 @@ export function unsupported(rules) {
   return null;
 }
 
-const isRight = buzz => buzz.result === 'power' || buzz.result === 'ten';
 
 // Everything the sum needs, at a point in the match. `upTo` is the number of cycles counted (all of them for now,
 // or i + 1 for "after question i + 1"); `current` is the question under way, or null. The question under way does not
@@ -319,7 +349,7 @@ function stateAt(match, d, ratings, upTo, current) {
     if (c.flags.includes('after-end')) continue;
     if (c.overtime) doneOver += 1;
     else doneReg += 1;
-    const right = c.buzzes.find(isRight);
+    const right = c.buzzes.find(isCorrect);
     if (right && c.bonusNumber !== null && !c.flags.includes('bonus-in-overtime')) {
       points[right.team] += c.ownBonus[right.team];
       heard[right.team] += 1;
@@ -335,9 +365,76 @@ function stateAt(match, d, ratings, upTo, current) {
 function openKind(open, d) {
   if (!open) return null;
   if (d.open.stage === 'bonus') return 'bonus';
-  const wrong = open.buzzes.find(b => !isRight(b));
+  const wrong = open.buzzes.find(b => !isCorrect(b));
   if (!wrong) return null;
   return d.open.liveTeams[1 - wrong.team] ? 'rebound' : 'over';
+}
+
+// The distribution of the number of tossups left when exactly `k` are (a list of chances, the last being 1).
+const exactly = k => Array.from({ length: Math.max(0, k) + 1 }, (_, i) => (i === Math.max(0, k) ? 1 : 0));
+
+// Whether the match is in overtime at this point: now, or after the first `upTo` questions (where a level score at the end
+// of regulation, with overtime in the rules, counts as being in it).
+function inOvertimeAt(match, d, s, { upTo, live }) {
+  if (live) return d.phase.overtime !== null;
+  const last = d.cycles[upTo - 1];
+  if (!last) return false;
+  if (last.overtime) return true;
+  const { rules } = match;
+  return rules.overtime !== 'none' && last.running[0] === last.running[1] && s.doneReg >= (rules.regulation.length ?? Infinity);
+}
+
+// The tossups still to come after the question under way (if one is), and what a tie then leads to: { left, overtime, inOvertime }.
+// `left` is the distribution of their number, [P(0), P(1), ...]; `s` is stateAt's result; `open` the question under way or null.
+function tossupsToCome(match, d, ratings, s, { open, upTo, at, live, now }) {
+  const { rules } = match;
+  const underWay = open ? 1 : 0;
+  const inOvertime = inOvertimeAt(match, d, s, { upTo, live });
+  if (inOvertime && rules.overtime === 'threeThenSuddenDeath' && s.doneOver + underWay < 3) {
+    return { left: exactly(3 - s.doneOver - underWay), overtime: 'suddenDeath', inOvertime };
+  }
+  if (inOvertime || (live && (d.phase.regulationOver || match.markers.some(m => m.type === 'timeCalled')))) {
+    // Time called: only the question under way, if any, is left.
+    return { left: [1], overtime: inOvertime ? 'suddenDeath' : rules.overtime, inOvertime };
+  }
+  if (paceOf(rules) === 'fixed') return { left: exactly(rules.regulation.length - s.doneReg - underWay), overtime: rules.overtime, inOvertime };
+  const ms = live ? played(match, now) : upTo === 0 || at === null ? null : played(match, at);
+  const share = ms === null ? null : ms / 1000 / rules.clock.countdown.length;
+  return { left: ucLeft(ratings.uc, s.doneReg, share, Boolean(open)), overtime: rules.overtime, inOvertime };
+}
+
+const sign = t => (t === 0 ? 1 : -1);
+
+// The chance averaged over what the question under way can still add to the lead: parts is [[change, p]]. `under` holds `sum`,
+// the chance from a given lead, and the lead now.
+function mixChances(under, parts) {
+  const out = { a: 0, b: 0, draw: 0 };
+  for (const [change, p] of parts) {
+    const r = under.sum(under.lead + change);
+    for (const key of ['a', 'b', 'draw']) out[key] += p * r[key];
+  }
+  return out;
+}
+
+// The question under way is a tossup whose bonus is being read: the parts not yet marked may still score for its team.
+function chanceInBonus(under, d) {
+  const { sum, lead, rules, s, noBonus } = under;
+  if (noBonus) return sum(lead);
+  const { team, parts } = d.open.bonus;
+  const unmarked = parts.filter(part => part.ctrl === null).length;
+  return mixChances(under, bonusSpread(s.conv[team], unmarked, rules.bonus.partValue).map(b => [sign(team) * b.pts, b.p]));
+}
+
+// The question under way had a wrong buzz and the other team may still answer it: a get is worth 10 and its bonus.
+function chanceInRebound(under, open) {
+  const { rules, s, split, noBonus } = under;
+  const wrong = open.buzzes.find(b => !isCorrect(b));
+  const t = wrong.team, o = 1 - t;
+  const neg = wrong.result === 'neg';   // an interrupt, fined or not (PACE fines none)
+  const chance = neg ? (split.neg[t] > 0 ? split.negThen[t] / split.neg[t] : 0) : (split.endWrong[t] > 0 ? split.endThen[t] / split.endWrong[t] : 0);
+  const gets = noBonus ? [[sign(o) * rules.tossup.ten, 1]]
+    : bonusSpread(s.conv[o], rules.bonus.parts, rules.bonus.partValue).map(b => [sign(o) * (rules.tossup.ten + b.pts), b.p]);
+  return mixChances(under, [...gets.map(([change, p]) => [change, p * chance]), [0, 1 - chance]]);
 }
 
 // The chance each team wins, from the record and the file, at `now`: { a, b, draw } or null (no file, rules it does
@@ -356,52 +453,12 @@ export function matchChance(match, d, ratings, now, { upTo = d.cycles.length, at
   const outcomes = tossupOutcomes(split, rules, ratings.league.powerShare);
   const bonuses = s.conv.map(c => bonusSpread(c, rules.bonus.parts, rules.bonus.partValue));
   const lead = live ? d.scores[0] - d.scores[1] : s.lead;
-  const fixed = k => Array.from({ length: Math.max(0, k) + 1 }, (_, i) => (i === Math.max(0, k) ? 1 : 0));
-
-  // The tossups still to come after the question under way (if one is), and what a tie then leads to.
-  const last = d.cycles[upTo - 1];
-  const inOvertime = live ? d.phase.overtime !== null : Boolean(last?.overtime)
-    || (last && !last.overtime && rules.overtime !== 'none' && last.running[0] === last.running[1] && s.doneReg >= (rules.regulation.length ?? Infinity));
-  let left, overtime = rules.overtime;
-  if (inOvertime && rules.overtime === 'threeThenSuddenDeath' && s.doneOver + (open ? 1 : 0) < 3) {
-    left = fixed(3 - s.doneOver - (open ? 1 : 0));
-    overtime = 'suddenDeath';
-  } else if (inOvertime || (live && (d.phase.regulationOver || match.markers.some(m => m.type === 'timeCalled')))) {
-    // Time called: only the question under way, if any, is left.
-    left = [1];
-    if (inOvertime) overtime = 'suddenDeath';
-  } else if (paceOf(rules) === 'fixed') {
-    left = fixed(rules.regulation.length - s.doneReg - (open ? 1 : 0));
-  } else {
-    const ms = live ? played(match, now) : upTo === 0 || at === null ? null : played(match, at);
-    left = ucLeft(ratings.uc, s.doneReg, ms === null ? null : ms / 1000 / rules.clock.countdown.length, Boolean(open));
-  }
+  const { left, overtime, inOvertime } = tossupsToCome(match, d, ratings, s, { open, upTo, at, live, now });
   const noBonus = inOvertime;
   const sum = start => winFrom({ lead: start, left, outcomes, bonuses: noBonus ? null : bonuses, split, rules, overtime });
   if (!open || kind === 'over') return sum(lead);
-
-  // The question under way: its bonus still being read, or the other team still to answer after a wrong buzz.
-  const mix = parts => {
-    const out = { a: 0, b: 0, draw: 0 };
-    for (const [change, p] of parts) {
-      const r = sum(lead + change);
-      for (const key of ['a', 'b', 'draw']) out[key] += p * r[key];
-    }
-    return out;
-  };
-  const sign = t => (t === 0 ? 1 : -1);
-  if (kind === 'bonus') {
-    if (noBonus) return sum(lead);
-    const team = d.open.bonus.team;
-    const unmarked = d.open.bonus.parts.filter(part => part.ctrl === null).length;
-    return mix(bonusSpread(s.conv[team], unmarked, rules.bonus.partValue).map(b => [sign(team) * b.pts, b.p]));
-  }
-  const t = open.buzzes.find(b => !isRight(b)).team, o = 1 - t;
-  const neg = open.buzzes.find(b => !isRight(b)).result === 'neg';   // an interrupt, fined or not (PACE fines none)
-  const chance = neg ? (split.neg[t] > 0 ? split.negThen[t] / split.neg[t] : 0) : (split.endWrong[t] > 0 ? split.endThen[t] / split.endWrong[t] : 0);
-  const gets = noBonus ? [[sign(o) * rules.tossup.ten, 1]]
-    : bonusSpread(s.conv[o], rules.bonus.parts, rules.bonus.partValue).map(b => [sign(o) * (rules.tossup.ten + b.pts), b.p]);
-  return mix([...gets.map(([change, p]) => [change, p * chance]), [0, 1 - chance]]);
+  const under = { sum, lead, rules, s, split, noBonus };
+  return kind === 'bonus' ? chanceInBonus(under, d) : chanceInRebound(under, open);
 }
 
 // Each team's chance before the first question and after each closed question, for the scoresheet's line:
